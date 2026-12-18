@@ -40,7 +40,7 @@ Open http://localhost:3000. Try http://localhost:3000/generator/#p=264653-2a9d8f
 | Script              | What it does                                                         |
 | ------------------- | -------------------------------------------------------------------- |
 | `npm run dev`       | Starts the development server                                        |
-| `npm run build`     | Builds the static site into `out/`                                   |
+| `npm run build`     | Builds the static site into `out/`, then runs `scripts/fix-export.mjs` |
 | `npm start`         | Serves `out/` locally (runs `npx serve`)                             |
 | `npm run lint`      | Runs ESLint                                                          |
 | `npm run typecheck` | Generates route types and runs `tsc --noEmit`                        |
@@ -65,6 +65,8 @@ $env:NEXT_PUBLIC_SITE_URL="https://your-domain.com"; npm run build
 ## Deployment
 
 `next.config.ts` sets `output: "export"`, so `npm run build` produces a fully static site in `out/` that any static host can serve. The site uses trailing slashes (`/generator/` maps to `/generator/index.html`), so no rewrites are needed.
+
+Next.js 16.5 writes the per-page prefetch files of a static export with Windows path separators when the build runs on Windows, so the browser gets a 404 for them and client-side navigation can land on an empty page. `scripts/fix-export.mjs` runs automatically after `npm run build` (npm `postbuild`) and renames those files to the names the browser requests. It does nothing on macOS and Linux, where the export is already correct.
 
 ### Vercel
 
@@ -129,6 +131,8 @@ src/
     share.ts              Palette encoding in the URL fragment
     storage.ts            Saved palettes in localStorage
 public/og.png             Open Graph image
+scripts/
+  fix-export.mjs          Post-build fix for static exports built on Windows
 ```
 
 Palette state is an immutable list of `{ id, hex }` swatches held in a reducer, so undo and redo are snapshots. Edits that arrive in quick succession (dragging in the colour picker, dragging a column) collapse into one undo step.
