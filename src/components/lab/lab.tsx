@@ -1,0 +1,286 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bookmark, Download, Eye, Link2, Plus, Redo2, Shuffle, Undo2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Logo } from "@/components/site/logo";
+import { ThemeToggle } from "@/components/site/theme-toggle";
+import { VISIONS, type VisionId } from "@/lib/color/cvd";
+import { HARMONIES, MAX_COLORS, type HarmonyId } from "@/lib/color/harmony";
+import { shareUrl } from "@/lib/share";
+import { DEFAULT_PALETTE } from "@/lib/site";
+import { useSavedPalettes } from "@/lib/storage";
+import { toast } from "sonner";
+import { ContrastPanel } from "./contrast-panel";
+import { ExportDialog } from "./export-dialog";
+import { copyText, isInteractiveTarget, isTypingTarget, useClientReady } from "./helpers";
+import { ImagePanel } from "./image-panel";
+import { PaletteColumns } from "./palette-columns";
+import { PreviewPanel } from "./preview-panel";
+import { SavedSheet } from "./saved-sheet";
+import { ScalePanel } from "./scale-panel";
+import { usePalette } from "./use-palette";
+import { VisionPanel } from "./vision-panel";
+
+const TABS = [
+  { id: "palette", label: "Palette" },
+  { id: "image", label: "Image" },
+  { id: "scale", label: "Scale" },
+  { id: "contrast", label: "Contrast" },
+  { id: "vision", label: "Vision" },
+  { id: "preview", label: "Preview" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
+
+function IconAction({
+  label,
+  shortcut,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button> & { label: string; shortcut?: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label} {...props}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {label}
+        {shortcut && <kbd className="ml-2 font-mono text-[10px] opacity-70">{shortcut}</kbd>}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function VisionSelect({ value, onChange }: { value: VisionId; onChange: (v: VisionId) => void }) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as VisionId)}>
+      <SelectTrigger className="w-44" aria-label="Simulate colour vision">
+        <Eye className="text-muted-foreground" />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {VISIONS.map((v) => (
+          <SelectItem key={v.id} value={v.id}>
+            {v.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function LabInner() {
+  const palette = usePalette();
+  const { colors, generate, undo, redo, canUndo, canRedo, add, replaceAll } = palette;
+  const saved = useSavedPalettes();
+  const [tab, setTab] = useState<TabId>(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    return isTab(requested) ? requested : "palette";
+  });
+  const [harmony, setHarmony] = useState<HarmonyId>("random");
+  const [vision, setVision] = useState<VisionId>("normal");
+  const [exportOpen, setExportOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(false);
+
+  const changeTab = (next: string) => {
+    if (!isTab(next)) return;
+    setTab(next);
+    const url = new URL(window.location.href);
+    if (next === "palette") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.altKey && e.key.toLowerCase() === "z") {
+        if (isTypingTarget(e.target)) return;
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "y") {
+        if (isTypingTarget(e.target)) return;
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (e.code === "Space" && !mod && !e.altKey && tab === "palette" && !isInteractiveTarget(e.target)) {
+        e.preventDefault();
+        if (!e.repeat) generate(harmony);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [generate, harmony, redo, tab, undo]);
+
+  const applyColors = (next: string[], message: string) => {
+    replaceAll(next);
+    changeTab("palette");
+    toast.success(message);
+  };
+
+  return (
+    <Tabs value={tab} onValueChange={changeTab} className="flex h-dvh flex-col gap-0">
+      <header className="z-30 shrink-0 border-b border-border/70 bg-background">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-2 px-3 sm:px-4">
+          <Logo className="mr-1" />
+          <div className="order-last -mx-1 w-[calc(100%+0.5rem)] overflow-x-auto overflow-y-hidden px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:order-none xl:mx-1 xl:w-auto xl:py-1">
+            <TabsList aria-label="Tools">
+              {TABS.map((t) => (
+                <TabsTrigger key={t.id} value={t.id} className="px-3">
+                  {t.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          <div className="ml-auto flex h-14 items-center gap-0.5">
+            <IconAction label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={undo}>
+              <Undo2 />
+            </IconAction>
+            <IconAction label="Redo" shortcut="Ctrl+Y" disabled={!canRedo} onClick={redo}>
+              <Redo2 />
+            </IconAction>
+            <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" onClick={() => setSavedOpen(true)} aria-label={`Saved palettes (${saved.length})`}>
+                  <Bookmark /> <span className="hidden sm:inline">Saved</span>
+                  {saved.length > 0 && (
+                    <span className="rounded-full bg-brand-soft px-1.5 text-[11px] font-semibold text-brand tabular">{saved.length}</span>
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Save this palette or open a saved one</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  aria-label="Copy share link"
+                  onClick={() => copyText(shareUrl(colors), "Share link copied")}
+                >
+                  <Link2 /> <span className="hidden sm:inline">Share</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Copy a link to this palette</TooltipContent>
+            </Tooltip>
+            <Button className="mx-1 rounded-full px-3.5" onClick={() => setExportOpen(true)}>
+              <Download /> Export
+            </Button>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+
+      <TabsContent value="palette" className="flex min-h-0 flex-1 flex-col outline-none">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/70 bg-background px-3 py-2 sm:px-4">
+          <Button size="lg" className="rounded-full bg-brand px-4 text-brand-foreground hover:bg-brand/85" onClick={() => generate(harmony)}>
+            <Shuffle /> Generate
+            <kbd className="ml-1 hidden rounded bg-brand-foreground/20 px-1.5 py-px font-mono text-[10px] font-medium sm:inline">Space</kbd>
+          </Button>
+          <Select value={harmony} onValueChange={(v) => setHarmony(v as HarmonyId)}>
+            <SelectTrigger className="w-48" aria-label="Harmony mode">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {HARMONIES.map((h) => (
+                <SelectItem key={h.id} value={h.id}>
+                  {h.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="outline"
+            disabled={colors.length >= MAX_COLORS}
+            onClick={() => add()}
+            aria-label={`Add a colour (${colors.length} of ${MAX_COLORS})`}
+          >
+            <Plus /> Add colour
+          </Button>
+          <span className="text-xs text-muted-foreground tabular" aria-hidden="true">
+            {colors.length}/{MAX_COLORS}
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <VisionSelect value={vision} onChange={setVision} />
+          </div>
+        </div>
+        <p className="sr-only" aria-live="polite">
+          Palette: {colors.map((c) => c.toUpperCase()).join(", ")}
+        </p>
+        <PaletteColumns palette={palette} vision={vision} />
+      </TabsContent>
+
+      <TabsContent value="image" forceMount className="min-h-0 flex-1 overflow-y-auto outline-none data-[state=inactive]:hidden">
+        <ImagePanel
+          active={tab === "image"}
+          defaultCount={colors.length}
+          onUsePalette={(next) => applyColors(next, "Image colours loaded into the palette")}
+        />
+      </TabsContent>
+
+      <TabsContent value="scale" className="min-h-0 flex-1 overflow-y-auto outline-none">
+        <ScalePanel colors={colors} onUsePalette={(next) => applyColors(next, "Scale steps loaded into the palette")} />
+      </TabsContent>
+
+      <TabsContent value="contrast" className="min-h-0 flex-1 overflow-y-auto outline-none">
+        <ContrastPanel colors={colors} />
+      </TabsContent>
+
+      <TabsContent value="vision" className="min-h-0 flex-1 overflow-y-auto outline-none">
+        <VisionPanel colors={colors} />
+      </TabsContent>
+
+      <TabsContent value="preview" className="min-h-0 flex-1 overflow-y-auto outline-none">
+        <PreviewPanel colors={colors} vision={vision} visionControl={<VisionSelect value={vision} onChange={setVision} />} />
+      </TabsContent>
+
+      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} colors={colors} />
+      <SavedSheet
+        open={savedOpen}
+        onOpenChange={setSavedOpen}
+        colors={colors}
+        onLoad={(next) => {
+          replaceAll(next);
+          changeTab("palette");
+        }}
+      />
+    </Tabs>
+  );
+}
+
+/** Static markup shown until the client takes over (and to visitors without JavaScript). */
+function LabSkeleton() {
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex h-14 shrink-0 items-center border-b border-border/70 px-3 sm:px-4">
+        <Logo />
+        <span className="ml-auto text-sm text-muted-foreground">Loading the generator…</span>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row" aria-hidden="true">
+        {DEFAULT_PALETTE.map((c) => (
+          <div key={c} className="flex-1" style={{ background: c }} />
+        ))}
+      </div>
+      <noscript>
+        <p className="p-4 text-center text-sm">PaletteLab needs JavaScript, because every colour is calculated in your browser.</p>
+      </noscript>
+    </div>
+  );
+}
+
+export function Lab() {
+  const ready = useClientReady();
+  return ready ? <LabInner /> : <LabSkeleton />;
+}
