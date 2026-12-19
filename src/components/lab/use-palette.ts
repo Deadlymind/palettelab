@@ -55,8 +55,11 @@ function reducer(state: History, action: Action): History {
 }
 
 function initialState(): History {
-  const colors = decodePalette(window.location.hash) ?? loadCurrent() ?? DEFAULT_PALETTE;
-  return { past: [], present: toSwatches(colors), future: [], key: null, at: 0 };
+  const shared = decodePalette(window.location.hash);
+  const stored = loadCurrent();
+  // A shared link replaces the palette that was being worked on: keep that one a single Undo away.
+  const past = shared && stored && shared.join() !== stored.join() ? [toSwatches(stored)] : [];
+  return { past, present: toSwatches(shared ?? stored ?? DEFAULT_PALETTE), future: [], key: null, at: 0 };
 }
 
 /**
@@ -76,11 +79,20 @@ export function usePalette() {
   }, [swatches]);
 
   useEffect(() => {
-    const hash = `#${encodePalette(colors)}`;
-    if (window.location.hash !== hash) {
-      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
-    }
     storeCurrent(colors);
+    // The address is updated a moment after the last change, not on every frame of a drag: browsers allow
+    // only so many address changes in ten seconds, and Safari and Firefox throw past that.
+    const timer = window.setTimeout(() => {
+      const hash = `#${encodePalette(colors)}`;
+      try {
+        if (window.location.hash !== hash) {
+          window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
+        }
+      } catch {
+        // Rate-limited by the browser. The palette itself is already stored.
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [colors]);
 
   const set = useCallback((next: Swatch[], key?: string) => dispatch({ type: "set", next, key, at: Date.now() }), []);

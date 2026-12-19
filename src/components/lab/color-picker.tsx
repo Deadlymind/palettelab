@@ -41,10 +41,14 @@ function Field({
   onCommit,
   className,
   inputMode = "decimal",
+  onEditStart,
+  onEditEnd,
 }: {
   label: string;
   value: string;
   onCommit: (text: string) => void;
+  onEditStart?: () => void;
+  onEditEnd?: () => void;
   className?: string;
   inputMode?: "decimal" | "text";
 }) {
@@ -59,13 +63,17 @@ function Field({
         autoComplete="off"
         onFocus={(e) => {
           setDraft(value);
+          onEditStart?.();
           e.target.select();
         }}
         onChange={(e) => {
           setDraft(e.target.value);
           onCommit(e.target.value);
         }}
-        onBlur={() => setDraft(null)}
+        onBlur={() => {
+          setDraft(null);
+          onEditEnd?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
@@ -124,9 +132,16 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
     update({ h: hsv.h, s: clamp(hsv.s + d[0], 0, 100), v: clamp(hsv.v + d[1], 0, 100) });
   };
 
+  // While an HSL or OKLCH field is being typed in, the other channels come from the colour as it was when
+  // the field was entered. Taking them from each half-typed result drifted the hue (typing 0.15 into C
+  // passed through grey and came out pink).
+  const [base, setBase] = useState<{ hex: string; mode: Mode } | null>(null);
+  const editing = { onEditStart: () => setBase({ hex: value, mode }), onEditEnd: () => setBase(null) };
+  // Only while that same set of fields is still on screen.
+  const anchor = base && base.mode === mode ? base.hex : value;
   const rgb = hexToRgb(value);
-  const hsl = hexToHsl(value);
-  const lch = hexToOklch(value);
+  const hsl = hexToHsl(anchor);
+  const lch = hexToOklch(anchor);
   const num = (text: string) => {
     const n = parseFloat(text.replace(",", "."));
     return Number.isFinite(n) ? n : null;
@@ -250,6 +265,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
         {mode === "hsl" && (
           <>
             <Field
+              {...editing}
               label="H°"
               value={fmt(hsl.h)}
               onCommit={(t) => {
@@ -258,6 +274,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
               }}
             />
             <Field
+              {...editing}
               label="S %"
               value={fmt(hsl.s)}
               onCommit={(t) => {
@@ -266,6 +283,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
               }}
             />
             <Field
+              {...editing}
               label="L %"
               value={fmt(hsl.l)}
               onCommit={(t) => {
@@ -278,6 +296,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
         {mode === "oklch" && (
           <>
             <Field
+              {...editing}
               label="L %"
               value={fmt(lch.l * 100, 1)}
               onCommit={(t) => {
@@ -286,6 +305,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
               }}
             />
             <Field
+              {...editing}
               label="C"
               value={fmt(lch.c, 3)}
               onCommit={(t) => {
@@ -294,6 +314,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
               }}
             />
             <Field
+              {...editing}
               label="H°"
               value={fmt(lch.h, 1)}
               onCommit={(t) => {

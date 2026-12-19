@@ -102,14 +102,16 @@ function LabInner() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && !e.altKey && e.key.toLowerCase() === "z") {
+      // On a Cyrillic, Greek or similar layout the key is not a Latin letter: go by its position then.
+      const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace(/^Key/, "").toLowerCase();
+      if (mod && !e.altKey && letter === "z") {
         if (isTypingTarget(e.target)) return;
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
         return;
       }
-      if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "y") {
+      if (mod && !e.altKey && !e.shiftKey && letter === "y") {
         if (isTypingTarget(e.target)) return;
         e.preventDefault();
         redo();

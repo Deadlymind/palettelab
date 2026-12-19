@@ -226,12 +226,14 @@ export function formatRgb(hex: string): string {
 
 export function formatHsl(hex: string): string {
   const { h, s, l } = hexToHsl(hex);
-  return `hsl(${round(h)} ${round(s)}% ${round(l)}%)`;
+  // One decimal: whole numbers gave a slightly different colour for nine out of ten inputs.
+  return `hsl(${round(h, 1)} ${round(s, 1)}% ${round(l, 1)}%)`;
 }
 
 export function formatOklch(hex: string): string {
   const { l, c, h } = hexToOklch(hex);
-  return `oklch(${round(l, 3)} ${round(c, 3)} ${round(c < 0.0005 ? 0 : h, 1)})`;
+  // Enough digits to give back exactly the colour on screen (three were up to 15/255 off near the gamut edge).
+  return `oklch(${round(l, 5)} ${round(c, 5)} ${round(c < 0.0005 ? 0 : h, 2)})`;
 }
 
 export function formatColor(hex: string, notation: Notation): string {
@@ -253,6 +255,9 @@ export function formatColor(hex: string, notation: Notation): string {
  */
 export function parseColor(input: string): string | null {
   const s = input.trim().toLowerCase();
+  // Hex with an alpha part (#f008, #ff000080): the alpha is dropped, palettes are opaque.
+  const alphaHex = /^#?([0-9a-f]{4}|[0-9a-f]{8})$/i.exec(s);
+  if (alphaHex) return normalizeHex(alphaHex[1].length === 4 ? alphaHex[1].slice(0, 3) : alphaHex[1].slice(0, 6));
   const hex = normalizeHex(s);
   if (hex) return hex;
   const m = s.match(/^(rgba?|hsla?|oklch)\(([^)]+)\)$/);

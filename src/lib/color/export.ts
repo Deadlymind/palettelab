@@ -41,7 +41,10 @@ export function toTailwind(colors: ExportColor[], notation: Notation): string {
 export function toScss(colors: ExportColor[], notation: Notation, mapName: string): string {
   const vars = colors.map((c) => `$${c.name}: ${formatColor(c.hex, notation)}; // ${c.label}`);
   const map = colors.map((c) => `  "${c.name}": $${c.name},`);
-  return `${vars.join("\n")}\n\n$${slugify(mapName, "palette")}: (\n${map.join("\n")}\n);\n`;
+  // The map must not take the name of one of the colours (a palette called "Palette 1" did).
+  let mapVar = slugify(mapName, "palette");
+  if (colors.some((c) => c.name === mapVar)) mapVar += "-map";
+  return `${vars.join("\n")}\n\n$${mapVar}: (\n${map.join("\n")}\n);\n`;
 }
 
 export function toJson(colors: ExportColor[], title: string): string {

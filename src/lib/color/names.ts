@@ -55,6 +55,8 @@ export function slugify(input: string, fallback = "color"): string {
   const s = input
     .toLowerCase()
     .normalize("NFKD")
+    // Drop the accents themselves, so "Crème" is creme and not cre-me.
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   if (!s) return fallback;
