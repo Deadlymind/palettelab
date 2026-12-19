@@ -253,7 +253,7 @@ export function ImagePanel({
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div {...dropProps} className={cn("rounded-2xl border bg-checker p-2", dragOver && "border-brand")}>
             <div ref={stage} className="relative mx-auto w-fit max-w-full touch-none select-none">
               {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, not a remote asset */}
@@ -283,7 +283,7 @@ export function ImagePanel({
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="image-count" className="text-sm font-medium">
                 Colours
