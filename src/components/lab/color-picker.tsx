@@ -157,7 +157,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
         }}
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
-        className="relative h-36 w-full touch-none rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+        className="relative h-36 w-full shrink-0 touch-none rounded-lg [@media(max-height:719px)]:h-24 outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
         style={{
           background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hsv.h} 100% 50%))`,
           cursor: "crosshair",
