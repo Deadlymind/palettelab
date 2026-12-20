@@ -1,5 +1,7 @@
 # PaletteLab
 
+**Live site: [palettelab.deadlymind.com](https://palettelab.deadlymind.com)**
+
 A free colour palette generator and contrast checker that runs entirely in the browser. There is no backend, database, authentication or paid API: palettes are generated, images are analysed and files are exported on the user's device.
 
 ## Features
