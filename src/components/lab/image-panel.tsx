@@ -150,7 +150,7 @@ export function ImagePanel({
     if (!image) return;
     const nx = clamp(x, 0, 1);
     const ny = clamp(y, 0, 1);
-    setSamples((prev) => prev.map((s, i) => (i === index ? { x: nx, y: ny, hex: samplePixel(image.pixels, nx, ny) } : s)));
+    setSamples((prev) => prev.map((s, i) => (i === index ? { x: nx, y: ny, hex: samplePixel(image.pixels, nx, ny) ?? s.hex } : s)));
   };
 
   const onMarkerPointer = (e: PointerEvent<HTMLButtonElement>, index: number) => {

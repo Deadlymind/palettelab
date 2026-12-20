@@ -268,21 +268,29 @@ export function parseColor(input: string): string | null {
     .slice(0, 3);
   if (parts.length < 3) return null;
   const num = (p: string, pctScale: number) => (p.endsWith("%") ? (parseFloat(p) / 100) * pctScale : parseFloat(p));
+  // A hue may carry a unit: 0.5turn, 3.14rad and 200grad are all 180 degrees.
+  const angle = (p: string) => {
+    const n = parseFloat(p);
+    if (p.endsWith("turn")) return n * 360;
+    if (p.endsWith("grad")) return n * 0.9;
+    if (p.endsWith("rad")) return (n * 180) / Math.PI;
+    return n;
+  };
   if (m[1].startsWith("rgb")) {
     const [r, g, b] = parts.map((p) => num(p, 255));
     if ([r, g, b].some(Number.isNaN)) return null;
     return rgbToHex({ r, g, b });
   }
   if (m[1].startsWith("hsl")) {
-    const h = parseFloat(parts[0]);
+    const h = angle(parts[0]);
     const sv = parseFloat(parts[1]);
     const l = parseFloat(parts[2]);
-    if ([h, sv, l].some(Number.isNaN)) return null;
+    if (![h, sv, l].every(Number.isFinite)) return null;
     return hslToHex({ h, s: sv, l });
   }
   const l = num(parts[0], 1);
   const c = num(parts[1], 0.4);
-  const h = parts[2] === "none" ? 0 : parseFloat(parts[2]);
-  if ([l, c, h].some(Number.isNaN)) return null;
+  const h = parts[2] === "none" ? 0 : angle(parts[2]);
+  if (![l, c, h].every(Number.isFinite)) return null;
   return oklchToHex({ l, c, h });
 }

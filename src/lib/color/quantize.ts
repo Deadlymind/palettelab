@@ -7,7 +7,7 @@ export type Sample = { x: number; y: number; hex: string };
 export type PixelData = { data: Uint8ClampedArray | Uint8Array | number[]; width: number; height: number };
 
 /** Average colour of a small neighbourhood around a point, ignoring transparent pixels. */
-export function samplePixel(img: PixelData, x: number, y: number, radius = 1): string {
+export function samplePixel(img: PixelData, x: number, y: number, radius = 1): string | null {
   const cx = Math.min(img.width - 1, Math.max(0, Math.round(x * (img.width - 1))));
   const cy = Math.min(img.height - 1, Math.max(0, Math.round(y * (img.height - 1))));
   let r = 0;
@@ -27,7 +27,8 @@ export function samplePixel(img: PixelData, x: number, y: number, radius = 1): s
       n++;
     }
   }
-  if (n === 0) return "#ffffff";
+  // Nothing but transparent pixels here: there is no colour to report.
+  if (n === 0) return null;
   return rgbToHex({ r: r / n, g: g / n, b: b / n });
 }
 
@@ -45,8 +46,11 @@ export function extractPalette(img: PixelData, count: number): Sample[] {
 
   const pos: number[] = [];
   const lab: number[] = [];
-  for (let y = 0; y < img.height; y += stride) {
-    for (let x = 0; x < img.width; x += stride) {
+  for (let cy = 0, row = 0; cy < img.height; cy += stride, row++) {
+    for (let cx = 0, col = 0; cx < img.width; cx += stride, col++) {
+      // Each cell is read at a different offset, so a pattern that repeats every few pixels is not always read at the same phase.
+      const x = Math.min(img.width - 1, cx + (row % stride));
+      const y = Math.min(img.height - 1, cy + (col % stride));
       const o = (y * img.width + x) * 4;
       if (img.data[o + 3] < 128) continue;
       const c = linearToOklab([
@@ -103,7 +107,16 @@ export function extractPalette(img: PixelData, count: number): Sample[] {
     if (best < 0) break;
     const box = boxes[best];
     const sorted = Array.from(box.idx).sort((a, b) => lab[a * 3 + box.axis] - lab[b * 3 + box.axis]);
-    const mid = sorted.length >> 1;
+    let mid = sorted.length >> 1;
+    // Never cut through a run of equal values: both halves would then hold the same colour.
+    const at = (i: number) => lab[sorted[i] * 3 + box.axis];
+    if (at(mid - 1) === at(mid)) {
+      let lo = mid;
+      while (lo > 0 && at(lo - 1) === at(mid)) lo--;
+      let hi = mid;
+      while (hi < sorted.length && at(hi) === at(mid)) hi++;
+      mid = lo === 0 ? hi : hi === sorted.length ? lo : mid - lo <= hi - mid ? lo : hi;
+    }
     boxes.splice(best, 1, measure(Uint32Array.from(sorted.slice(0, mid))), measure(Uint32Array.from(sorted.slice(mid))));
   }
 
@@ -175,6 +188,6 @@ export function extractPalette(img: PixelData, count: number): Sample[] {
     .map(({ k }) => {
       const x = pos[repr[k].i * 2] / Math.max(1, img.width - 1);
       const y = pos[repr[k].i * 2 + 1] / Math.max(1, img.height - 1);
-      return { x, y, hex: samplePixel(img, x, y, 0) };
+      return { x, y, hex: samplePixel(img, x, y, 0) ?? "#ffffff" };
     });
 }
