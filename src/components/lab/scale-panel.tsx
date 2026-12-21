@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,7 @@ const mostChromatic = (colors: string[]) =>
   colors.reduce((best, c) => (hexToOklch(c).c > hexToOklch(best).c ? c : best), colors[0]);
 
 export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePalette: (colors: string[]) => void }) {
+  useLocale();
   const [base, setBase] = useState(() => mostChromatic(colors));
   const [name, setName] = useState("brand");
   const scale = useMemo(() => generateScale(base), [base]);
@@ -41,6 +44,7 @@ export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePa
           </label>
           <input
             id="scale-name"
+            dir="ltr"
             value={name}
             maxLength={32}
             spellCheck={false}
@@ -54,22 +58,28 @@ export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePa
       </div>
 
       <div>
-        <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-foreground/10 sm:grid-cols-11" aria-label={`${slug} scale`}>
+        <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-foreground/10 sm:grid-cols-11" aria-label={t("{name} scale", { name: slug })}>
           {scale.map((s) => {
             const fg = readableOn(s.hex);
             return (
               <li key={s.step} className="min-w-0">
                 <button
                   type="button"
-                  onClick={() => copyText(s.hex.toUpperCase(), `Copied ${s.hex.toUpperCase()}`)}
-                  aria-label={`${slug} ${s.step}: ${s.hex.toUpperCase()}${s.isBase ? " (base colour)" : ""}. Contrast ${formatRatio(contrastRatio(s.hex, "#ffffff"))} to 1 on white. Copy.`}
+                  onClick={() => copyText(s.hex.toUpperCase(), "Copied {hex}", { hex: s.hex.toUpperCase() })}
+                  aria-label={t("{name} {step}: {hex}{base}. Contrast {ratio} to 1 on white. Copy.", {
+                    name: slug,
+                    step: s.step,
+                    hex: s.hex.toUpperCase(),
+                    base: s.isBase ? " " + t("(base colour)") : "",
+                    ratio: formatRatio(contrastRatio(s.hex, "#ffffff")),
+                  })}
                   title="Click to copy"
                   className="relative flex h-14 w-full items-center justify-between gap-2 px-4 text-left outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:h-36 sm:flex-col sm:items-start sm:justify-end sm:px-2.5 sm:pb-2.5"
                   style={{ background: s.hex, color: fg }}
                 >
                   {s.isBase && (
                     <span
-                      className="rounded-full px-1.5 py-px text-[10px] font-semibold tracking-wide uppercase sm:absolute sm:top-2.5 sm:left-2.5"
+                      className="rounded-full px-1.5 py-px text-[10px] font-semibold tracking-wide uppercase sm:absolute sm:top-2.5 sm:start-2.5 sm:max-w-full sm:truncate"
                       style={{ background: fg, color: s.hex }}
                     >
                       Base

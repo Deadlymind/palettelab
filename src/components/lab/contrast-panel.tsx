@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState } from "react";
 import { ArrowLeftRight, Check, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,6 +60,7 @@ function pickDefaults(colors: string[]): { fg: string; bg: string } {
 }
 
 export function ContrastPanel({ colors }: { colors: string[] }) {
+  const lang = useLocale();
   const [pair, setPair] = useState(() => pickDefaults(colors));
   const { fg, bg } = pair;
   const result = wcag(fg, bg);
@@ -107,7 +110,7 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
               <div className="flex flex-wrap items-end justify-between gap-4 border-t bg-card px-6 py-5">
                 <div aria-live="polite">
                   <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Contrast ratio</div>
-                  <div className="font-display text-5xl font-semibold tracking-tight tabular" data-testid="contrast-ratio">
+                  <div className="font-display text-5xl font-semibold tracking-tight tabular" dir="ltr" data-testid="contrast-ratio">
                     {formatRatio(result.ratio)}
                     <span className="text-2xl text-muted-foreground">:1</span>
                   </div>
@@ -134,13 +137,13 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
             {suggestion && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-sm">
                 <Wand2 className="size-4 shrink-0 text-brand" />
-                <span className="flex items-center gap-2">
+                <span className="flex flex-wrap items-center gap-2">
                   Closest text colour that passes AA:
                   <span className="inline-block size-5 rounded border border-foreground/15" style={{ background: suggestion }} />
                   <code className="font-mono font-semibold">{suggestion.toUpperCase()}</code>
-                  <span className="text-muted-foreground">({formatRatio(contrastRatio(suggestion, bg))}:1)</span>
+                  <span dir="ltr" className="text-muted-foreground">({formatRatio(contrastRatio(suggestion, bg))}:1)</span>
                 </span>
-                <Button size="sm" className="ml-auto" onClick={() => setPair((p) => ({ ...p, fg: suggestion }))}>
+                <Button size="sm" className="ms-auto" onClick={() => setPair((p) => ({ ...p, fg: suggestion }))}>
                   Use it
                 </Button>
               </div>
@@ -167,7 +170,7 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
           <table className="w-full border-collapse text-center text-xs">
             <thead>
               <tr>
-                <th scope="col" className="w-20 bg-muted/50 p-2 text-left font-medium text-muted-foreground">
+                <th scope="col" className="w-20 bg-muted/50 p-2 text-start font-medium text-muted-foreground">
                   Bg ↓ / Text →
                 </th>
                 {colors.map((c, i) => (
@@ -200,7 +203,12 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
                             setPair({ fg: colFg, bg: rowBg });
                             document.getElementById("checker-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
                           }}
-                          aria-label={`Text ${colFg.toUpperCase()} on background ${rowBg.toUpperCase()}: ${formatRatio(ratio)} to 1, ${level === "Fail" ? "fails" : level}`}
+                          aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", {
+                            fg: colFg.toUpperCase(),
+                            bg: rowBg.toUpperCase(),
+                            ratio: formatRatio(ratio),
+                            level: level === "Fail" ? (lang === "en" ? "fails" : t("Fails")) : t(level),
+                          })}
                           aria-pressed={selected}
                           className={cn(
                             "relative flex h-16 w-full flex-col items-center justify-center gap-0.5 outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring",

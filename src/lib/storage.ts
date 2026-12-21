@@ -43,7 +43,8 @@ function read(): SavedPalette[] {
           return [
             {
               id: item.id,
-              name: typeof item.name === "string" ? item.name.slice(0, 80) : "Untitled",
+              // Empty names use a localized fallback at display time.
+              name: typeof item.name === "string" ? item.name.slice(0, 80) : "",
               colors,
               createdAt: typeof item.createdAt === "number" ? item.createdAt : 0,
             },
@@ -86,12 +87,12 @@ export function useSavedPalettes(): SavedPalette[] {
 
 export function savePalette(name: string, colors: string[]): boolean {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  const entry: SavedPalette = { id, name: name.trim().slice(0, 80) || "Untitled", colors, createdAt: Date.now() };
+  const entry: SavedPalette = { id, name: name.trim().slice(0, 80), colors, createdAt: Date.now() };
   return write([entry, ...read()]);
 }
 
 export function renamePalette(id: string, name: string): boolean {
-  return write(read().map((p) => (p.id === id ? { ...p, name: name.trim().slice(0, 80) || "Untitled" } : p)));
+  return write(read().map((p) => (p.id === id ? { ...p, name: name.trim().slice(0, 80) } : p)));
 }
 
 export function deletePalette(id: string): boolean {

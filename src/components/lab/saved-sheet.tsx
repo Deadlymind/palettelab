@@ -1,10 +1,13 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState, type FormEvent } from "react";
 import { BookmarkPlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { LocalizedText } from "@/components/site/localized-text";
 import { colorName } from "@/lib/color/names";
 import { deletePalette, renamePalette, savePalette, useSavedPalettes } from "@/lib/storage";
 
@@ -21,9 +24,13 @@ export function SavedSheet({
   colors: string[];
   onLoad: (colors: string[]) => void;
 }) {
-  const saved = useSavedPalettes();
+  const lang = useLocale();
+  const saved = useSavedPalettes().map((p) => (p.name ? p : { ...p, name: t("Untitled") }));
   const [name, setName] = useState("");
-  const suggested = `${colorName(colors[0])} to ${colorName(colors[colors.length - 1])}`;
+  const suggested = t("{first} to {last}", {
+    first: colorName(colors[0]),
+    last: colorName(colors[colors.length - 1]),
+  });
   const alreadySaved = saved.some((p) => p.colors.join() === colors.join());
 
   const onSave = (e: FormEvent) => {
@@ -56,6 +63,8 @@ export function SavedSheet({
             </label>
             <input
               id="save-name"
+              dir="auto"
+              translate="no"
               value={name}
               maxLength={80}
               placeholder={suggested}
@@ -83,9 +92,9 @@ export function SavedSheet({
                     onClick={() => {
                       onLoad(p.colors);
                       onOpenChange(false);
-                      toast.success(`Loaded “${p.name}”`);
+                      toast.success(<LocalizedText message="Loaded “{name}”" values={{ name: p.name }} />);
                     }}
-                    aria-label={`Load ${p.name} (${p.colors.length} colours)`}
+                    aria-label={t("Load {name} ({count} colours)", { name: p.name, count: p.colors.length })}
                     title="Load this palette"
                     className="flex h-12 w-full overflow-hidden rounded-lg border border-foreground/10 outline-none transition-transform hover:scale-[1.01] focus-visible:ring-3 focus-visible:ring-ring/60"
                   >
@@ -95,9 +104,11 @@ export function SavedSheet({
                   </button>
                   <div className="mt-2 flex items-center gap-2">
                     <input
+                      dir="auto"
+                      translate="no"
                       defaultValue={p.name}
                       maxLength={80}
-                      aria-label={`Rename ${p.name}`}
+                      aria-label={t("Rename {name}", { name: p.name })}
                       onBlur={(e) => {
                         const next = e.target.value.trim();
                         if (next && next !== p.name && !renamePalette(p.id, next)) toast.error(STORAGE_ERROR);
@@ -109,14 +120,14 @@ export function SavedSheet({
                       className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm font-medium outline-none hover:border-input focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
                     />
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : ""}
+                      {p.createdAt ? new Date(p.createdAt).toLocaleDateString(lang) : ""}
                     </span>
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Delete ${p.name}`}
+                      aria-label={t("Delete {name}", { name: p.name })}
                       onClick={() => {
-                        if (deletePalette(p.id)) toast.success(`Deleted “${p.name}”`);
+                        if (deletePalette(p.id)) toast.success(<LocalizedText message="Deleted “{name}”" values={{ name: p.name }} />);
                         else toast.error(STORAGE_ERROR);
                       }}
                     >

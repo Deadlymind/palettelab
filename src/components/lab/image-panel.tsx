@@ -1,5 +1,7 @@
 "use client";
 
+import { rtl, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowUpRight, ImagePlus, RefreshCw, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -16,9 +18,11 @@ const MAX_FILE_BYTES = 40 * 1024 * 1024;
 /** Longest side of the canvas the pixels are read from. Plenty for colour work, and fast. */
 const SAMPLE_SIZE = 420;
 
-type Loaded = { url: string; name: string; width: number; height: number; pixels: ImageData };
+// Built-in labels must respond to language changes. A filename, even one matching a label, is user data.
+type ImageSource = { filename: string } | { label: "Sample sunset" | "Pasted image" };
+type Loaded = { url: string; source: ImageSource; width: number; height: number; pixels: ImageData };
 
-async function readImage(blob: Blob, name: string): Promise<Loaded> {
+async function readImage(blob: Blob, source: ImageSource): Promise<Loaded> {
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
@@ -31,9 +35,9 @@ async function readImage(blob: Blob, name: string): Promise<Loaded> {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("Canvas is not available.");
+    if (!ctx) throw new Error(t("Canvas is not available."));
     ctx.drawImage(img, 0, 0, width, height);
-    return { url, name, width: img.naturalWidth, height: img.naturalHeight, pixels: ctx.getImageData(0, 0, width, height) };
+    return { url, source, width: img.naturalWidth, height: img.naturalHeight, pixels: ctx.getImageData(0, 0, width, height) };
   } catch (err) {
     URL.revokeObjectURL(url);
     throw err;
@@ -74,7 +78,7 @@ function sampleImage(): Promise<Blob> {
   ridge(h * 0.7, 38, 0.008, 2.1, "#3f3a78");
   ridge(h * 0.8, 30, 0.011, 4.2, "#1f6f78");
   ridge(h * 0.9, 20, 0.016, 1.3, "#0f2f3d");
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no blob"))), "image/png"));
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t("Could not create the sample image.")))), "image/png"));
 }
 
 export function ImagePanel({
@@ -86,7 +90,9 @@ export function ImagePanel({
   defaultCount: number;
   onUsePalette: (colors: string[]) => void;
 }) {
+  useLocale();
   const [image, setImage] = useState<Loaded | null>(null);
+  const imageName = image && ("filename" in image.source ? image.source.filename : t(image.source.label));
   const [samples, setSamples] = useState<Sample[]>([]);
   const [count, setCount] = useState(() => clamp(defaultCount, MIN_COLORS, MAX_COLORS));
   const [busy, setBusy] = useState(false);
@@ -96,7 +102,7 @@ export function ImagePanel({
   const currentUrl = useRef<string | null>(null);
   const countRef = useRef(count);
 
-  const load = useCallback(async (blob: Blob, name: string) => {
+  const load = useCallback(async (blob: Blob, source: ImageSource) => {
     if (!blob.type.startsWith("image/")) {
       toast.error("That file is not an image.");
       return;
@@ -107,7 +113,7 @@ export function ImagePanel({
     }
     setBusy(true);
     try {
-      const loaded = await readImage(blob, name);
+      const loaded = await readImage(blob, source);
       if (currentUrl.current) URL.revokeObjectURL(currentUrl.current);
       currentUrl.current = loaded.url;
       setImage(loaded);
@@ -134,7 +140,7 @@ export function ImagePanel({
       const file = item?.getAsFile();
       if (!file) return;
       e.preventDefault();
-      void load(file, file.name || "Pasted image");
+      void load(file, file.name ? { filename: file.name } : { label: "Pasted image" });
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
@@ -177,7 +183,7 @@ export function ImagePanel({
 
   const trySample = async () => {
     try {
-      await load(await sampleImage(), "Sample sunset");
+      await load(await sampleImage(), { label: "Sample sunset" });
     } catch {
       toast.error("Could not create the sample image.");
     }
@@ -193,7 +199,7 @@ export function ImagePanel({
       aria-hidden="true"
       onChange={(e) => {
         const file = e.target.files?.[0];
-        if (file) void load(file, file.name);
+        if (file) void load(file, { filename: file.name });
         e.target.value = "";
       }}
     />
@@ -209,7 +215,7 @@ export function ImagePanel({
       e.preventDefault();
       setDragOver(false);
       const file = e.dataTransfer.files?.[0];
-      if (file) void load(file, file.name);
+      if (file) void load(file, { filename: file.name });
     },
   };
 
@@ -259,7 +265,8 @@ export function ImagePanel({
               {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, not a remote asset */}
               <img
                 src={image.url}
-                alt={`Uploaded image: ${image.name}`}
+                translate="no"
+                alt={t("Uploaded image: {name}", { name: imageName ?? "" })}
                 draggable={false}
                 className="block max-h-[60vh] w-auto max-w-full rounded-xl"
               />
@@ -267,7 +274,9 @@ export function ImagePanel({
                 <button
                   key={i}
                   type="button"
-                  aria-label={`Sample point ${i + 1}: ${s.hex.toUpperCase()}. Drag, or use the arrow keys to move.`}
+                  aria-label={t("Sample point {index}: {hex}. Drag, or use the arrow keys to move.", {
+                    index: i + 1, hex: s.hex.toUpperCase(),
+                  })}
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
                     e.currentTarget.focus();
@@ -288,7 +297,7 @@ export function ImagePanel({
               <label htmlFor="image-count" className="text-sm font-medium">
                 Colours
               </label>
-              <Select value={String(count)} onValueChange={(v) => changeCount(Number(v))}>
+              <Select dir={rtl() ? "rtl" : "ltr"} value={String(count)} onValueChange={(v) => changeCount(Number(v))}>
                 <SelectTrigger id="image-count" className="w-20">
                   <SelectValue />
                 </SelectTrigger>
@@ -306,8 +315,8 @@ export function ImagePanel({
                 <li key={i}>
                   <button
                     type="button"
-                    onClick={() => copyText(s.hex.toUpperCase(), `Copied ${s.hex.toUpperCase()}`)}
-                    aria-label={`Colour ${i + 1}: ${s.hex.toUpperCase()}. Copy.`}
+                    onClick={() => copyText(s.hex.toUpperCase(), "Copied {hex}", { hex: s.hex.toUpperCase() })}
+                    aria-label={t("Colour {index}: {hex}. Copy.", { index: i + 1, hex: s.hex.toUpperCase() })}
                     title="Click to copy"
                     className="flex h-11 w-full items-center gap-3 px-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
                     style={{ background: s.hex, color: readableOn(s.hex) }}
@@ -329,8 +338,8 @@ export function ImagePanel({
                 <Upload /> New image
               </Button>
             </div>
-            <p className="truncate text-xs text-muted-foreground" title={image.name}>
-              {image.name} · {image.width} × {image.height}px
+            <p className="truncate text-xs text-muted-foreground" translate="no" title={imageName ?? ""}>
+              <bdi>{imageName}</bdi> · <bdi dir="ltr">{image.width} × {image.height}px</bdi>
             </p>
           </div>
         </div>

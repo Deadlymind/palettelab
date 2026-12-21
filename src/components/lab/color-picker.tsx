@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Pipette } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,6 +59,7 @@ function Field({
     <label className={cn("flex min-w-0 flex-1 flex-col gap-1", className)}>
       <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
       <input
+        dir="ltr"
         value={draft ?? value}
         inputMode={inputMode}
         spellCheck={false}
@@ -89,6 +92,7 @@ const fmt = (n: number, digits = 0) => {
 };
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  useLocale();
   // HSV is kept locally so hue and saturation survive passing through black, white and grey.
   const [hsv, setHsv] = useState<HSV>(() => hexToHsv(value));
   const [seen, setSeen] = useState(value);
@@ -160,7 +164,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.s)}
-        aria-valuetext={`Saturation ${Math.round(hsv.s)}%, brightness ${Math.round(hsv.v)}%`}
+        aria-valuetext={t("Saturation {s}%, brightness {v}%", { s: Math.round(hsv.s), v: Math.round(hsv.v) })}
         onKeyDown={onAreaKey}
         onPointerDown={(e) => {
           dragging.current = true;

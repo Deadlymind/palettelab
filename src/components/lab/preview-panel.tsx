@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useMemo, useState, type ReactNode } from "react";
 import { Bell, Moon, Search, Shuffle, Sun, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,9 @@ export function PreviewPanel({
   vision: VisionId;
   visionControl?: ReactNode;
 }) {
+  const lang = useLocale();
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" });
+  const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
   const [dark, setDark] = useState(false);
   const [rotate, setRotate] = useState(0);
   const shown = useMemo(() => colors.map((c) => simulate(c, vision)), [colors, vision]);
@@ -78,7 +83,7 @@ export function PreviewPanel({
             <Shuffle /> Rotate accents
           </Button>
           <Button variant="outline" aria-pressed={dark} onClick={() => setDark((d) => !d)}>
-            {dark ? <Sun /> : <Moon />} {dark ? "Light" : "Dark"} layout
+            {dark ? <Sun /> : <Moon />} <span translate="no">{t(dark ? "Light layout" : "Dark layout")}</span>
           </Button>
         </div>
       </div>
@@ -88,7 +93,7 @@ export function PreviewPanel({
         style={{ background: roles.bg, color: roles.text, borderColor: roles.border }}
         data-testid="preview-surface"
       >
-        <div className="flex items-center gap-4 border-b px-5 py-3" style={{ borderColor: roles.border }}>
+        <div className="flex flex-wrap items-center gap-4 border-b px-5 py-3" style={{ borderColor: roles.border }}>
           <span className="flex items-center gap-2 font-display font-semibold">
             <span className="size-5 rounded-md" style={{ background: primary }} /> Northwind
           </span>
@@ -97,7 +102,7 @@ export function PreviewPanel({
             <span>Reports</span>
             <span>Team</span>
           </span>
-          <span className="ml-auto flex items-center gap-3" style={{ color: roles.muted }}>
+          <span className="ms-auto flex items-center gap-3" style={{ color: roles.muted }}>
             <Search className="size-4" />
             <Bell className="size-4" />
             <span
@@ -139,7 +144,7 @@ export function PreviewPanel({
             <span className="text-sm" style={{ color: roles.muted }}>
               Traffic by channel
             </span>
-            <div className="mt-3 flex flex-1 items-center gap-4">
+            <div className="mt-3 flex flex-1 flex-wrap items-center gap-4">
               <svg viewBox="0 0 100 100" className="size-28 shrink-0 -rotate-90" role="img" aria-label="Donut chart with four segments">
                 {arcs.map((a, i) => (
                   <circle
@@ -159,7 +164,7 @@ export function PreviewPanel({
                 {["Search", "Direct", "Social", "Email"].map((label, i) => (
                   <li key={label} className="flex items-center gap-2">
                     <span className="size-2.5 rounded-sm" style={{ background: accent(i) }} />
-                    {label} <span style={{ color: roles.muted }}>{DONUT[i]}%</span>
+                    {label} <span style={{ color: roles.muted }}><bdi>{percent.format(DONUT[i] / 100)}</bdi></span>
                   </li>
                 ))}
               </ul>
@@ -172,7 +177,7 @@ export function PreviewPanel({
                 Weekly active users
               </span>
               <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: roles.text }}>
-                <TrendingUp className="size-3.5" style={{ color: tertiary }} /> +12.4%
+                <TrendingUp className="size-3.5" style={{ color: tertiary }} /> <bdi dir="ltr">+{percent.format(0.124)}</bdi>
               </span>
             </div>
             <svg viewBox="0 0 280 110" className="mt-4 w-full" role="img" aria-label="Bar chart of seven days">
@@ -181,9 +186,10 @@ export function PreviewPanel({
               ))}
               <line x1="0" y1="100.5" x2="280" y2="100.5" stroke={roles.border} />
             </svg>
-            <div className="mt-1 grid grid-cols-7 text-center text-[11px]" style={{ color: roles.muted }}>
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                <span key={d}>{d}</span>
+            <div dir="ltr" className="mt-1 grid grid-cols-7 text-center text-[11px]" style={{ color: roles.muted }}>
+              {/* 1 January 2024 was a Monday. Keep labels in SVG bar order in every locale. */}
+              {BARS.map((_, day) => (
+                <span key={day} translate="no" dir="auto">{weekday.format(Date.UTC(2024, 0, day + 1))}</span>
               ))}
             </div>
           </div>
@@ -192,12 +198,12 @@ export function PreviewPanel({
             <span className="text-sm" style={{ color: roles.muted }}>
               Invite a teammate
             </span>
-            <span className="rounded-lg border px-3 py-2 text-sm" style={{ borderColor: roles.border, background: roles.bg, color: roles.muted }}>
+            <span dir="ltr" className="rounded-lg border px-3 py-2 text-sm break-all" style={{ borderColor: roles.border, background: roles.bg, color: roles.muted }}>
               name@company.com
             </span>
             <span className="flex items-center justify-between text-sm">
               Send weekly digest
-              <span className="flex h-5 w-9 items-center justify-end rounded-full p-0.5" style={{ background: primary }}>
+              <span className="flex h-5 w-9 shrink-0 items-center justify-end rounded-full p-0.5" style={{ background: primary }}>
                 <span className="size-4 rounded-full" style={{ background: readableOn(primary) }} />
               </span>
             </span>

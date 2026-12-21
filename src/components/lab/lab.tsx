@@ -1,5 +1,7 @@
 "use client";
 
+import { rtl, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { LanguageMenu } from "../../app/language";
 import { useEffect, useState } from "react";
 import { Bookmark, Download, Eye, Link2, Plus, Redo2, Shuffle, Undo2 } from "lucide-react";
@@ -53,7 +55,7 @@ function IconAction({
       </TooltipTrigger>
       <TooltipContent>
         {label}
-        {shortcut && <kbd className="ml-2 font-mono text-[10px] opacity-70">{shortcut}</kbd>}
+        {shortcut && <kbd className="ms-2 font-mono text-[10px] opacity-70">{shortcut}</kbd>}
       </TooltipContent>
     </Tooltip>
   );
@@ -61,15 +63,15 @@ function IconAction({
 
 function VisionSelect({ value, onChange }: { value: VisionId; onChange: (v: VisionId) => void }) {
   return (
-    <Select value={value} onValueChange={(v) => onChange(v as VisionId)}>
-      <SelectTrigger className="w-44" aria-label="Simulate colour vision">
+    <Select dir={rtl() ? "rtl" : "ltr"} value={value} onValueChange={(v) => onChange(v as VisionId)}>
+      <SelectTrigger className="min-w-44 max-w-full" aria-label="Simulate colour vision">
         <Eye className="text-muted-foreground" />
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {VISIONS.map((v) => (
           <SelectItem key={v.id} value={v.id}>
-            {v.label}
+            <span translate="no">{t(v.label)}</span>
           </SelectItem>
         ))}
       </SelectContent>
@@ -78,6 +80,7 @@ function VisionSelect({ value, onChange }: { value: VisionId; onChange: (v: Visi
 }
 
 function LabInner() {
+  useLocale();
   const palette = usePalette();
   const { colors, generate, undo, redo, canUndo, canRedo, add, replaceAll } = palette;
   const saved = useSavedPalettes();
@@ -134,10 +137,10 @@ function LabInner() {
   };
 
   return (
-    <Tabs value={tab} onValueChange={changeTab} className="flex h-dvh flex-col gap-0">
+    <Tabs dir={rtl() ? "rtl" : "ltr"} value={tab} onValueChange={changeTab} className="flex h-dvh flex-col gap-0">
       <header className="z-30 shrink-0 border-b border-border/70 bg-background">
         <div className="flex min-h-14 flex-wrap items-center gap-x-2 px-3 sm:px-4">
-          <Logo className="mr-1" />
+          <Logo className="me-1" />
           <div className="order-last -mx-1 w-[calc(100%+0.5rem)] overflow-x-auto overflow-y-hidden px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:order-none xl:mx-1 xl:w-auto xl:py-1">
             <TabsList aria-label="Tools">
               {TABS.map((t) => (
@@ -147,7 +150,7 @@ function LabInner() {
               ))}
             </TabsList>
           </div>
-          <div className="ml-auto flex h-14 items-center gap-0.5">
+          <div className="ms-auto flex min-h-14 max-w-full flex-wrap items-center justify-end gap-0.5">
             <IconAction label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={undo}>
               <Undo2 />
             </IconAction>
@@ -157,7 +160,7 @@ function LabInner() {
             <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" className="relative" onClick={() => setSavedOpen(true)} aria-label={`Saved palettes (${saved.length})`}>
+                <Button variant="ghost" className="relative" onClick={() => setSavedOpen(true)} aria-label={t("Saved palettes ({count})", { count: saved.length })}>
                   <Bookmark /> <span className="hidden sm:inline">Saved</span>
                   {saved.length > 0 && (
                     <span className="rounded-full bg-brand-soft px-1.5 text-[11px] font-semibold text-brand tabular max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:px-1 max-sm:text-[10px] max-sm:leading-4">{saved.length}</span>
@@ -191,16 +194,16 @@ function LabInner() {
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/70 bg-background px-3 py-2 sm:px-4">
           <Button size="lg" className="rounded-full bg-brand px-4 text-brand-foreground hover:bg-brand/85" onClick={() => generate(harmony)}>
             <Shuffle /> Generate
-            <kbd className="ml-1 hidden rounded bg-brand-foreground/20 px-1.5 py-px font-mono text-[10px] font-medium sm:inline">Space</kbd>
+            <kbd className="ms-1 hidden rounded bg-brand-foreground/20 px-1.5 py-px font-mono text-[10px] font-medium sm:inline">{t("Space")}</kbd>
           </Button>
-          <Select value={harmony} onValueChange={(v) => setHarmony(v as HarmonyId)}>
-            <SelectTrigger className="w-48" aria-label="Harmony mode">
+          <Select dir={rtl() ? "rtl" : "ltr"} value={harmony} onValueChange={(v) => setHarmony(v as HarmonyId)}>
+            <SelectTrigger className="min-w-48 max-w-full" aria-label="Harmony mode">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {HARMONIES.map((h) => (
                 <SelectItem key={h.id} value={h.id}>
-                  {h.label}
+                  <span translate="no">{t(h.label)}</span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -216,7 +219,7 @@ function LabInner() {
           <span className="text-xs text-muted-foreground tabular" aria-hidden="true">
             {colors.length}/{MAX_COLORS}
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex max-w-full items-center gap-2">
             <VisionSelect value={vision} onChange={setVision} />
           </div>
         </div>

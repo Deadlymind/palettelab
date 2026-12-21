@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { hexToOklch } from "./convert";
 
 const HUES: [maxHue: number, name: string][] = [
@@ -22,6 +23,11 @@ const HUES: [maxHue: number, name: string][] = [
 
 /** A short descriptive name such as "Deep Teal" or "Pale Amber", derived from OKLCH. */
 export function colorName(hex: string): string {
+  // Translate the complete phrase so adjectives agree with each colour and can change position.
+  return t(englishColorName(hex));
+}
+
+function englishColorName(hex: string): string {
   const { l, c, h } = hexToOklch(hex);
   if (c < 0.018) {
     if (l > 0.985) return "White";

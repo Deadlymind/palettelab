@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,23 +22,26 @@ const NOTATIONS: { id: Notation; label: string }[] = [
 export function CodeExport({
   colors,
   title,
+  mapName = title,
   filename,
   className,
 }: {
   colors: ExportColor[];
   title: string;
+  mapName?: string;
   filename: string;
   className?: string;
 }) {
+  useLocale();
   const [format, setFormat] = useState<CodeFormat>("css");
   const [notation, setNotation] = useState<Notation>("hex");
   const meta = CODE_FORMATS.find((f) => f.id === format) ?? CODE_FORMATS[0];
-  const code = toCode(format, colors, notation, title);
+  const code = toCode(format, colors, notation, format === "scss" ? mapName : title);
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-3", className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label="Export format" className="flex rounded-lg bg-muted p-1">
+        <div role="radiogroup" aria-label="Export format" className="flex max-w-full flex-wrap rounded-lg bg-muted p-1">
           {CODE_FORMATS.map((f) => (
             <button
               key={f.id}
@@ -67,7 +72,7 @@ export function CodeExport({
             </SelectContent>
           </Select>
         )}
-        <div className="ml-auto flex gap-2">
+        <div className="ms-auto flex gap-2">
           <Button variant="outline" size="sm" onClick={() => downloadText(code, `${filename}.${meta.ext}`, meta.mime)}>
             <Download /> Download
           </Button>
@@ -78,7 +83,8 @@ export function CodeExport({
       </div>
       <pre
         tabIndex={0}
-        aria-label={`${meta.label} code`}
+        dir="ltr"
+        aria-label={t(`${meta.label} code`)}
         className="max-h-80 overflow-auto rounded-xl border bg-muted/50 p-4 font-mono text-[12.5px] leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
       >
         <code>{code}</code>

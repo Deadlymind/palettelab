@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { LocalizedText } from "@/components/site/localized-text";
+import { createElement, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 /**
@@ -33,10 +34,11 @@ export function useClientReady(): boolean {
   return useSyncExternalStore(store.subscribe, store.get, () => false);
 }
 
-export async function copyText(text: string, message = "Copied to clipboard") {
+export async function copyText(text: string, message = "Copied to clipboard", values?: Record<string, string | number>) {
+  const feedback = createElement(LocalizedText, { message, values });
   try {
     await navigator.clipboard.writeText(text);
-    toast.success(message);
+    toast.success(feedback);
   } catch {
     // Clipboard API can be blocked (insecure context, permissions): fall back to a hidden textarea.
     const area = document.createElement("textarea");
@@ -48,7 +50,7 @@ export async function copyText(text: string, message = "Copied to clipboard") {
     area.select();
     const ok = document.execCommand("copy");
     area.remove();
-    if (ok) toast.success(message);
+    if (ok) toast.success(feedback);
     else toast.error("Could not copy. Select the text and copy it manually.");
   }
 }

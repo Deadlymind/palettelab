@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { rtl, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,15 +25,20 @@ export function ExportDialog({
   onOpenChange: (open: boolean) => void;
   colors: string[];
 }) {
-  const [title, setTitle] = useState("My palette");
+  useLocale();
+  // Follow the active locale until the first edit, including an intentional empty title.
+  const [customTitle, setTitle] = useState<string | null>(null);
+  const title = customTitle ?? t("My palette");
+  const displayTitle = title.trim() || t("Palette");
+  const codeTitle = customTitle === null ? "My palette" : customTitle.trim() || "Palette";
   const [prefix, setPrefix] = useState("palette");
   const slug = slugify(prefix, "palette");
-  const fileBase = slugify(title, "palette");
-  const exportColors = useMemo(() => paletteToExport(colors, slug), [colors, slug]);
-  const svg = useMemo(() => toSvg(exportColors, title.trim() || "Palette"), [exportColors, title]);
-  const svgUrl = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, [svg]);
+  const fileBase = slugify(codeTitle, "palette");
+  const exportColors = paletteToExport(colors, slug);
+  const svg = open ? toSvg(exportColors, displayTitle) : "";
+  const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-  const png = () => toPng(exportColors, title.trim() || "Palette");
+  const png = () => toPng(exportColors, displayTitle);
 
   const downloadPng = async () => {
     try {
@@ -68,21 +75,21 @@ export function ExportDialog({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Palette name
-            <input value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} className={fieldClass} />
+            <input dir="auto" translate="no" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} className={fieldClass} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Variable prefix
-            <input value={prefix} maxLength={32} spellCheck={false} onChange={(e) => setPrefix(e.target.value)} className={`${fieldClass} font-mono`} />
+            <input dir="ltr" translate="no" value={prefix} maxLength={32} spellCheck={false} onChange={(e) => setPrefix(e.target.value)} className={`${fieldClass} font-mono`} />
           </label>
         </div>
 
-        <Tabs defaultValue="code" className="min-w-0 gap-4">
+        <Tabs dir={rtl() ? "rtl" : "ltr"} defaultValue="code" className="min-w-0 gap-4">
           <TabsList>
             <TabsTrigger value="code">Code</TabsTrigger>
             <TabsTrigger value="image">Image</TabsTrigger>
           </TabsList>
           <TabsContent value="code" className="min-w-0">
-            <CodeExport colors={exportColors} title={title.trim() || "Palette"} filename={fileBase} />
+            <CodeExport colors={exportColors} title={displayTitle} mapName={codeTitle} filename={fileBase} />
           </TabsContent>
           <TabsContent value="image" className="flex min-w-0 flex-col gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element -- an inline data URL generated on the device */}

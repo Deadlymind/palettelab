@@ -1,5 +1,7 @@
 "use client";
 
+import { rtl, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Copy, GripVertical, Lock, LockOpen, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -23,6 +25,7 @@ function ColumnButton({
       <TooltipTrigger asChild>
         <button
           type="button"
+          translate="no"
           aria-label={label}
           className={cn(
             "flex size-9 items-center justify-center rounded-full outline-none transition-colors hover:bg-current/15 focus-visible:bg-current/15 focus-visible:ring-2 focus-visible:ring-current disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-[18px]",
@@ -33,12 +36,13 @@ function ColumnButton({
           {children}
         </button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent translate="no">{label}</TooltipContent>
     </Tooltip>
   );
 }
 
 export function PaletteColumns({ palette, vision }: { palette: PaletteApi; vision: VisionId }) {
+  useLocale();
   const { swatches, locked, setColor, remove, move, add, toggleLock } = palette;
   const container = useRef<HTMLDivElement>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -64,7 +68,9 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
       const inside = horizontal ? clientX >= r.left && clientX < r.right : clientY >= r.top && clientY < r.bottom;
       if (inside) return i;
     }
-    const before = horizontal ? clientX < first.left : clientY < first.top;
+    const before = horizontal
+      ? (first.left > last.left ? clientX >= first.right : clientX < first.left)
+      : clientY < first.top;
     return before ? 0 : cols.length - 1;
   };
 
@@ -91,8 +97,8 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
   };
 
   const onHandleKey = (e: KeyboardEvent<HTMLButtonElement>, id: string, index: number) => {
-    const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
-    const forward = e.key === "ArrowRight" || e.key === "ArrowDown";
+    const back = e.key === (rtl() ? "ArrowRight" : "ArrowLeft") || e.key === "ArrowUp";
+    const forward = e.key === (rtl() ? "ArrowLeft" : "ArrowRight") || e.key === "ArrowDown";
     if (!back && !forward) return;
     e.preventDefault();
     const to = index + (back ? -1 : 1);
@@ -113,12 +119,15 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
         const fg = readableOn(shown);
         const isLocked = locked.has(s.id);
         const hex = s.hex.toUpperCase();
+        const name = colorName(s.hex);
+        const description = t("Colour {index} of {count}: {hex}, {name}", { index: i + 1, count, hex, name });
+        const editLabel = t("Edit {hex}", { hex });
         return (
           <div
             key={s.id}
             data-col={s.id}
             role="listitem"
-            aria-label={`Colour ${i + 1} of ${count}: ${hex}, ${colorName(s.hex)}${isLocked ? ", locked" : ""}`}
+            aria-label={isLocked ? t("{description}, locked", { description }) : description}
             className={cn(
               "group relative flex min-h-[4.5rem] flex-1 basis-0 items-center justify-between gap-2 px-3 transition-[background-color,box-shadow] duration-200 md:min-h-0 md:min-w-0 md:flex-col md:justify-end md:px-1 md:pb-8",
               dragId === s.id && "z-20 shadow-[0_0_0_3px_var(--foreground),0_18px_40px_rgb(0_0_0/0.35)]",
@@ -132,10 +141,10 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
                 (dragId === s.id || isLocked) && "md:opacity-100",
               )}
             >
-              <ColumnButton label={`Remove ${hex}`} disabled={count <= MIN_COLORS} onClick={() => remove(s.id)} className="max-md:hidden">
+              <ColumnButton label={t("Remove {hex}", { hex })} disabled={count <= MIN_COLORS} onClick={() => remove(s.id)} className="max-md:hidden">
                 <X />
               </ColumnButton>
-              <ColumnButton label={`Copy ${hex}`} onClick={() => copyText(hex, `Copied ${hex}`)} className="max-md:hidden">
+              <ColumnButton label={t("Copy {hex}", { hex })} onClick={() => copyText(hex, "Copied {hex}", { hex })} className="max-md:hidden">
                 <Copy />
               </ColumnButton>
               <Tooltip>
@@ -143,7 +152,7 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
                   <button
                     type="button"
                     data-handle={s.id}
-                    aria-label={`Reorder ${hex}. Drag, or use the arrow keys.`}
+                    aria-label={t("Reorder {hex}. Drag, or use the arrow keys.", { hex })}
                     onPointerDown={(e) => startDrag(e, s.id)}
                     onKeyDown={(e) => onHandleKey(e, s.id, i)}
                     className="flex size-9 cursor-grab touch-none items-center justify-center rounded-full outline-none hover:bg-current/15 focus-visible:bg-current/15 focus-visible:ring-2 focus-visible:ring-current active:cursor-grabbing [&_svg]:size-[18px]"
@@ -156,21 +165,21 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
               <ColorPopover value={s.hex} onChange={(next) => setColor(s.id, next, `edit:${s.id}`)}>
                 <button
                   type="button"
-                  aria-label={`Edit ${hex}`}
-                  title={`Edit ${hex}`}
+                  aria-label={editLabel}
+                  title={editLabel}
                   className="flex size-9 items-center justify-center rounded-full outline-none hover:bg-current/15 focus-visible:bg-current/15 focus-visible:ring-2 focus-visible:ring-current aria-expanded:bg-current/15 [&_svg]:size-[18px]"
                 >
                   <SlidersHorizontal />
                 </button>
               </ColorPopover>
               <ColumnButton
-                label={isLocked ? `Unlock ${hex}` : `Lock ${hex}`}
+                label={isLocked ? t("Unlock {hex}", { hex }) : t("Lock {hex}", { hex })}
                 aria-pressed={isLocked}
                 onClick={() => toggleLock(s.id)}
               >
                 {isLocked ? <Lock /> : <LockOpen className="opacity-70" />}
               </ColumnButton>
-              <ColumnButton label={`Remove ${hex}`} disabled={count <= MIN_COLORS} onClick={() => remove(s.id)} className="md:hidden">
+              <ColumnButton label={t("Remove {hex}", { hex })} disabled={count <= MIN_COLORS} onClick={() => remove(s.id)} className="md:hidden">
                 <X />
               </ColumnButton>
             </div>
@@ -178,8 +187,8 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
             <div className="order-1 flex min-w-0 flex-col items-start md:order-2 md:w-full md:items-center">
               <button
                 type="button"
-                onClick={() => copyText(hex, `Copied ${hex}`)}
-                aria-label={`Copy ${hex}`}
+                onClick={() => copyText(hex, "Copied {hex}", { hex })}
+                aria-label={t("Copy {hex}", { hex })}
                 title="Click to copy"
                 className={cn(
                   "max-w-full truncate rounded-md px-1.5 py-0.5 font-mono font-semibold tracking-tight outline-none hover:bg-current/15 focus-visible:ring-2 focus-visible:ring-current",
@@ -188,7 +197,7 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
               >
                 {hex.slice(1)}
               </button>
-              <span className="max-w-full truncate px-1.5 text-xs opacity-75">{colorName(s.hex)}</span>
+              <span translate="no" title={name} className="max-w-full truncate px-1.5 text-xs opacity-75">{name}</span>
             </div>
 
             {i < count - 1 && count < MAX_COLORS && (
@@ -197,7 +206,7 @@ export function PaletteColumns({ palette, vision }: { palette: PaletteApi; visio
                 aria-label={`Add a colour between ${i + 1} and ${i + 2}`}
                 title="Add a colour here"
                 onClick={() => add(i)}
-                className="absolute bottom-0 left-1/2 z-10 flex size-8 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow-md ring-1 ring-foreground/10 outline-none transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring md:top-1/2 md:right-0 md:bottom-auto md:left-auto md:translate-x-1/2 md:-translate-y-1/2 [&_svg]:size-4"
+                className="absolute bottom-0 left-1/2 z-10 flex size-8 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow-md ring-1 ring-foreground/10 outline-none transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring md:top-1/2 md:right-0 md:bottom-auto md:left-auto md:translate-x-1/2 md:-translate-y-1/2 rtl:md:left-0 rtl:md:right-auto rtl:md:-translate-x-1/2 [&_svg]:size-4"
               >
                 <Plus />
               </button>

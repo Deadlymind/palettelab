@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState } from "react";
 import { parseColor } from "@/lib/color/convert";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,7 @@ export function ColorChooser({
   palette: string[];
   className?: string;
 }) {
+  const lang = useLocale();
   const [draft, setDraft] = useState<string | null>(null);
   const id = `chooser-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
@@ -30,13 +33,17 @@ export function ColorChooser({
         <ColorPopover value={value} onChange={onChange} align="start">
           <button
             type="button"
-            aria-label={`Edit ${label.toLowerCase()} (${value.toUpperCase()})`}
+            aria-label={t("Edit {label} ({hex})", {
+              label: lang === "en" ? label.toLowerCase() : t(label),
+              hex: value.toUpperCase(),
+            })}
             className="size-10 shrink-0 rounded-lg border border-foreground/15 outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
             style={{ background: value }}
           />
         </ColorPopover>
         <input
           id={id}
+          dir="ltr"
           value={draft ?? value.toUpperCase()}
           spellCheck={false}
           autoComplete="off"
@@ -61,7 +68,7 @@ export function ColorChooser({
           <button
             key={`${hex}-${i}`}
             type="button"
-            aria-label={`Use palette colour ${i + 1}, ${hex.toUpperCase()}`}
+            aria-label={t("Use palette colour {index}, {hex}", { index: i + 1, hex: hex.toUpperCase() })}
             aria-pressed={hex === value}
             title={hex.toUpperCase()}
             onClick={() => onChange(hex)}

@@ -12,6 +12,7 @@ import {
   Lock,
   ShieldCheck,
 } from "lucide-react";
+import { LocalizedText } from "@/components/site/localized-text";
 import { HeroPalette } from "@/components/landing/hero-palette";
 import { Button } from "@/components/ui/button";
 import { contrastRatio, formatRatio, wcagLevel } from "@/lib/color/contrast";
@@ -125,7 +126,7 @@ export default function HomePage() {
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
             Tip: in the generator, press{" "}
-            <kbd className="rounded-md border bg-card px-1.5 py-0.5 font-mono text-xs">Space</kbd> for a new palette.
+            <kbd className="rounded-md border bg-card px-1.5 py-0.5 font-mono text-xs"><LocalizedText message="Space" /></kbd> for a new palette.
           </p>
         </div>
         <HeroPalette />
@@ -173,7 +174,7 @@ export default function HomePage() {
             return (
               <li key={p.label} className="overflow-hidden rounded-2xl border">
                 <div className="px-5 py-6" style={{ background: p.bg, color: p.fg }}>
-                  <div className="font-display text-3xl font-semibold tabular">{formatRatio(ratio)}:1</div>
+                  <div dir="ltr" className="font-display text-3xl font-semibold tabular">{formatRatio(ratio)}:1</div>
                   <div className="mt-1 text-sm">{p.label}</div>
                 </div>
                 <div className="flex items-center justify-between bg-card px-5 py-2.5 text-sm">
