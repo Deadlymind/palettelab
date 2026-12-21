@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageMenu } from "../../app/language";
 import { useEffect, useState } from "react";
 import { Bookmark, Download, Eye, Link2, Plus, Redo2, Shuffle, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -180,6 +181,7 @@ function LabInner() {
             <Button className="mx-1 rounded-full px-3.5" onClick={() => setExportOpen(true)}>
               <Download /> Export
             </Button>
+            <LanguageMenu />
             <ThemeToggle />
           </div>
         </div>
