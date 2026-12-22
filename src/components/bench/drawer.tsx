@@ -39,7 +39,7 @@ export function Drawer({ title, about, controls, className = "", children }: Pro
           {about ? <p>{about}</p> : null}
         </div>
         {controls ? <div className="drawer-controls">{controls}</div> : null}
-        <button type="button" className="icon-btn drawer-close" aria-label={t("Close")} title={t("Close")} onClick={() => openTool(null)}>
+        <button type="button" className="icon-btn" aria-label={t("Close")} title={t("Close")} onClick={() => openTool(null)}>
           <X size={24} aria-hidden="true" />
         </button>
       </header>

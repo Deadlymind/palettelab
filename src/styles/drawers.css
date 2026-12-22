@@ -37,7 +37,7 @@
   font-size: clamp(1.75rem, 2.7vw, 2.5rem);
 }
 .drawer-words p {
-  max-width: 46rem;
+  max-width: 56rem;
   margin-block-start: 0.45rem;
   color: var(--grey);
   line-height: 1.4;
@@ -91,11 +91,14 @@
 .turns:dir(rtl) {
   transform: scaleX(-1);
 }
-.mix-tabs {
-  display: none;
+/* Room for the spot when it stands on the upper edge. */
+.mix-drawer .drawer-head,
+.image-drawer .drawer-head {
+  padding-block-end: 0;
 }
 .mix {
   display: grid;
+  padding-block-start: 1.1rem;
   grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr) minmax(20rem, 22rem);
   gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
 }
@@ -200,20 +203,24 @@
   align-items: center;
   gap: 0.5rem;
 }
+/* As large as the drawer allows, whatever the size of the file. --shape is width by height. */
 .image-work {
   display: grid;
-  grid-template-columns: auto minmax(11rem, 1fr) minmax(13rem, 17rem);
+  grid-template-columns: min(52vw, min(27rem, 45dvh) * var(--shape)) minmax(11rem, 1fr) minmax(13rem, 17rem);
   gap: 1.5rem clamp(1.25rem, 2.5vw, 2.5rem);
+  padding-block-start: 1.25rem;
 }
 .image-stage > div {
   position: relative;
-  width: fit-content;
   touch-action: none;
   user-select: none;
 }
 .image-stage img {
-  max-width: min(100%, 52vw);
-  max-height: min(26rem, 44dvh);
+  width: 100%;
+  height: auto;
+}
+.image-stage img[data-tiny] {
+  image-rendering: pixelated;
 }
 .image-point {
   position: absolute;
@@ -497,143 +504,18 @@
   align-content: start;
 }
 
-/* Contrast */
+/* Contrast: the table on one side, the chosen pair stays in sight on the other. */
 .contrast {
   display: grid;
-  grid-template: "pick show say" 1fr "pick repair say" auto "all all all" auto / minmax(15rem, 20rem) minmax(0, 1fr) minmax(17rem, 21rem);
-  gap: 1.1rem clamp(1.5rem, 3vw, 3rem);
-}
-.contrast-pick {
-  grid-area: pick;
-  display: grid;
-  gap: 0.9rem;
-  align-content: start;
-}
-.contrast-pick .btn {
-  justify-self: start;
-  min-height: 2.75rem;
-}
-.contrast-show {
-  grid-area: show;
-  display: grid;
-  gap: 0.8rem;
-  align-content: center;
-  padding: 1.35rem clamp(1.25rem, 2vw, 2rem);
-}
-.contrast-show p {
-  max-width: 38rem;
-}
-.contrast-large {
-  font-size: clamp(2rem, 3.4vw, 3.25rem);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.045em;
-}
-.contrast-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  font-weight: 600;
-}
-.contrast-buttons span {
-  padding: 0.55rem 1rem;
-}
-@media (max-height: 800px) {
-  .contrast-buttons {
-    display: none;
-  }
-}
-.contrast-say {
-  grid-area: say;
-}
-.ratio {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  margin-block-end: 0.75rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.ratio b {
-  font-size: 5rem;
-  line-height: 0.8;
-  letter-spacing: -0.06em;
-}
-.verdicts li {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
-  gap: 0.7rem;
-  align-items: center;
-  padding-block: 0.4rem;
-  border-block-start: 1px solid var(--line);
-  line-height: 1.3;
-}
-.verdict {
-  font-weight: 700;
-}
-.repair {
-  grid-area: repair;
-  display: grid;
-  gap: 0.75rem;
-}
-.repair-target {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.9rem;
-  font-weight: 600;
-}
-.repair-target .entry {
-  width: auto;
-  max-width: 100%;
-}
-.repair ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: 0.6rem;
-}
-.repair ul button {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 2px solid var(--ink);
-  background: transparent;
-  color: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.repair ul button:hover {
-  background: var(--wash);
-}
-.repair ul button > span:last-child {
-  display: grid;
-  padding: 0.55rem 0.9rem 0.6rem;
-  line-height: 1.3;
-}
-.repair-sample {
-  display: grid;
-  place-items: center;
-  font-size: 2.25rem;
-  font-weight: 700;
-  letter-spacing: -0.05em;
-}
-.repair-fine {
-  display: flex;
-  gap: 0.6rem;
-}
-.repair-fine svg {
-  flex: none;
-  margin-block-start: 0.15rem;
+  grid-template: "all pair" auto "pick pair" auto "say pair" 1fr / minmax(0, 7fr) minmax(24rem, 5fr);
+  gap: 1.6rem clamp(1.5rem, 3vw, 3rem);
 }
 .contrast-all {
   grid-area: all;
   min-width: 0;
 }
 .contrast-all h3 {
-  margin-block-end: 0.75rem;
+  margin-block-end: 0.5rem;
 }
 .matrix-frame {
   overflow-x: auto;
@@ -651,7 +533,7 @@
 }
 .matrix thead :is(th, td),
 .matrix tbody th {
-  padding: 0.35rem 0.6rem;
+  padding-block: 0.35rem;
 }
 .matrix thead td {
   text-align: start;
@@ -664,11 +546,13 @@
   vertical-align: -0.12rem;
 }
 .matrix tbody th {
-  width: 7rem;
+  width: 6.5rem;
+  padding-inline-end: 0.6rem;
   text-align: start;
   white-space: nowrap;
 }
 .matrix td button {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -690,6 +574,140 @@
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.05em;
+}
+
+.contrast-pair {
+  grid-area: pair;
+  min-width: 0;
+}
+.contrast-held {
+  position: sticky;
+  inset-block-start: 0;
+  display: grid;
+  gap: 1rem;
+}
+.contrast-show {
+  --pad: 1.35rem;
+  padding: var(--pad);
+}
+.contrast-large {
+  font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+.contrast-large + p {
+  margin-block-start: 0.8rem;
+}
+/* The number stands on its own ground, cut out of the corner of the sample. */
+.ratio {
+  float: inline-end;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-block: calc(-1 * var(--pad)) 0.5rem;
+  margin-inline: 1rem calc(-1 * var(--pad));
+  padding-block-end: 0.85rem;
+  padding-inline-start: 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.ratio b {
+  font-size: 4rem;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+
+.repair {
+  display: grid;
+  gap: 0.7rem;
+}
+.repair-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  font-weight: 600;
+}
+.repair-target .entry {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+.repair ul {
+  display: grid;
+  gap: 0.5rem;
+}
+.repair ul button {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  width: 100%;
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.repair ul button:hover {
+  background: var(--wash);
+}
+.repair ul button > span:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  padding: 0.45rem 0.9rem 0.5rem;
+  line-height: 1.3;
+}
+.repair ul .num {
+  grid-area: 1 / 2 / span 2;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.repair-sample {
+  display: grid;
+  place-items: center;
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.repair-fine {
+  display: flex;
+  gap: 0.6rem;
+}
+.repair-fine svg {
+  flex: none;
+  margin-block-start: 0.15rem;
+}
+
+.contrast-pick {
+  grid-area: pick;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1rem 0.75rem;
+}
+.contrast-pick .icon-btn {
+  margin-block-start: 1.95rem;
+}
+.verdicts {
+  grid-area: say;
+}
+.verdicts li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+  padding-block: 0.4rem;
+  border-block-start: 1px solid var(--line);
+  line-height: 1.3;
+}
+.verdict {
+  font-weight: 700;
 }
 
 /* Vision */
@@ -844,7 +862,8 @@
 }
 .roles-show {
   grid-area: show;
-  align-self: start;
+}
+.roles-show > div {
   position: sticky;
   inset-block-start: 0;
   display: grid;
@@ -1067,8 +1086,8 @@
 /* Export */
 .export {
   display: grid;
-  grid-template-columns: auto minmax(14rem, 20rem) minmax(0, 1fr);
-  gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
+  grid-template-columns: auto minmax(0, 1fr) minmax(15rem, 20rem);
+  gap: 1.5rem clamp(1.5rem, 3.5vw, 3.5rem);
 }
 .formats {
   margin: 0;
@@ -1099,6 +1118,12 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+@media (max-height: 800px) and (min-width: 701px) {
+  .formats label {
+    min-height: 2.15rem;
+    font-size: 1.125rem;
+  }
+}
 .export-names {
   display: grid;
   gap: 1rem;
@@ -1117,7 +1142,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .contrast {
-    grid-template: "pick show" 1fr "pick repair" auto "say say" auto "all all" auto / minmax(15rem, 20rem) minmax(0, 1fr);
+    grid-template: "all" auto "pair" auto "pick" auto "say" auto / minmax(0, 1fr);
+  }
+  .contrast-held {
+    position: static;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .roles {
     grid-template: "side" auto "show" auto "table" auto "file" auto / minmax(0, 1fr);
@@ -1126,7 +1155,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 1rem 1.5rem;
   }
-  .roles-show {
+  .roles-show > div {
     position: static;
   }
   .vision {
@@ -1169,21 +1198,7 @@
   }
   .mix-drawer .drawer-controls {
     gap: 0;
-  }
-  .mix-tabs {
-    display: flex;
-    flex: 1 0 100%;
-    margin-block-end: 0.35rem;
-  }
-  .mix-tabs button {
-    flex: 1;
-    height: 2.75rem;
-    padding: 0;
-    border: 0;
-    cursor: pointer;
-  }
-  .mix-tabs button[aria-pressed="true"] {
-    box-shadow: inset 0 0 0 4px var(--here);
+    margin-inline-start: -0.7rem;
   }
   .mix,
   .mix-fields,
@@ -1197,9 +1212,8 @@
   .plane {
     min-height: 11rem;
   }
-  .image-stage img {
-    max-width: 100%;
-    max-height: 38dvh;
+  .image-stage > div {
+    width: min(100%, 38dvh * var(--shape));
   }
   .image-point {
     width: 2.5rem;
@@ -1245,19 +1259,50 @@
     margin-block: 0;
     margin-inline-start: auto;
   }
-  .contrast {
-    grid-template: "show" auto "say" auto "repair" auto "pick" auto "all" auto / minmax(0, 1fr);
+  .contrast-held {
+    grid-template-columns: minmax(0, 1fr);
   }
   .contrast-show {
+    --pad: 1rem;
     margin-inline: -1rem;
-    padding: 1.5rem 1rem;
+    scroll-margin-block: 0.75rem;
   }
-  .matrix-frame {
-    margin-inline: -1rem;
-    padding-inline: 1rem;
+  .contrast-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contrast-pick .icon-btn {
+    margin: 0;
+  }
+  /* Five colours fit beside each other. The values stand in the columns above. */
+  .matrix th .hex {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .matrix thead td {
+    font-size: 0;
+  }
+  .matrix tbody th {
+    width: 1.4rem;
+    padding-inline-end: 0.4rem;
+  }
+  .matrix th > span:first-child {
+    margin: 0;
   }
   .matrix td button {
-    min-width: 5.75rem;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.1rem 0.2rem;
+    align-content: center;
+    min-width: 4rem;
+    height: 3.6rem;
+    padding: 0;
+  }
+  .matrix-sample {
+    grid-column: 1 / -1;
+    line-height: 1;
+  }
+  .matrix-level {
+    display: none;
   }
   .vision {
     grid-template: "words" auto "colours" auto "alike" auto / minmax(0, 1fr);
@@ -1284,7 +1329,7 @@
   .roles-side {
     grid-template-columns: minmax(0, 1fr);
   }
-  .roles-show {
+  .roles-show > div {
     grid-template-columns: minmax(0, 1fr);
     margin-inline: -1rem;
   }

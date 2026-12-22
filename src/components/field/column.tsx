@@ -19,15 +19,16 @@ export function ColumnLabel({ hex }: { hex: string }) {
   );
 }
 
-/** The whole column is the button that copies it. */
-export function CopyColumn({ hex }: { hex: string }) {
+/** The whole column is the button that copies it. `onMix` takes its place while another colour is being mixed. */
+export function CopyColumn({ hex, onMix }: { hex: string; onMix?: () => void }) {
   const value = hex.toUpperCase();
   return (
     <button
       type="button"
       className="col-copy"
-      aria-label={t("Copy {hex}", { hex: value })}
-      onClick={() => void copy(value, t("Copied {hex}", { hex: value }))}
+      data-mix={onMix ? "" : undefined}
+      aria-label={onMix ? t("Edit {hex}", { hex: value }) : t("Copy {hex}", { hex: value })}
+      onClick={onMix ?? (() => void copy(value, t("Copied {hex}", { hex: value })))}
     />
   );
 }

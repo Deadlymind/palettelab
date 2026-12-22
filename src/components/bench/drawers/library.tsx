@@ -26,7 +26,6 @@ export function LibraryDrawer({ onPick }: { onPick: () => void }) {
     <Drawer
       title="Library"
       about="Kept in this browser, on this device. Nothing is uploaded."
-      className="library-drawer"
       controls={
         <>
           <button type="button" className="btn line" onClick={onPick}>
@@ -80,7 +79,10 @@ export function LibraryDrawer({ onPick }: { onPick: () => void }) {
               </button>
             </div>
           ) : (
-            <p className="empty">Nothing saved yet. Give the palette above a name, or just press Save.</p>
+            <div className="empty">
+              <p>Nothing saved yet. Give the palette above a name, or just press Save.</p>
+              <p>Later you find it here by its name, its tags or its colours, and one file takes all of them to another computer.</p>
+            </div>
           )}
         </div>
       </div>

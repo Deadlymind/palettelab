@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, ArrowRight, Lock, LockOpen, Pipette, Plus, Trash2 } from "lucide-react";
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { arrow } from "@/lib/arrows";
@@ -57,11 +57,6 @@ export function ColourDrawer() {
       title={<span data-user-content="">{colorName(hex)}</span>}
       controls={
         <>
-          <div className="mix-tabs" role="group" aria-label={t("Palette colours")}>
-            {swatches.map((swatch, place) => (
-              <button key={swatch.id} type="button" aria-pressed={place === index} aria-label={t("Edit {hex}", { hex: swatch.hex.toUpperCase() })} style={{ background: swatch.hex, "--here": `var(--i${place})` } as CSSProperties} onClick={() => mixColour(swatch.id)} />
-            ))}
-          </div>
           <button type="button" className="strip-btn" aria-pressed={locked} onClick={() => palette.toggleLock(swatches[index].id)}>
             <Shackle size={20} aria-hidden="true" />
             <span>{locked ? t("Locked") : t("Lock")}</span>

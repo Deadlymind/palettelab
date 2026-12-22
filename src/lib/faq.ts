@@ -40,7 +40,7 @@ export const faqs: { q: string; a: string }[] = [
     a: "Drop a picture on the generator, or paste it, and PaletteLab finds its main colours and marks where each one was sampled. Drag a sample point, or move it with the arrow keys, to pick a different colour. For CSS, SVG, JSON or any other text, open Text and paste it: every colour in it is collected and counted, and you choose which ones to use.",
   },
   {
-    q: "What does the Roles tool make?",
+    q: "What does the Interface tool make?",
     a: "A light and a dark set of interface colours from your palette: background, surface, text, borders, accent, links and more. Every pair that has to be readable is checked against WCAG and moved until it passes. The result is a CSS file with variables for both themes, or a design tokens file.",
   },
   {

@@ -143,7 +143,7 @@ export function Board() {
             }}
           >
             <ColumnLabel hex={hex} />
-            <CopyColumn hex={hex} />
+            <CopyColumn hex={hex} onMix={mixed && mixed !== id ? () => mixColour(id) : undefined} />
             <div className="col-tools">
               <LockColumn id={id} hex={hex} locked={locks.has(id)} />
               <button type="button" aria-label={t("Edit {hex}", { hex: value })} title={t("Edit {hex}", { hex: value })} aria-expanded={mixed === id} onClick={() => mixColour(id)}>

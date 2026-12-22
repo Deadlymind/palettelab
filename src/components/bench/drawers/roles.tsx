@@ -39,16 +39,18 @@ export function RolesDrawer() {
   const text = file === "css" ? themesToCss(themes, (hex) => formatColor(hex, settings.notation)) : themesToTokens(themes);
 
   return (
-    <Drawer title="Interface colours" about="Twelve roles for a light and a dark theme, taken from this palette. Every pair that has to be read is checked, and moved until it passes." className="roles-drawer">
+    <Drawer title="Interface colours" about="Twelve roles for a light and a dark theme. Every pair that has to be read is checked, and moved until it passes.">
       <div className="roles">
         <div className="roles-side">
           <Lead label={t("Accent, for main buttons and links")} chosen={chosen.accent} onPick={(accent) => leads.set({ ...chosen, accent })} />
           <Lead label={t("Highlight, for badges and marks")} chosen={chosen.highlight} onPick={(highlight) => leads.set({ ...chosen, highlight })} />
         </div>
         <div className="roles-show">
-          {THEMES.map(([id, name]) => (
-            <Specimen key={id} theme={themes[id]} name={t(name)} />
-          ))}
+          <div>
+            {THEMES.map(([id, name]) => (
+              <Specimen key={id} theme={themes[id]} name={t(name)} />
+            ))}
+          </div>
         </div>
         <div className="roles-table">
           <p className="roles-sum">

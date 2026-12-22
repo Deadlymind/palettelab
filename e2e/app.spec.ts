@@ -1,7 +1,7 @@
 // The journeys people come for, from the first palette to the file they take away.
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { png } from "./samples";
 import { covered, overflow, settle, shoot, sizes, watch } from "./site";
 
@@ -156,6 +156,11 @@ test("a colour is mixed by number, by slider and by name, and one Undo takes bac
   await mixer.getByLabel("HEX").press("Enter");
   await expect(mixer.getByLabel("HEX")).toHaveValue("#008080");
   await expect(mixer.getByLabel("RGB")).toHaveValue("rgb(0 128 128)");
+  // While the mixer is open, a click on another column goes on with that colour.
+  await columns(page).nth(3).locator(".col-copy").click();
+  await expect(mixer.getByLabel("HEX")).toHaveValue(OWN[3].toUpperCase());
+  await columns(page).nth(1).locator(".col-copy").click();
+  await expect(mixer.getByLabel("HEX")).toHaveValue("#008080");
 
   // A half-typed colour changes nothing, and says why.
   await mixer.getByLabel("HEX").fill("#12");
@@ -256,10 +261,16 @@ test("collects colours from pasted text, wherever it is pasted", async ({ page }
 });
 
 test("repairs a pair that cannot be read, and takes it back", async ({ page }) => {
-  const problems = await start(page, linkTo(OWN, "contrast"));
+  const problems = await start(page, linkTo(OWN));
   const tool = drawer(page);
+  // Every column shows what can be written on it, and leads to that pair.
+  await expect(columns(page).nth(3).locator(".col-pairs button")).toHaveCount(1);
+  await columns(page).nth(0).getByRole("button", { name: /^Text #F2AA4C on background #101820/ }).click();
+  await expect(tool.locator(".ratio")).toContainText("9.05");
+  await expect(tool.locator(".verdict").filter({ hasText: "Pass" })).toHaveCount(5);
   await tool.getByRole("button", { name: /^Text #D1495B on background #2F6690/ }).click();
   await expect(tool.locator(".ratio")).toContainText("1.40");
+  await expect(tool.locator(".ratio")).toBeInViewport();
   await expect(tool.locator(".verdict").filter({ hasText: "Fail" })).toHaveCount(5);
   await shoot(page, "palettelab-contrast");
   await tool.getByRole("button", { name: /Change the text/ }).click();
@@ -370,6 +381,21 @@ test("the library keeps names and tags, finds them, and travels as one file", as
   expect(problems).toEqual([]);
 });
 
+test("an Undo leaves alone what another tab has saved since", async ({ page, context }) => {
+  await start(page, linkTo(OWN, "library"));
+  const other = await context.newPage();
+  await start(other, linkTo(["#0b3c49", "#ff7f51", "#ffe4b5"], "library"));
+  const saved = (tab: Page) => drawer(tab).getByRole("button", { name: /^Load / });
+  await button(page, "Save").last().click();
+  await expect(saved(other)).toHaveCount(1);
+  await button(other, "Save").last().click();
+  await expect(saved(page)).toHaveCount(2);
+  await undoInMessage(page);
+  await expect(saved(page)).toHaveCount(1);
+  await expect(saved(other)).toHaveCount(1);
+  await expect(saved(other)).toHaveAccessibleName(/\(3 colours\)$/);
+});
+
 test("turns the palette into interface colours that pass every check", async ({ page }) => {
   const problems = await start(page, linkTo(OWN, "roles"));
   const tool = drawer(page);
@@ -454,7 +480,17 @@ test("works without a mouse", async ({ page }) => {
   await expect(export_).toBeFocused();
 });
 
+/** Many states side by side in one picture, for people to look at. */
+async function sheet(browser: Browser, pictures: readonly string[], name: string, wide: number, high: number, across: number): Promise<void> {
+  const board = await browser.newPage({ viewport: { width: across * (wide + 12), height: Math.ceil(pictures.length / across) * (high + 12) } });
+  await board.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;gap:12px;background:#7a7f8a">${pictures.map((data) => `<img width="${wide}" src="data:image/jpeg;base64,${data}">`).join("")}</body>`);
+  await shoot(board, name);
+  await board.close();
+}
+const picture = async (page: Page) => (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64");
+
 const TOOLS = ["image", "text", "scale", "contrast", "vision", "preview", "roles", "library", "export"];
+const POOL = ["#0f6e74", "#ffe9f0", "#3d1145", "#ffd34d", "#e8607f"];
 for (const size of ["desktop", "phone"] as const)
   for (const theme of ["light", "dark"] as const)
     test(`every drawer opens from its address, fits and can be read, ${size}, ${theme}`, async ({ browser }) => {
@@ -466,7 +502,7 @@ for (const size of ["desktop", "phone"] as const)
       const found: string[] = [];
       const pictures: string[] = [];
       for (const tool of TOOLS) {
-        await page.goto(linkTo(["#0f6e74", "#ffe9f0", "#3d1145", "#ffd34d", "#e8607f"], tool));
+        await page.goto(linkTo(POOL, tool));
         await settle(page, 300);
         await expect(drawer(page)).toBeVisible();
         if (tool === "image") {
@@ -475,8 +511,7 @@ for (const size of ["desktop", "phone"] as const)
         }
         if (tool === "text") await button(page, "Try a sample").click();
         await page.waitForTimeout(200);
-        const picture = await page.screenshot({ type: "jpeg", quality: 82 });
-        pictures.push(picture.toString("base64"));
+        pictures.push(await picture(page));
         found.push(
           ...(await overflow(page)).map((one) => `${tool} is too wide: ${one}`),
           // A column goes on below the drawer. It is copied with a click above it.
@@ -484,15 +519,62 @@ for (const size of ["desktop", "phone"] as const)
           ...(await serious(page)).map((one) => `${tool} ${one}`),
         );
       }
-      // All of them side by side, for people to look at.
-      const wide = phone ? 390 : 960;
-      const board = await browser.newPage({ viewport: { width: phone ? 9 * 402 : 3 * (wide + 12), height: phone ? 856 : 3 * 612 } });
-      await board.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;gap:12px;background:#7a7f8a">${pictures.map((data) => `<img width="${wide}" src="data:image/jpeg;base64,${data}">`).join("")}</body>`);
-      await shoot(board, `palettelab-drawers.${size}.${theme}`);
+      await sheet(browser, pictures, `palettelab-drawers.${size}.${theme}`, phone ? 390 : 960, phone ? 844 : 600, phone ? 9 : 3);
       await context.close();
       expect(found).toEqual([]);
       expect(problems).toEqual([]);
     });
+
+/** Makes every text of the page itself almost half as long again, as another language may. */
+const stretch = (page: Page) =>
+  page.evaluate(() => {
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      const text = node.nodeValue ?? "";
+      if (!/\p{L}{2}/u.test(text) || node.parentElement?.closest("[data-kit], [data-user-content], [translate=no], script, style, noscript, pre, svg, textarea, option, .hex, .mark")) continue;
+      node.nodeValue = `${text}${text.replace(/^\s+/, "").slice(0, Math.ceil(text.length * 0.42))}`;
+    }
+  });
+/** Texts that stick out of the button or label they stand in. */
+const outside = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main button, main label, main a, header button")].flatMap((part) => {
+      const box = part.getBoundingClientRect();
+      if (!box.width || !part.checkVisibility() || part.closest("[data-kit], [inert]")) return [];
+      const range = document.createRange();
+      return [...part.childNodes].flatMap((node) => {
+        range.selectNodeContents(node);
+        const words = range.getBoundingClientRect();
+        const shown = node instanceof Element ? !node.matches(".unseen") && getComputedStyle(node).position !== "absolute" : true;
+        return shown && words.width && (words.right > box.right + 1 || words.left < box.left - 1 || words.bottom > box.bottom + 1) ? [`${part.className || part.tagName} “${(part.textContent ?? "").slice(0, 40)}”`] : [];
+      });
+    }),
+  );
+for (const [lang, width, height] of [
+  ["de", 1280, 760],
+  ["de", 320, 640],
+  ["ar", 1280, 760],
+  ["ar", 320, 640],
+] as const)
+  test(`holds longer words and the other direction, ${lang}, ${width}`, async ({ page, browser }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    const found: string[] = [];
+    const pictures: string[] = [];
+    for (const address of ["/", ...["", "text", "scale", "contrast", "vision", "roles", "library", "export"].map((tool) => linkTo(POOL, tool))]) {
+      const [path, hash = ""] = address.split("#");
+      await page.goto(`${path}${path.includes("?") ? "&" : "?"}lang=${lang}${hash && `#${hash}`}`);
+      await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+      await settle(page, 200);
+      if (lang === "de") await stretch(page);
+      await page.waitForTimeout(100);
+      pictures.push(await picture(page));
+      const where = `${path.replace("/generator/", "").replace("?tab=", "") || "generator"}: `;
+      found.push(...(await overflow(page)).map((one) => where + one), ...(await outside(page)).map((one) => where + one));
+    }
+    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, width === 320 ? 320 : 960, width === 320 ? 640 : 570, width === 320 ? 9 : 3);
+    expect(found).toEqual([]);
+  });
 
 test.describe("on a phone", () => {
   test.use({ viewport: sizes.phone, hasTouch: true, isMobile: true });
@@ -524,6 +606,13 @@ test.describe("on a phone", () => {
     await drawer(page).getByLabel("HEX").fill("#00aa88");
     await expect.poll(async () => (await colours(page))[2]).toBe("#00AA88");
     await drawer(page).getByRole("button", { name: "Close" }).tap();
+
+    // The table is above the chosen pair here, so the pair has to come into sight.
+    await page.getByRole("navigation", { name: "Tools" }).getByRole("button", { name: "Contrast" }).tap();
+    await drawer(page).getByRole("button", { name: /^Text #00AA88 on background #D1495B/ }).tap();
+    await expect(drawer(page).locator(".ratio b")).toBeInViewport();
+    await expect(drawer(page).getByRole("button", { name: /Change the text/ })).toBeVisible();
+    await shoot(page, "palettelab-phone-contrast");
 
     await button(page, "Export").tap();
     await expect(drawer(page).locator("pre")).toContainText("#00AA88");

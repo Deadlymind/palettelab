@@ -23,9 +23,10 @@ export function ExportDrawer() {
   const suggested = suggestName(colors);
 
   return (
-    <Drawer title="Export palette" about={t(formatOf(format).about)} className="export-drawer">
+    <Drawer title="Export palette" about={t(formatOf(format).about)}>
       <div className="export">
         <FormatList value={format} onPick={(next) => sheetSettings.set({ ...settings, format: next })} />
+        <SheetView format={format} sheet={{ colors: paletteToExport(colors, prefix), title: title.trim() || suggested, notation, prefix }} />
         <div className="export-names">
           <label className="labelled">
             <span>Palette name</span>
@@ -40,7 +41,6 @@ export function ExportDrawer() {
           )}
           {hasNotation(format) ? <NotationChoice value={notation} onPick={(next) => sheetSettings.set({ ...settings, notation: next })} /> : null}
         </div>
-        <SheetView format={format} sheet={{ colors: paletteToExport(colors, prefix), title: title.trim() || suggested, notation, prefix }} />
       </div>
     </Drawer>
   );

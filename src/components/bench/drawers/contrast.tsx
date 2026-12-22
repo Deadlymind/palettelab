@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeftRight, Check, X } from "lucide-react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useRef } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { resolve } from "@/lib/bench/refs";
@@ -23,6 +23,7 @@ export function ContrastDrawer() {
   const language = useLocale();
   const { swatches, colors } = usePalette();
   const stored = pair.use();
+  const sample = useRef<HTMLElement>(null);
   const suggested = weakPair(colors, WCAG.aaNormal) ?? [0, 1];
   const now = stored ?? { text: swatches[suggested[0]].id, ground: swatches[suggested[1]].id, target: WCAG.aaNormal };
   const text = resolve(now.text, swatches, colors[0]);
@@ -40,46 +41,45 @@ export function ContrastDrawer() {
   ];
 
   return (
-    <Drawer title="Contrast checker" about="Every colour as text on every other one. Choose a pair to see it at work, and repair it when it fails." className="contrast-drawer">
+    <Drawer title="Contrast checker" about="Every colour as text on every other one. Choose a pair to see it at work, and repair it when it fails.">
       <div className="contrast">
+        <div className="contrast-all">
+          <h3>{t("{pass} of {all} pairs reach {target} to 1", { pass, all, target: now.target.toLocaleString(language) })}</h3>
+          <Matrix now={now} language={language} onPick={() => requestAnimationFrame(() => sample.current?.scrollIntoView({ block: "nearest" }))} />
+        </div>
+        <div className="contrast-pair">
+          <div className="contrast-held">
+            <figure ref={sample} className="contrast-show" style={{ background: ground, color: text }}>
+              <figcaption className="ratio" aria-live="polite">
+                <b className="num">{formatRatio(result.ratio, language)}</b> <span>to 1</span>
+              </figcaption>
+              {/* Only something to look at: the verdicts say the same in words. */}
+              <div aria-hidden="true">
+                <p className="contrast-large" data-sample={t("Large text reads like this")} />
+                <p data-sample={t("Running text has to work much harder: on a dim screen, in the sun, and for tired eyes at the end of a long page.")} />
+              </div>
+            </figure>
+            <Repair text={text} ground={ground} now={now} language={language} />
+          </div>
+        </div>
         <div className="contrast-pick">
           <PickColour label={t("Text colour")} colors={colors} hex={text} onPick={choose("text")} />
-          <button type="button" className="btn line" onClick={() => pair.set({ ...now, text: now.ground, ground: now.text })}>
-            <ArrowLeftRight size={18} aria-hidden="true" />
-            Swap colours
+          <button type="button" className="icon-btn" aria-label={t("Swap colours")} title={t("Swap colours")} onClick={() => pair.set({ ...now, text: now.ground, ground: now.text })}>
+            <ArrowLeftRight size={22} aria-hidden="true" />
           </button>
           <PickColour label={t("Background colour")} colors={colors} hex={ground} onPick={choose("ground")} />
         </div>
-        {/* Only something to look at: the verdicts say the same in words. */}
-        <div className="contrast-show" style={{ background: ground, color: text }} aria-hidden="true">
-          <p className="contrast-large" data-sample={t("Large text reads like this")} />
-          <p data-sample={t("Running text has to work much harder: on a dim screen, in the sun, and for tired eyes at the end of a long page.")} />
-          <p className="contrast-buttons">
-            <span style={{ background: text, color: ground }} data-sample={t("Filled button")} />
-            <span style={{ boxShadow: "inset 0 0 0 2px currentColor" }} data-sample={t("Outline button")} />
-          </p>
-        </div>
-        <div className="contrast-say">
-          <p className="ratio" aria-live="polite">
-            <b className="num">{formatRatio(result.ratio, language)}</b> <span>to 1</span>
-          </p>
-          <ul className="verdicts">
-            {verdicts.map(([label, need, good]) => (
-              <li key={label}>
-                {good ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <X size={20} strokeWidth={3} aria-hidden="true" />}
-                <span>
-                  <strong>{label}</strong> <span className="quiet">{need}</span>
-                </span>
-                <span className="verdict">{good ? t("Pass") : t("Fail")}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <Repair text={text} ground={ground} now={now} language={language} />
-        <div className="contrast-all">
-          <h3>{t("{pass} of {all} pairs reach {target} to 1", { pass, all, target: now.target.toLocaleString(language) })}</h3>
-          <Matrix now={now} language={language} />
-        </div>
+        <ul className="verdicts">
+          {verdicts.map(([label, need, good]) => (
+            <li key={label}>
+              {good ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <X size={20} strokeWidth={3} aria-hidden="true" />}
+              <span>
+                <strong>{label}</strong> <span className="quiet">{need}</span>
+              </span>
+              <span className="verdict">{good ? t("Pass") : t("Fail")}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </Drawer>
   );
@@ -152,7 +152,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
 const SHORT = { AAA: "AAA", AA: "AA", "AA Large": "AA18", Fail: "" } as const;
 
 /** Rows are backgrounds, columns are texts. */
-function Matrix({ now, language }: { now: { text: Ref; ground: Ref; target: number }; language: string }) {
+function Matrix({ now, language, onPick }: { now: { text: Ref; ground: Ref; target: number }; language: string; onPick: () => void }) {
   const { swatches } = usePalette();
   return (
     <div className="matrix-frame">
@@ -186,15 +186,24 @@ function Matrix({ now, language }: { now: { text: Ref; ground: Ref; target: numb
                       type="button"
                       style={{ background: ground.hex, color: `var(--i${row})`, "--here": `var(--i${row})` } as CSSProperties}
                       aria-pressed={now.text === text.id && now.ground === ground.id}
-                      aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: formatRatio(ratio, language), level: t(level) })}
-                      title={`${colorName(text.hex)}, ${colorName(ground.hex)}`}
-                      onClick={() => pair.set({ ...now, text: text.id, ground: ground.id })}
+                      title={t("{text} on {ground}", { text: colorName(text.hex), ground: colorName(ground.hex) })}
+                      onClick={() => {
+                        pair.set({ ...now, text: text.id, ground: ground.id });
+                        onPick();
+                      }}
                     >
+                      <span className="unseen">{t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: formatRatio(ratio, language), level: t(level) })}</span>
                       <span className="matrix-sample" aria-hidden="true" data-sample="Aa" style={{ color: text.hex }} />
                       <span className="num" aria-hidden="true">
                         {formatRatio(ratio, language)}
                       </span>
-                      <span aria-hidden="true">{good ? SHORT[level] : <X size={16} strokeWidth={3} />}</span>
+                      {good ? (
+                        <span className="matrix-level" aria-hidden="true">
+                          {SHORT[level]}
+                        </span>
+                      ) : (
+                        <X size={16} strokeWidth={3} aria-hidden="true" />
+                      )}
                     </button>
                   </td>
                 );

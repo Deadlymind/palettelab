@@ -82,7 +82,7 @@ html[data-own]:not([data-loadout]) .col-label {
     inset-inline: 0.7rem 0.4rem;
   }
   .col-label .hex {
-    font-size: 1.125rem;
+    font-size: 1.375rem;
   }
   .col-name {
     font-size: 0.9375rem;
@@ -90,6 +90,11 @@ html[data-own]:not([data-loadout]) .col-label {
   .col-lock {
     inset-block-start: calc(var(--head) + 4.4rem);
     inset-inline: 0 auto;
+  }
+}
+@container (max-width: 7.5rem) {
+  .col-label .hex {
+    font-size: 1.0625rem;
   }
 }
 @container (max-width: 6rem) {

@@ -30,7 +30,7 @@ export function ScaleDrawer() {
   const set = (change: Partial<typeof settings>) => scaleSettings.set({ ...settings, ...change });
 
   return (
-    <Drawer title="Scale generator" about="One colour becomes eleven steps with the same hue. The colour itself keeps its exact value on the step that fits it best." className="scale-drawer">
+    <Drawer title="Scale generator" about="One colour becomes eleven steps of the same hue, and keeps its exact value on the step that fits it best.">
       <ul className="scale" aria-label={t("{name} scale", { name })}>
         {steps.map(({ step, hex, isBase }) => {
           const ratio = formatRatio(contrastRatio(hex, "#ffffff"), language);
@@ -39,9 +39,9 @@ export function ScaleDrawer() {
               <button
                 type="button"
                 style={{ background: hex, color: readableOn(hex), "--here": readableOn(hex) } as CSSProperties}
-                aria-label={t("{name} {step}: {hex}{base}. Contrast {ratio} to 1 on white. Copy.", { name, step, hex: hex.toUpperCase(), base: isBase ? ` ${t("(base colour)")}` : "", ratio })}
                 onClick={() => copyColour(hex.toUpperCase())}
               >
+                <span className="unseen">{t("{name} {step}: {hex}{base}. Contrast {ratio} to 1 on white. Copy.", { name, step, hex: hex.toUpperCase(), base: isBase ? ` ${t("(base colour)")}` : "", ratio })}</span>
                 <b className="num" aria-hidden="true">
                   {step}
                 </b>

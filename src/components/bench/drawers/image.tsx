@@ -1,6 +1,6 @@
 "use client";
 import { ImagePlus, RotateCcw } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Keys, toast } from "@/kit";
 import { arrow } from "@/lib/arrows";
@@ -75,11 +75,11 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
 
   return (
     <Drawer title="Palette from an image" about="Drag a point to pick another colour, or move it with the arrow keys." className="image-drawer">
-      <div className="image-work">
+      <div className="image-work" style={{ "--shape": shown.width / shown.height } as CSSProperties}>
         <div className="image-stage">
           <div ref={stage}>
             {/* eslint-disable-next-line @next/next/no-img-element -- an address inside this tab, nothing to optimise */}
-            <img src={shown.url} alt={t("Uploaded image: {name}", { name: shown.name })} translate="no" draggable={false} />
+            <img src={shown.url} alt={t("Uploaded image: {name}", { name: shown.name })} translate="no" draggable={false} data-tiny={Math.max(shown.width, shown.height) <= 96 || undefined} />
             {points.map((point, index) => (
               <button
                 key={index}

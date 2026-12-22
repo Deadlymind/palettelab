@@ -124,6 +124,9 @@ body:has(.ws[data-tool]) {
 .ws[data-tool] .seam {
   visibility: hidden;
 }
+.col-copy[data-mix] {
+  cursor: pointer;
+}
 
 /* Between two columns there is room for another one. */
 .seam {
@@ -176,11 +179,12 @@ body:has(.ws[data-tool]) {
 .board[data-seen] {
   animation: none;
 }
+/* The long values go first when the columns get narrow, the samples last. */
 @container (max-width: 15rem) {
   .board .col-label .hex {
-    font-size: 1.375rem;
+    font-size: 1.5rem;
   }
-  .col-values {
+  .col-values > .hex:last-child {
     display: none;
   }
 }
@@ -191,13 +195,29 @@ body:has(.ws[data-tool]) {
     inset-inline: 0 auto;
     width: 5.5rem;
   }
-  .cols li:first-child .col-tools {
-    inset-inline-start: calc(var(--side) - 0.75rem);
-  }
   .board .col-label .hex {
-    font-size: 1.125rem;
+    font-size: 1.375rem;
   }
+  .cols li .col-values,
+  .cols li:not(:first-child) .col-values {
+    inset-inline: 0.4rem 0;
+  }
+  .col-values > .hex,
   .ws[data-tool] :is(.col-grip, .col-remove) {
+    display: none;
+  }
+  .col-pairs button {
+    padding-inline: 0.3rem;
+    font-size: 1.625rem;
+  }
+}
+@container (max-width: 7.5rem) {
+  .board .col-label .hex {
+    font-size: 1.0625rem;
+  }
+}
+@container (max-width: 6rem) {
+  .col-values {
     display: none;
   }
 }
@@ -448,6 +468,10 @@ body:has(.ws[data-tool]) {
   .ws[data-tool] :is(.col-tools, .col-name) {
     display: none;
   }
+  /* The columns choose what is being mixed, so they show it. */
+  .board [data-mixed] .col-copy {
+    box-shadow: inset 0 0 0 4px var(--here);
+  }
 
   .strip {
     height: 3rem;
@@ -495,8 +519,7 @@ body:has(.ws[data-tool]) {
   }
   .dock-make .btn {
     flex: 1 1 auto;
-    padding-inline: 0.75rem;
-    white-space: nowrap;
+    padding: 0.1rem 0.75rem;
   }
   .dock .entry {
     flex: 0 1 7.5rem;
