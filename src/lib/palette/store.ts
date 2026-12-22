@@ -38,8 +38,8 @@ let refused = false;
 let opened = false;
 let turns = 0;
 let inAddress = false;
-/** True while nobody has been told yet that a link took the place of their palette. */
-let brought = false;
+/** The palette whose place a link took, until somebody has been told. */
+let replaced: Work | null = null;
 /** The place in the strip that this tab is working on. */
 let own: string | null = null;
 let addressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,8 +105,8 @@ function open(): void {
   // A link takes the place of the palette somebody was working on. That one is a single Undo away.
   const before = opening("", tab, device);
   if (colors && before && !samePalette(before, colors)) {
-    line = { ...line, past: [dressed(before)] };
-    brought = true;
+    replaced = dressed(before);
+    line = { ...line, past: [replaced] };
   }
   shown = snapshot();
 }
@@ -243,18 +243,23 @@ const listen = (listener: () => void) => {
 /** The palette as it is now. The first render still shows the standard one, like the page that was sent. */
 export const usePalette = (): Palette => useSyncExternalStore(listen, palette.get, () => STANDARD);
 
-/** While the workspace is open, its address is always a link to the palette on screen. `arrived` hears of palettes that came with a link. */
-export function followAddress(arrived: () => void): () => void {
+/**
+ * While the workspace is open, its address is always a link to the palette on screen. `arrived` hears
+ * of palettes that came with a link, and gets the way back to the one before.
+ */
+export function followAddress(arrived: (back: () => void) => void): () => void {
   open();
   inAddress = true;
   writeAddress();
-  if (brought) arrived();
-  brought = false;
+  const tell = (mine: Work) => arrived(() => void commit(mine, { fresh: true }));
+  if (replaced) tell(replaced);
+  replaced = null;
   const hear = () => {
     const linked = opening(window.location.hash, null, null);
     if (!linked || samePalette(linked, shown.colors)) return;
+    const mine = line.now;
     palette.replace(linked);
-    arrived();
+    tell(mine);
   };
   window.addEventListener("hashchange", hear);
   return () => {
@@ -283,8 +288,12 @@ export function forgetWork(): () => void {
   begun({ line: begin(workOf(DEFAULT_PALETTE)), locks: new Set(), mode: "random", own: null });
   recent.set(NO_RECENT);
   // Written by the step above, and not wanted here: the browser keeps nothing until the next change.
-  for (const key of [DEVICE_KEY, DETAILS_KEY, RECENT_KEY]) localStorage.removeItem(key);
-  sessionStorage.removeItem(TAB_KEY);
+  try {
+    for (const key of [DEVICE_KEY, DETAILS_KEY, RECENT_KEY]) localStorage.removeItem(key);
+    sessionStorage.removeItem(TAB_KEY);
+  } catch {
+    // A browser that keeps nothing has nothing to forget.
+  }
   return () => {
     begun(before);
     recent.set(before.strip);

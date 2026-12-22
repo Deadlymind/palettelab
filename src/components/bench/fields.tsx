@@ -1,6 +1,6 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { type CSSProperties, useId, useState } from "react";
 import { t } from "@/i18n";
 import { formatColor, type Notation } from "@/lib/color/convert";
 import { colorName } from "@/lib/color/names";
@@ -139,22 +139,23 @@ export function Stepper({ label, value, min, max, less, more, onLess, onMore }: 
 }
 
 /** One of the palette's colours, or any other one typed beside them. */
-export function PickColour({ label, colors, hex, onPick, children }: { label: string; colors: readonly string[]; hex: string; onPick: (hex: string, index: number | null) => void; children?: ReactNode }) {
+export function PickColour({ label, colors, hex, onPick }: { label: string; colors: readonly string[]; hex: string; onPick: (hex: string, index: number | null) => void }) {
   const group = useId();
   return (
     <fieldset className="pick">
       <legend>{label}</legend>
-      <div className="pick-row">
-        {colors.map((color, index) => (
-          <label key={index} style={{ background: color, color: `var(--i${index})` }} title={colorName(color)}>
-            <input type="radio" className="unseen" name={group} checked={colors.indexOf(hex) === index} aria-label={`${color.toUpperCase()}, ${colorName(color)}`} onChange={() => onPick(color, index)} />
-          </label>
-        ))}
-      </div>
-      <div className="pick-field">
-        <span className="pick-chip" style={{ background: hex }} aria-hidden="true" />
-        <ColourField bare label={label} hex={hex} onPick={(next) => onPick(next, null)} />
-        {children}
+      <div className="pick-both">
+        <div className="pick-row">
+          {colors.map((color, index) => (
+            <label key={index} style={{ background: color, color: `var(--i${index})` }} title={colorName(color)}>
+              <input type="radio" className="unseen" name={group} checked={colors.indexOf(hex) === index} aria-label={`${color.toUpperCase()}, ${colorName(color)}`} onChange={() => onPick(color, index)} />
+            </label>
+          ))}
+        </div>
+        <div className="pick-field">
+          <span className="pick-chip" style={{ background: hex }} aria-hidden="true" />
+          <ColourField bare label={label} hex={hex} onPick={(next) => onPick(next, null)} />
+        </div>
       </div>
     </fieldset>
   );

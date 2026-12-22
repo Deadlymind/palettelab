@@ -3,6 +3,7 @@ import { Copy, Download } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, save, toast } from "@/kit";
+import { single } from "@/lib/clicks";
 import { FORMATS, type FormatId, formatOf, isCode, paletteToExport, type Sheet, toBlob, toSvg, toText } from "@/lib/color/export";
 import { suggestName } from "@/lib/palette/library";
 import { usePalette } from "@/lib/palette/store";
@@ -49,7 +50,7 @@ export function Take() {
                 Copy
               </button>
             ) : null}
-            <button type="button" className={isCode(id) ? "btn line" : "btn"} onClick={() => void download()}>
+            <button type="button" className={isCode(id) ? "btn line" : "btn"} onClick={single(() => void download())}>
               <Download size={18} aria-hidden="true" />
               Download
             </button>

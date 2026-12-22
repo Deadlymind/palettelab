@@ -30,7 +30,11 @@ export function ScaleDrawer() {
   const set = (change: Partial<typeof settings>) => scaleSettings.set({ ...settings, ...change });
 
   return (
-    <Drawer title="Scale generator" about="One colour becomes eleven steps of the same hue, and keeps its exact value on the step that fits it best.">
+    <Drawer
+      title="Scale generator"
+      about="One colour becomes eleven steps of the same hue, and keeps its exact value on the step that fits it best."
+      controls={<PickColour label={t("Base colour")} colors={colors} hex={base} onPick={(hex, index) => set({ base: index === null ? hex : swatches[index].id })} />}
+    >
       <ul className="scale" aria-label={t("{name} scale", { name })}>
         {steps.map(({ step, hex, isBase }) => {
           const ratio = formatRatio(contrastRatio(hex, "#ffffff"), language);
@@ -60,7 +64,6 @@ export function ScaleDrawer() {
       <p className="scale-note quiet">The small number is the contrast against white. Click a step to copy it.</p>
       <div className="scale-work">
         <div className="scale-side">
-          <PickColour label={t("Base colour")} colors={colors} hex={base} onPick={(hex, index) => set({ base: index === null ? hex : swatches[index].id })} />
           <label className="labelled">
             <span>Scale name</span>
             <input className="entry" dir="ltr" translate="no" value={settings.name} maxLength={32} spellCheck={false} autoComplete="off" onChange={(event) => set({ name: event.target.value })} />

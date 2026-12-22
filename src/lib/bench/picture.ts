@@ -1,6 +1,7 @@
 // Reads a picture small enough to work with, and draws one for people who have none at hand.
-import { extractPalette } from "@/lib/color/quantize";
-import { type Picture, picture, samples } from "./state";
+import { deltaE } from "@/lib/color/convert";
+import { extractPalette, type Sample } from "@/lib/color/quantize";
+import { NO_POINTS, type Picture, picture, type Points, points } from "./state";
 
 /** Longest side of the canvas the pixels are read from. Plenty for colour work, and fast. */
 const SIDE = 420;
@@ -33,25 +34,82 @@ async function read(file: Blob, name: string): Promise<Picture> {
   }
 }
 
+type Held = { picture: Picture; points: Points };
+/** The picture before this one, for as long as there is a way back to it. */
+let former: Held | null = null;
+
+const held = (): Held | null => {
+  const now = picture.get();
+  return now && { picture: now, points: points.get() };
+};
+const release = (old: Held | null): void => {
+  if (old) URL.revokeObjectURL(old.picture.url);
+};
+
 /** Shows this picture and finds its main colours. False when there are none in it. */
 export async function showPicture(file: Blob, name: string, count: number): Promise<boolean> {
   const next = await read(file, name);
-  const found = extractPalette(next.pixels, count);
-  if (!found.length) {
+  const list = extractPalette(next.pixels, count);
+  if (!list.length) {
     URL.revokeObjectURL(next.url);
     return false;
   }
-  forgetPicture();
+  release(former);
+  former = held();
   picture.set(next);
-  samples.set(found);
+  points.set({ list, asked: count, placed: false });
   return true;
 }
 
+/** The way back to the picture before this one, with its points where they were. Null when there was none. */
+export function backToPicture(): (() => void) | null {
+  if (!former) return null;
+  const old = former;
+  return () => {
+    // Another picture has come since, and this one is gone.
+    if (former !== old) return;
+    release(held());
+    former = null;
+    points.set(old.points);
+    picture.set(old.picture);
+  };
+}
+
 export function forgetPicture(): void {
-  const now = picture.get();
-  if (now) URL.revokeObjectURL(now.url);
+  release(held());
+  release(former);
+  former = null;
   picture.set(null);
-  samples.set([]);
+  points.set(NO_POINTS);
+}
+
+/** Another number of points. The ones that somebody has placed stay where they are. */
+export function askForPoints(count: number): void {
+  const shown = picture.get();
+  const { list, placed } = points.get();
+  if (!shown) return;
+  if (placed && count <= list.length) {
+    points.set({ list: list.slice(0, count), asked: count, placed });
+    return;
+  }
+  const found = extractPalette(shown.pixels, count);
+  if (!placed) {
+    points.set({ list: found, asked: count, placed });
+    return;
+  }
+  // The one that looks the least like those that are there.
+  const nearest = (one: Sample) => Math.min(...list.map(({ hex }) => deltaE(hex, one.hex)));
+  const next = [...list, found.reduce((one, other) => (nearest(other) > nearest(one) ? other : one))];
+  points.set({ list: next, asked: next.length, placed });
+}
+
+/** All points where the main colours are. Gives back the way to undo that, if somebody had placed one. */
+export function resetPoints(): (() => void) | null {
+  const shown = picture.get();
+  const before = points.get();
+  if (!shown) return null;
+  points.set({ list: extractPalette(shown.pixels, before.asked), asked: before.asked, placed: false });
+  return before.placed ? () => (picture.get() === shown ? points.set(before) : undefined) : null;
 }
 
 /** A small landscape at sunset. */

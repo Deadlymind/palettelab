@@ -212,7 +212,6 @@
 }
 .image-stage > div {
   position: relative;
-  touch-action: none;
   user-select: none;
 }
 .image-stage img {
@@ -439,10 +438,24 @@
   background: var(--wash);
   font-weight: 600;
 }
+.pick-both {
+  display: grid;
+  gap: 0.5rem;
+}
 .pick-field {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr);
-  margin-block-start: 0.5rem;
+}
+/* Beside a title there is room for both on one line. */
+.drawer-controls .pick-both {
+  display: flex;
+  flex-wrap: wrap;
+}
+.drawer-controls .pick-row {
+  flex: 1 1 calc(var(--n) * 2.4rem);
+}
+.drawer-controls .pick-field {
+  flex: 1 1 9rem;
 }
 .pick-chip {
   border: 1.5px solid var(--grey);
@@ -495,7 +508,7 @@
 }
 .scale-work {
   display: grid;
-  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+  grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr);
   gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
 }
 .scale-side {
@@ -562,6 +575,7 @@
   height: 3rem;
   padding: 0 0.5rem;
   border: 0;
+  white-space: nowrap;
   cursor: pointer;
 }
 .matrix td button[aria-pressed="true"] {
@@ -991,7 +1005,7 @@
   align-content: start;
 }
 .library-now {
-  height: 3.5rem;
+  height: clamp(1.5rem, 9dvh - 2rem, 3.5rem);
 }
 .library-list {
   display: grid;
@@ -1266,6 +1280,9 @@
     --pad: 1rem;
     margin-inline: -1rem;
     scroll-margin-block: 0.75rem;
+  }
+  .ratio {
+    padding-inline-end: 1rem;
   }
   .contrast-pick {
     grid-template-columns: minmax(0, 1fr);

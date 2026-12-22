@@ -6,6 +6,7 @@ import { keepPalette } from "@/lib/bench/actions";
 import { colorName } from "@/lib/color/names";
 import { samePalette } from "@/lib/palette/recent";
 import { shareUrl } from "@/lib/palette/share";
+import { single } from "@/lib/clicks";
 import { palette, recent, usePalette } from "@/lib/palette/store";
 import { together } from "@/lib/words";
 import { useLocale } from "@/use-locale";
@@ -41,10 +42,12 @@ export function Strip() {
           ))}
         </ul>
       ) : (
-        <p className="strip-empty">The last twenty palettes stay here, so nothing you pass by is lost.</p>
+        <p className="strip-empty">
+          <span>Your last twenty palettes stay here.</span> <span className="strip-more">Nothing you pass by is lost.</span>
+        </p>
       )}
       <div className="strip-end">
-        <button type="button" className="strip-btn" title={t("Save to the library")} onClick={() => keepPalette()}>
+        <button type="button" className="strip-btn" title={t("Save to the library")} onClick={single(() => keepPalette())}>
           <BookmarkPlus size={20} aria-hidden="true" />
           <span>Save</span>
         </button>

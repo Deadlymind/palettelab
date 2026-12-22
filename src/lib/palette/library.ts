@@ -79,20 +79,22 @@ export function packLibrary(list: readonly Saved[]): string {
   return `${JSON.stringify({ app: "palettelab", version: 1, palettes }, null, 2)}\n`;
 }
 
-export type Unpacked = { palettes: Omit<Saved, "id">[]; /** Entries that hold no palette. */ broken: number; /** Palettes that were cut at ten colours. */ cut: number };
+export type Unpacked = { palettes: Omit<Saved, "id">[]; /** Entries that hold no palette. */ broken: number; /** Palettes that were cut at ten colours. */ cut: number; /** Colours that mean nothing, in palettes that were taken without them. */ unread: number };
 
 /** Reads a library file, also one that was written by hand. Throws when it is no such file. */
 export function unpackLibrary(text: string): Unpacked {
   const data = JSON.parse(text.replace(/^\uFEFF/, "")) as { palettes?: unknown } | unknown[];
   const list = Array.isArray(data) ? data : data?.palettes;
   if (!Array.isArray(list)) throw new Error("Not a library");
-  const result: Unpacked = { palettes: [], broken: 0, cut: 0 };
+  const result: Unpacked = { palettes: [], broken: 0, cut: 0, unread: 0 };
   for (const entry of list as Record<string, unknown>[]) {
-    const colors = Array.isArray(entry?.colors) ? entry.colors.map((color) => (typeof color === "string" ? parseColor(color) : null)).filter((hex) => hex !== null) : [];
+    const written: unknown[] = Array.isArray(entry?.colors) ? entry.colors : [];
+    const colors = written.map((color) => (typeof color === "string" ? parseColor(color) : null)).filter((hex) => hex !== null);
     if (colors.length < MIN_COLORS) {
       result.broken += 1;
       continue;
     }
+    result.unread += written.length - colors.length;
     if (colors.length > MAX_COLORS) result.cut += 1;
     const saved = Date.parse(String(entry.saved ?? ""));
     result.palettes.push({ name: cleanName(entry.name), tags: cleanTags(entry.tags), colors: colors.slice(0, MAX_COLORS), createdAt: Number.isNaN(saved) ? 0 : saved });

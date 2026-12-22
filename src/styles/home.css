@@ -42,7 +42,7 @@ html:is([dir="rtl"], [lang="hi"], [lang="bn"]) .hero h1 {
   grid-area: 3 / 1;
   justify-self: start;
   inline-size: min(100%, 31rem);
-  padding: 1.6rem var(--side) 1.5rem;
+  padding: 1.6rem var(--side) 0.8rem;
 }
 /* As wide as whole columns, so that its edge is one of theirs. */
 @supports (inline-size: round(up, 1px, 1px)) {
@@ -59,7 +59,15 @@ html:is([dir="rtl"], [lang="hi"], [lang="bn"]) .hero h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin-block: 1.25rem 0.9rem;
+  margin-block: 1.25rem 0.3rem;
+}
+/* As high without the way back as with it, so that nothing moves when it comes. */
+.intro-end {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  min-height: 2.75rem;
+  line-height: 1.3;
 }
 .hint {
   font-size: 0.9375rem;
@@ -98,7 +106,8 @@ body:has(.follow) {
 
 @media (max-width: 700px) {
   .hero {
-    grid-template-rows: calc(var(--head) + 5.6rem) minmax(min-content, 1fr) auto;
+    /* Columns narrower than 4.1rem carry their value upright, which takes 2.8rem more. */
+    grid-template-rows: calc(var(--head) + 5.6rem + clamp(0rem, (4.1rem - 100vw / var(--n)) * 999, 2.8rem)) minmax(min-content, 1fr) auto;
   }
   /* The plate is as wide as the page here, so the columns end above it. */
   .hero .cols {
@@ -118,13 +127,13 @@ body:has(.follow) {
   }
   .intro {
     inline-size: 100%;
-    padding: 1.1rem 1rem 1rem;
+    padding: 1.1rem 1rem 0.4rem;
   }
   .lead {
     font-size: 1.0625rem;
   }
   .intro-buttons {
-    margin-block: 1rem 0.7rem;
+    margin-block: 1rem 0.2rem;
   }
   .intro-buttons .btn {
     flex: 1 1 auto;

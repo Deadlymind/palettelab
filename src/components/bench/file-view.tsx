@@ -3,6 +3,7 @@ import { Copy, Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, save, SendMenu, toast } from "@/kit";
+import { single } from "@/lib/clicks";
 import { formatOf, type FormatId } from "@/lib/color/export";
 
 type Props = {
@@ -33,7 +34,7 @@ export function FileView({ format, text, children, title, make, choices }: Props
       <div className="file-bar">
         {choices}
         <div className="file-buttons">
-          <button type="button" className="btn" onClick={() => void download()}>
+          <button type="button" className="btn" onClick={single(() => void download())}>
             <Download size={18} aria-hidden="true" />
             Download
           </button>

@@ -3,11 +3,10 @@ import { type ReactNode, useCallback, useEffect } from "react";
 import { Announcer } from "@/components/field/announcer";
 import { t } from "@/i18n";
 import { copy, isWriting, toast, useCommands, useIntake } from "@/kit";
-import { keepPalette, readText, takeFile } from "@/lib/bench/actions";
+import { bringText, keepPalette, takeFile } from "@/lib/bench/actions";
 import { forgetPicture } from "@/lib/bench/picture";
 import { eyes } from "@/lib/bench/state";
 import { openTool, TOOLS, type ToolId, useTool } from "@/lib/bench/tool";
-import { collectColors } from "@/lib/color/collect";
 import { VISIONS } from "@/lib/color/cvd";
 import { useFreeSpace } from "@/lib/hooks";
 import { ACCEPTED } from "@/lib/palette/files";
@@ -55,13 +54,19 @@ export function Workspace() {
 
   useEffect(
     () =>
-      followAddress(() => {
-        toast(t("This palette came with the link."), { id: "palette", action: { label: t("Back to mine"), onClick: palette.undo } });
+      followAddress((back) => {
+        toast(t("This palette came with the link."), { id: "palette", action: { label: t("Back to mine"), onClick: back } });
       }),
     [],
   );
-  // A picture stays in memory only while the generator is open.
-  useEffect(() => forgetPicture, []);
+  // A picture stays in memory only while the generator is open, and with it the way back to one.
+  useEffect(
+    () => () => {
+      forgetPicture();
+      toast.dismiss("tool");
+    },
+    [],
+  );
   useEffect(() => {
     if (refused) toast.error(t("This browser keeps nothing, so the palette is gone when you close the page. Copy its link or export it."), { id: "refused" });
   }, [refused]);
@@ -73,10 +78,8 @@ export function Workspace() {
       const text = event.clipboardData?.getData("text/plain") ?? "";
       if (!text.trim()) return;
       event.preventDefault();
-      if (collectColors(text).colors.length) {
-        readText(text);
-        openTool("text");
-      } else toast(t("There are no colours in the text you pasted."), { id: "paste" });
+      if (bringText(text)) openTool("text");
+      else toast(t("There are no colours in the text you pasted."), { id: "paste" });
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);

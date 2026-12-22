@@ -1,11 +1,15 @@
 "use client";
 import type { CSSProperties } from "react";
+import { plural } from "@/i18n";
 import { lookAlikes, simulate, VISIONS } from "@/lib/color/cvd";
 import { colorName } from "@/lib/color/names";
 import { paint } from "@/lib/palette/paint";
 import { usePalette } from "@/lib/palette/store";
 import { together } from "@/lib/words";
 import { useLocale } from "@/use-locale";
+
+/** How many pairs of look-alikes are named in a row. */
+const SHOWN = 3;
 
 /** The same columns four times, as other eyes see them. The name of each kind is set across its row. */
 export function Eyes() {
@@ -32,13 +36,14 @@ export function Eyes() {
                     <strong>Hard to tell apart:</strong>
                   </p>
                   <ul>
-                    {pairs.slice(0, 3).map(([one, other]) => (
+                    {pairs.slice(0, SHOWN).map(([one, other]) => (
                       <li key={`${one}-${other}`}>
                         <span aria-hidden="true" style={{ background: `linear-gradient(90deg, ${colors[one]} 50%, ${colors[other]} 50%)` }} />
                         <span data-user-content="">{together([colorName(colors[one]), colorName(colors[other])])}</span>
                       </li>
                     ))}
                   </ul>
+                  {pairs.length > SHOWN ? <p>{plural(pairs.length - SHOWN, "and {count} more pair", "and {count} more pairs")}</p> : null}
                 </>
               ) : (
                 <p className="eye-alike">

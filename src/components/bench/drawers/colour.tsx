@@ -9,6 +9,7 @@ import { paintPlane, widest } from "@/lib/bench/plane";
 import { mixColour, useMixedColour } from "@/lib/bench/tool";
 import { clamp, hexToOklch, type Notation, type OKLCH, oklchToHex } from "@/lib/color/convert";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
+import { single } from "@/lib/clicks";
 import { colorName } from "@/lib/color/names";
 import { maxChroma, parseColor } from "@/lib/color/parse";
 import { palette, usePalette } from "@/lib/palette/store";
@@ -76,11 +77,11 @@ export function ColourDrawer() {
             aria-label={t("Remove {hex}", { hex: hex.toUpperCase() })}
             title={swatches.length > MIN_COLORS ? t("Remove {hex}", { hex: hex.toUpperCase() }) : t("A palette has at least {count} colours", { count: MIN_COLORS })}
             disabled={swatches.length <= MIN_COLORS}
-            onClick={() => {
+            onClick={single(() => {
               const next = swatches[index + 1] ?? swatches[index - 1];
               removeColour(swatches[index].id, hex);
               mixColour(next.id);
-            }}
+            })}
           >
             <Trash2 size={20} aria-hidden="true" />
           </button>

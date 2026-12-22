@@ -2,7 +2,7 @@
 import { Check, FileUp } from "lucide-react";
 import { type CSSProperties, useEffect } from "react";
 import { plural, t } from "@/i18n";
-import { readText, takeColours } from "@/lib/bench/actions";
+import { clearText, readText, takeColours } from "@/lib/bench/actions";
 import { NO_SOURCE, source } from "@/lib/bench/state";
 import { readableOn } from "@/lib/color/contrast";
 import { pickDistinct } from "@/lib/color/collect";
@@ -41,7 +41,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
   const full = use.length >= MAX_COLORS;
 
   return (
-    <Drawer title="Colours from any text" about="Paste a style sheet, an SVG, a JSON file or a mail. Every colour written in it is found and counted.">
+    <Drawer title="Colours from any text" about="Paste a style sheet, an SVG, a JSON file or a mail. The colours written in it are found and counted.">
       <div className="collect">
         <div className="collect-in">
           <textarea
@@ -58,7 +58,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
               Open a file
             </button>
             {text ? (
-              <button type="button" className="btn line" onClick={() => source.set(NO_SOURCE)}>
+              <button type="button" className="btn line" onClick={clearText}>
                 Clear the text
               </button>
             ) : (

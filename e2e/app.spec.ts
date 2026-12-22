@@ -22,7 +22,8 @@ const openTool = async (page: Page, name: string) => {
 const choose = async (scope: Locator, name: string | RegExp, role: "radio" | "checkbox" = "radio") => {
   await scope.getByRole(role, { name, exact: typeof name === "string" }).locator("xpath=ancestor::label").click();
 };
-const undoInMessage = (page: Page) => page.locator(".k-toast").getByRole("button", { name: "Undo" }).click();
+const message = (page: Page, about: string) => page.locator(".k-toast").filter({ hasText: about });
+const undoInMessage = (page: Page, about = "") => message(page, about).getByRole("button", { name: "Undo" }).click();
 /** What the page itself wears, whatever the labels say. */
 const worn = (page: Page, count: number) => page.evaluate((many) => Array.from({ length: many }, (_, i) => document.documentElement.style.getPropertyValue(`--c${i}`)), count);
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
@@ -88,6 +89,9 @@ test("a link takes the place of the own palette and gives it back", async ({ pag
   await page.goto("/faq/");
   await start(page, linkTo(OWN));
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
+  // The way back leads there from anywhere, not only one step.
+  await page.keyboard.press("Space");
+  await expect.poll(() => colours(page)).not.toEqual(upper(OWN));
   await page.getByRole("button", { name: "Back to mine" }).click();
   await expect.poll(() => colours(page)).toEqual(mine);
 });
@@ -157,9 +161,10 @@ test("a colour is mixed by number, by slider and by name, and one Undo takes bac
   await expect(mixer.getByLabel("HEX")).toHaveValue("#008080");
   await expect(mixer.getByLabel("RGB")).toHaveValue("rgb(0 128 128)");
   // While the mixer is open, a click on another column goes on with that colour.
-  await columns(page).nth(3).locator(".col-copy").click();
+  const top = { position: { x: 120, y: 85 } };
+  await columns(page).nth(3).locator(".col-copy").click(top);
   await expect(mixer.getByLabel("HEX")).toHaveValue(OWN[3].toUpperCase());
-  await columns(page).nth(1).locator(".col-copy").click();
+  await columns(page).nth(1).locator(".col-copy").click(top);
   await expect(mixer.getByLabel("HEX")).toHaveValue("#008080");
 
   // A half-typed colour changes nothing, and says why.
@@ -231,13 +236,24 @@ test("finds the colours of a picture, and lets go of nothing", async ({ page }) 
   await page.mouse.move(stage.x + stage.width * 0.9, stage.y + stage.height * 0.3, { steps: 6 });
   await page.mouse.up();
   await expect.poll(async () => (await found.locator(".hex").allTextContents()).filter((hex) => hex === "#F0D232")).toHaveLength(2);
+  // What somebody has placed by hand is a click away, also after another picture.
+  const yellows = async () => (await found.locator(".hex").allTextContents()).filter((hex) => hex === "#F0D232").length;
+  await button(page, "Reset points").click();
+  await expect.poll(async () => (await found.locator(".hex").allTextContents()).sort()).toEqual(upper(areas).sort());
+  await undoInMessage(page, "The points are where they were found.");
+  await expect.poll(yellows).toBe(2);
+  await page.locator("input[type=file]").setInputFiles(png(40, 40, (x) => (x < 20 ? [10, 90, 60, 255] : [250, 240, 200, 255]), "Moss.png"));
+  await expect(found).toHaveCount(2);
+  await undoInMessage(page, "This took the place of the picture before.");
+  await expect(page.getByAltText("Uploaded image: Kite over the lido.png")).toBeVisible();
+  await expect.poll(yellows).toBe(2);
   await button(page, "Reset points").click();
   await expect.poll(async () => (await found.locator(".hex").allTextContents()).sort()).toEqual(upper(areas).sort());
 
   const taken = await found.locator(".hex").allTextContents();
   await button(page, "Use as palette").click();
   await expect.poll(() => colours(page)).toEqual(taken);
-  await undoInMessage(page);
+  await undoInMessage(page, "Image colours loaded");
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
   expect(problems).toEqual([]);
 });
@@ -254,6 +270,10 @@ test("collects colours from pasted text, wherever it is pasted", async ({ page }
   await expect(drawer(page).getByText("1 place was see-through.", { exact: false })).toBeVisible();
   await expect(drawer(page).getByRole("checkbox", { name: /^#0B7285, .+, 2 times$/ })).toBeChecked();
   await shoot(page, "palettelab-text");
+  await button(page, "Clear the text").click();
+  await expect(drawer(page).getByText("The colours appear here, the most frequent first.")).toBeVisible();
+  await undoInMessage(page, "Cleared the text");
+  await expect(drawer(page).getByText("3 colours found")).toBeVisible();
   await choose(drawer(page), /^#008080/, "checkbox");
   await button(page, "Use these 2 colours").click();
   await expect.poll(() => colours(page)).toEqual(["#0B7285", "#E92063"]);
@@ -363,21 +383,55 @@ test("the library keeps names and tags, finds them, and travels as one file", as
   const file = await save(page, () => tool.getByRole("button", { name: "Save all as one file" }).click());
   expect(JSON.parse(file.data.toString("utf8")).palettes[1]).toMatchObject({ name: "Harbour at seven", tags: ["client", "spring"], colors: OWN });
 
-  await tool.getByRole("button", { name: "Delete Harbour at seven" }).click();
+  // A double click takes one away, and the way back is there after more work on the palette.
+  await tool.getByRole("button", { name: /^Delete / }).first().dblclick();
   await expect(tool.getByRole("button", { name: /^Load / })).toHaveCount(1);
-  await undoInMessage(page);
+  await page.keyboard.press("Space");
+  await undoInMessage(page, "Deleted");
   await expect(tool.getByRole("button", { name: /^Load / })).toHaveCount(2);
   await tool.getByRole("button", { name: "Delete Harbour at seven" }).click();
 
   await page.locator("input[type=file]").setInputFiles({ name: "from-a-friend.json", mimeType: "application/json", buffer: file.data });
-  const told = page.locator(".k-toast").filter({ hasText: "Added 1 palette to your library" });
-  await expect(told).toContainText("1 palette was already there");
+  await expect(message(page, "Added 1 palette to your library")).toContainText("1 palette was already there");
   await tool.getByRole("button", { name: "Load Harbour at seven (5 colours)" }).click();
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
 
   await page.reload();
   await settle(page);
   await expect(drawer(page).getByRole("button", { name: /^Load / })).toHaveCount(2);
+  expect(problems).toEqual([]);
+});
+
+test("the library holds two hundred palettes and long names, also on the smallest phone", async ({ page }) => {
+  const long = "Everything the night shift painted while the pool was closed";
+  const many = Array.from({ length: 200 }, (_, at) => ({
+    id: `old-${at}`,
+    name: at ? `Lane ${at}` : long,
+    tags: [`week ${at % 40}`, "pool"],
+    colors: [0, 1, 2, 3, 4].map((step) => `#${(0x101010 * (step + 1) + at * 257).toString(16).padStart(6, "0")}`),
+    createdAt: 1_760_000_000_000 + at,
+  }));
+  await page.addInitScript((list) => localStorage.setItem("palettelab:saved:v1", JSON.stringify(list)), many);
+  const problems = await start(page, linkTo(OWN, "library"));
+  const tool = drawer(page);
+  const rows = tool.getByRole("button", { name: /^Load / });
+  await expect(rows).toHaveCount(200);
+  await expect(tool.getByRole("button", { name: /^week / })).toHaveCount(23);
+  await tool.getByRole("button", { name: "Show all 41 tags" }).click();
+  await tool.getByRole("button", { name: /^week 39/ }).click();
+  await expect(rows).toHaveCount(5);
+  await tool.getByRole("searchbox").fill("lane 199");
+  await expect(rows).toHaveCount(1);
+  await tool.getByRole("searchbox").fill("painted");
+  await expect(tool.getByText("No palette matches that.")).toBeVisible();
+  await tool.getByRole("button", { name: "Show all palettes" }).click();
+  await expect(tool.getByRole("textbox", { name: `Rename ${long}` })).toHaveValue(long);
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await overflow(page)).toEqual([]);
+  await tool.getByRole("button", { name: `Delete ${long}` }).click();
+  await expect(rows).toHaveCount(199);
+  await expect(message(page, long)).toBeVisible();
+  await shoot(page, "palettelab-library-phone");
   expect(problems).toEqual([]);
 });
 
@@ -390,7 +444,7 @@ test("an Undo leaves alone what another tab has saved since", async ({ page, con
   await expect(saved(other)).toHaveCount(1);
   await button(other, "Save").last().click();
   await expect(saved(page)).toHaveCount(2);
-  await undoInMessage(page);
+  await undoInMessage(page, "Saved");
   await expect(saved(page)).toHaveCount(1);
   await expect(saved(other)).toHaveCount(1);
   await expect(saved(other)).toHaveAccessibleName(/\(3 colours\)$/);
@@ -430,7 +484,11 @@ test("a scale keeps the colour it is made of", async ({ page }) => {
 });
 
 test("shows the palette to other eyes, and says so", async ({ page }) => {
-  await start(page, linkTo(OWN, "vision"));
+  await start(page, linkTo(OWN));
+  // A double click opens the drawer and does not close it again.
+  await page.getByRole("navigation", { name: "Tools" }).getByRole("button", { name: "Vision" }).dblclick();
+  await page.waitForTimeout(300);
+  await expect(drawer(page)).toBeVisible();
   await drawer(page).getByText("Achromatopsia").click();
   const note = page.getByText("The columns are shown as with Achromatopsia");
   await expect(note).toBeVisible();
@@ -480,6 +538,31 @@ test("works without a mouse", async ({ page }) => {
   await expect(export_).toBeFocused();
 });
 
+test("keeps header, labels and headline apart with any number of colours", async ({ page }) => {
+  test.setTimeout(120_000);
+  const found: string[] = [];
+  for (const count of [2, 3, 4, 5, 6, 8, 10]) {
+    const colors = Array.from({ length: count }, (_, at) => `#${[40, 110, 200].map((from) => ((from + at * 47) % 256).toString(16).padStart(2, "0")).join("")}`);
+    for (const address of [`/${linkTo(colors).slice("/generator/".length)}`, linkTo(colors)]) {
+      await page.goto("about:blank");
+      await page.goto(address);
+      await settle(page, 100);
+      for (const width of [320, 360, 390, 760, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(60);
+        const where = `${count} colours, ${width} px, ${address.split("#")[0]}: `;
+        found.push(...(await overflow(page)).map((one) => where + one));
+        const [labels, headline] = await page.evaluate(() => {
+          const low = Math.max(...[...document.querySelectorAll(".hero :is(.col-label .hex, .col-lock svg)")].map((part) => part.getBoundingClientRect().bottom));
+          return [low, document.querySelector(".hero h1 span")?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY];
+        });
+        if (labels > headline + 1) found.push(`${where}labels end at ${Math.round(labels)}, the headline begins at ${Math.round(headline)}`);
+      }
+    }
+  }
+  expect(found).toEqual([]);
+});
+
 /** Many states side by side in one picture, for people to look at. */
 async function sheet(browser: Browser, pictures: readonly string[], name: string, wide: number, high: number, across: number): Promise<void> {
   const board = await browser.newPage({ viewport: { width: across * (wide + 12), height: Math.ceil(pictures.length / across) * (high + 12) } });
@@ -525,16 +608,17 @@ for (const size of ["desktop", "phone"] as const)
       expect(problems).toEqual([]);
     });
 
-/** Makes every text of the page itself almost half as long again, as another language may. */
-const stretch = (page: Page) =>
-  page.evaluate(() => {
+/** Makes every text that is still in English almost half as long again, as another language may. */
+const stretch = (page: Page, lang: string) =>
+  page.evaluate((known) => {
+    const done = new Set(known);
     const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = words.nextNode(); node; node = words.nextNode()) {
       const text = node.nodeValue ?? "";
-      if (!/\p{L}{2}/u.test(text) || node.parentElement?.closest("[data-kit], [data-user-content], [translate=no], script, style, noscript, pre, svg, textarea, option, .hex, .mark")) continue;
+      if (!/\p{L}{2}/u.test(text) || done.has(text.trim()) || node.parentElement?.closest("[data-kit], [data-user-content], [translate=no], script, style, noscript, pre, svg, textarea, option, .hex, .mark")) continue;
       node.nodeValue = `${text}${text.replace(/^\s+/, "").slice(0, Math.ceil(text.length * 0.42))}`;
     }
-  });
+  }, Object.values(JSON.parse(readFileSync(`public/locales/${lang}.json`, "utf8")) as Record<string, string>));
 /** Texts that stick out of the button or label they stand in. */
 const outside = (page: Page) =>
   page.evaluate(() =>
@@ -566,7 +650,7 @@ for (const [lang, width, height] of [
       await page.goto(`${path}${path.includes("?") ? "&" : "?"}lang=${lang}${hash && `#${hash}`}`);
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
       await settle(page, 200);
-      if (lang === "de") await stretch(page);
+      if (lang === "de") await stretch(page, lang);
       await page.waitForTimeout(100);
       pictures.push(await picture(page));
       const where = `${path.replace("/generator/", "").replace("?tab=", "") || "generator"}: `;

@@ -162,19 +162,27 @@
 }
 /* The plates end on the edge or in the middle of a column, never just beside one. Columns are painted a pixel wider than they are. */
 @supports (width: round(up, 1px, 1px)) {
+  .head {
+    --mark: 11.5rem;
+    --tools: 21.2rem;
+    --mark-wide: min(100cqw - var(--tools), round(up, var(--mark), 50cqw / var(--n)) + 1px);
+  }
   .mark {
-    min-width: calc(round(up, 11.5rem, 50cqw / var(--n)) + 1px);
+    min-width: var(--mark-wide);
   }
   .tools {
     justify-content: flex-end;
-    min-width: round(up, 21.2rem, 50cqw / var(--n));
+    min-width: min(100cqw - var(--mark-wide), round(up, var(--tools), 50cqw / var(--n)));
   }
   @media (max-width: 700px) {
-    .mark {
-      min-width: calc(round(up, 8.9rem, 50cqw / var(--n)) + 1px);
+    .head {
+      --mark: 8.9rem;
+      --tools: 11.4rem;
     }
-    .tools {
-      min-width: round(up, 11.4rem, 50cqw / var(--n));
+  }
+  @media (max-width: 350px) {
+    .head {
+      --mark: 6.7rem;
     }
   }
 }

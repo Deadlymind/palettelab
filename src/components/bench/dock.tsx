@@ -1,12 +1,33 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { removeColour } from "@/lib/bench/actions";
 import { openTool, TOOLS, useTool } from "@/lib/bench/tool";
 import { HARMONIES, type HarmonyId, MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
+import { single } from "@/lib/clicks";
 import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
 import { Stepper } from "./fields";
+
+/** Whether the tools need a row of their own. How much room they take depends on the language. */
+function useTwoRows(dock: RefObject<HTMLElement | null>): boolean {
+  const [two, setTwo] = useState(false);
+  useEffect(() => {
+    const own = dock.current;
+    if (!own) return;
+    const [make, tools, out] = Array.from(own.children);
+    const words = Array.from(tools.children);
+    const width = (part: Element) => part.getBoundingClientRect().width;
+    const observer = new ResizeObserver(() => {
+      const { paddingInlineStart, paddingInlineEnd, columnGap } = getComputedStyle(own);
+      const room = width(own) - Number.parseFloat(paddingInlineStart) - Number.parseFloat(paddingInlineEnd) - 2 * Number.parseFloat(columnGap);
+      setTwo(words.reduce((sum, word) => sum + width(word), width(make) + width(out)) > room);
+    });
+    for (const part of [own, make, out, ...words]) observer.observe(part);
+    return () => observer.disconnect();
+  }, [dock]);
+  return two;
+}
 
 /** Everything that is always at hand: a new palette on one side, the export on the other, the tools between them. */
 export function Dock() {
@@ -15,6 +36,8 @@ export function Dock() {
   const { swatches, locks, mode } = usePalette();
   const byPointer = useRef(false);
   const row = useRef<HTMLElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const two = useTwoRows(dock);
 
   // On a phone the row is wider than the screen: the open tool comes into view.
   useEffect(() => {
@@ -29,7 +52,7 @@ export function Dock() {
   };
 
   return (
-    <div className="dock">
+    <div ref={dock} className="dock" data-two={two ? "" : undefined}>
       <div className="dock-make">
         <button type="button" className="btn" onClick={palette.generate}>
           <span>New palette</span>
@@ -62,12 +85,12 @@ export function Dock() {
       </div>
       <nav ref={row} className="tools-row" aria-label="Tools">
         {TOOLS.map(({ id, label }) => (
-          <button key={id} type="button" aria-expanded={tool === id} onClick={() => openTool(tool === id ? null : id)}>
+          <button key={id} type="button" aria-expanded={tool === id} onClick={single(() => openTool(tool === id ? null : id))}>
             {label}
           </button>
         ))}
       </nav>
-      <button type="button" className="btn dock-export" aria-expanded={tool === "export"} onClick={() => openTool(tool === "export" ? null : "export")}>
+      <button type="button" className="btn dock-export" aria-expanded={tool === "export"} onClick={single(() => openTool(tool === "export" ? null : "export"))}>
         Export
       </button>
     </div>

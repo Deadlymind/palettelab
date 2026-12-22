@@ -10,6 +10,7 @@ import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contras
 import { formatColor, type Notation } from "@/lib/color/convert";
 import { simulate } from "@/lib/color/cvd";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
+import { single } from "@/lib/clicks";
 import { paint } from "@/lib/palette/paint";
 import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
@@ -153,7 +154,7 @@ export function Board() {
                 <GripVertical size={20} aria-hidden="true" />
               </button>
               {count > MIN_COLORS ? (
-                <button type="button" className="col-remove" aria-label={t("Remove {hex}", { hex: value })} title={t("Remove {hex}", { hex: value })} onClick={() => removeColour(id, hex)}>
+                <button type="button" className="col-remove" aria-label={t("Remove {hex}", { hex: value })} title={t("Remove {hex}", { hex: value })} onClick={single(() => removeColour(id, hex))}>
                   <X size={20} aria-hidden="true" />
                 </button>
               ) : null}
@@ -177,7 +178,7 @@ export function Board() {
               })}
             </div>
             {index > 0 && count < MAX_COLORS ? (
-              <button type="button" className="seam" aria-label={t(`Add a colour between ${index} and ${index + 1}`)} title={t("Add a colour here")} onClick={() => palette.insert(index)}>
+              <button type="button" className="seam" aria-label={t(`Add a colour between ${index} and ${index + 1}`)} title={t("Add a colour here")} onClick={single(() => palette.insert(index))}>
                 <Plus size={22} aria-hidden="true" />
               </button>
             ) : null}

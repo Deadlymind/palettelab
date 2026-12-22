@@ -1,5 +1,5 @@
-// The visitor's library in this browser, and what can be done to it. Each step can be taken back.
-import { edited } from "@/kit/edits";
+// The visitor's library in this browser, and what can be done to it. Each step can be taken back, whatever
+// has happened to the palette since: the library is no part of the work, so nobody hears of an edit here.
 import { cleanName, cleanTags, mergeLibrary, readLibrary, type Saved, takeBack, type Unpacked } from "./library";
 import { samePalette } from "./recent";
 import { shelf } from "./shelf";
@@ -14,14 +14,7 @@ const freshId = (): string => crypto.randomUUID();
 function put(next: Saved[]): { undo: () => void; kept: boolean } {
   const before = shelved.get();
   const kept = shelved.set(next);
-  edited();
-  return {
-    kept,
-    undo: () => {
-      shelved.set(takeBack(shelved.get(), before, next));
-      edited();
-    },
-  };
+  return { kept, undo: () => void shelved.set(takeBack(shelved.get(), before, next)) };
 }
 
 export const library = {

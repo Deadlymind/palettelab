@@ -75,10 +75,10 @@ describe("the file", () => {
 
   it("reads one that was written by hand, and says what it left out", () => {
     const text = JSON.stringify({ palettes: [{ name: "Mine", colors: ["tomato", "rgb(0 0 0)", "nonsense"] }, { name: "One", colors: ["#fff"] }, null, { colors: Array.from({ length: 12 }, () => "#abc") }] });
-    const { palettes, broken, cut } = unpackLibrary(text);
+    const { palettes, broken, cut, unread } = unpackLibrary(text);
     expect(palettes.map((one) => one.colors.length)).toEqual([2, 10]);
     expect(palettes[0].colors).toEqual(["#ff6347", "#000000"]);
-    expect({ broken, cut }).toEqual({ broken: 2, cut: 1 });
+    expect({ broken, cut, unread }).toEqual({ broken: 2, cut: 1, unread: 1 });
   });
 
   it("is told apart from other files", () => {

@@ -99,6 +99,25 @@ describe("the palette of the site", () => {
     expect(palette.get().colors).toEqual(["#112233", "#445566"]);
   });
 
+  it("leads back to the own palette, however much has happened since the link", async () => {
+    device.setItem("palettelab:current:v1", '["#112233","#445566"]');
+    device.setItem("palettelab:details:v1", '{"colors":["#112233","#445566"],"title":"Mine","locks":[1]}');
+    const { followAddress, palette } = await load("#p=000000-ffffff");
+    const ways: (() => void)[] = [];
+    const leave = followAddress((back) => void ways.push(back));
+    palette.generate();
+    palette.generate();
+    ways[0]();
+    const now = palette.get();
+    expect(now.colors).toEqual(["#112233", "#445566"]);
+    expect(now.title).toBe("Mine");
+    expect(now.locks.has(now.swatches[1].id)).toBe(true);
+    leave();
+    // Somebody who comes back later hears nothing of it again.
+    followAddress((back) => void ways.push(back))();
+    expect(ways).toHaveLength(1);
+  });
+
   it("keeps the palette of each tab apart", async () => {
     const one = await load();
     one.palette.replace(["#111111", "#222222"]);

@@ -23,7 +23,10 @@ export const leads = cell<{ [lead in keyof Leads]?: Ref }>({});
 
 export type Picture = { url: string; name: string; width: number; height: number; pixels: ImageData };
 export const picture = cell<Picture | null>(null);
-export const samples = cell<readonly Sample[]>([]);
+/** The points on the picture, how many were asked for, and whether somebody has moved one. */
+export type Points = { list: readonly Sample[]; asked: number; placed: boolean };
+export const NO_POINTS: Points = { list: [], asked: 0, placed: false };
+export const points = cell<Points>(NO_POINTS);
 
 /** Colours from a text or a swatch file, and which of them are chosen. */
 export type Source = { text: string; /** The text that `found` belongs to. It lags behind while somebody types. */ read: string; title: string; found: readonly Found[]; chosen: ReadonlySet<string>; seeThrough: number; estimated: number };

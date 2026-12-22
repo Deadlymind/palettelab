@@ -1,5 +1,4 @@
 "use client";
-import { Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -43,14 +42,16 @@ export function Hero() {
             <Link className="btn line" href="/generator/">
               Open in the generator
             </Link>
+          </div>
+          <div className="intro-end">
+            <p className="quiet hint for-mouse">Click a colour to copy it, press L to lock it.</p>
+            <p className="quiet hint for-touch">Tap a colour to copy it, tap its lock to keep it.</p>
             {canUndo ? (
-              <button type="button" className="icon-btn" aria-label={t("Undo")} title={t("Undo")} onClick={palette.undo}>
-                <Undo2 size={22} aria-hidden="true" />
+              <button type="button" className="as-link" onClick={palette.undo}>
+                Undo
               </button>
             ) : null}
           </div>
-          <p className="quiet hint for-mouse">Click a colour to copy it, press L to lock it.</p>
-          <p className="quiet hint for-touch">Tap a colour to copy it, tap its lock to keep it.</p>
         </div>
         <Columns />
       </section>

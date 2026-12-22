@@ -7,8 +7,8 @@ import { LARGEST_IMAGE, NotForUs, openFile } from "@/lib/palette/files";
 import { nameOf, type Unpacked } from "@/lib/palette/library";
 import { library } from "@/lib/palette/saved";
 import { palette } from "@/lib/palette/store";
-import { showPicture } from "./picture";
-import { NO_SOURCE, source } from "./state";
+import { backToPicture, resetPoints, showPicture } from "./picture";
+import { NO_SOURCE, type Source, source } from "./state";
 import { openTool } from "./tool";
 
 const undo = (action: () => void) => ({ label: t("Undo"), onClick: action });
@@ -43,6 +43,7 @@ export function takeLibrary(unpacked: Unpacked): void {
   const { added, known, undo: back, kept } = library.take(unpacked);
   const notes = [
     known ? plural(known, "{count} palette was already there", "{count} palettes were already there") : "",
+    unpacked.unread ? plural(unpacked.unread, "{count} colour could not be read and was left out", "{count} colours could not be read and were left out") : "",
     unpacked.cut ? plural(unpacked.cut, "{count} palette was cut to ten colours", "{count} palettes were cut to ten colours") : "",
     unpacked.broken ? plural(unpacked.broken, "{count} entry held no palette and was left out", "{count} entries held no palette and were left out") : "",
     kept ? "" : t(NOT_KEPT),
@@ -53,10 +54,40 @@ export function takeLibrary(unpacked: Unpacked): void {
 }
 
 /** Collects the colours of a text, and chooses the most frequent ones that differ. */
-export function readText(text: string, title = ""): number {
+function collected(text: string, title: string): Source {
   const { colors, seeThrough } = collectColors(text);
-  source.set({ ...NO_SOURCE, text, read: text, title, found: colors, chosen: new Set(pickDistinct(colors, MAX_COLORS)), seeThrough });
-  return colors.length;
+  return { ...NO_SOURCE, text, read: text, title, found: colors, chosen: new Set(pickDistinct(colors, MAX_COLORS)), seeThrough };
+}
+/** Reads what somebody types. */
+export const readText = (text: string): void => source.set(collected(text, ""));
+
+/** Another text in place of the one before, which is a click away. */
+function hold(next: Source, message: string): void {
+  const before = source.get();
+  source.set(next);
+  if (before.text.trim() || before.found.length) toast(message, { id: "tool", action: undo(() => source.set(before)) });
+}
+export const clearText = (): void => hold(NO_SOURCE, t("Cleared the text"));
+
+/** A text that was pasted or opened. False when there are no colours in it. */
+export function bringText(text: string, title = ""): boolean {
+  const next = collected(text, title);
+  if (!next.found.length) return false;
+  hold(next, t("This took the place of the text before."));
+  return true;
+}
+
+/** Shows a picture in the drawer. The one before is a click away. */
+export async function bringPicture(file: Blob, name: string): Promise<boolean> {
+  if (!(await showPicture(file, name, palette.get().colors.length))) return false;
+  const back = backToPicture();
+  if (back) toast(t("This took the place of the picture before."), { id: "tool", action: undo(back) });
+  return true;
+}
+
+export function findPoints(): void {
+  const back = resetPoints();
+  if (back) toast(t("The points are where they were found."), { id: "tool", action: undo(back) });
 }
 
 function takeSwatches(title: string, colors: readonly Found[], estimated: number): void {
@@ -71,12 +102,14 @@ function takeSwatches(title: string, colors: readonly Found[], estimated: number
     return;
   }
   // Too many for a palette: somebody has to choose.
-  source.set({ ...NO_SOURCE, title, found: colors, chosen: new Set(pickDistinct(colors, MAX_COLORS)), estimated });
+  hold({ ...NO_SOURCE, title, found: colors, chosen: new Set(pickDistinct(colors, MAX_COLORS)), estimated }, t("This took the place of the text before."));
   openTool("text");
 }
 
 /** Opens a picture, a swatch file, a library or anything with colours written in it. */
 export async function takeFile(file: File): Promise<void> {
+  // A large photo takes a moment on a phone.
+  const wait = setTimeout(() => toast(t("Reading “{name}”", { name: file.name }), { id: "file", duration: Number.POSITIVE_INFINITY }), 400);
   try {
     const opened = await openFile(file);
     if (opened.kind === "image") {
@@ -84,17 +117,20 @@ export async function takeFile(file: File): Promise<void> {
         toast.error(t("That image is larger than 40 MB."), { description: t("It has {size}. Make it smaller and try again.", { size: readableSize(file.size) }) });
         return;
       }
-      if (await showPicture(file, file.name, palette.get().colors.length)) openTool("image");
+      if (await bringPicture(file, file.name)) openTool("image");
       else toast.error(t("This picture is transparent everywhere, so there is no colour to pick."));
     } else if (opened.kind === "library") {
       takeLibrary(opened.library);
       openTool("library");
     } else if (opened.kind === "swatches") takeSwatches(opened.title, opened.colors, opened.estimated);
-    else if (readText(opened.text, file.name)) openTool("text");
+    else if (bringText(opened.text, file.name)) openTool("text");
     else toast.error(t("There are no colours in this file."), { description: t("PaletteLab looks for values such as #0F6E74, teal or rgb(15 110 116).") });
   } catch (error) {
     if (error instanceof NotForUs) toast.error(t("PaletteLab cannot open this kind of file."), { description: t("It takes pictures, .ase and .gpl swatches, library files, and any text with colours in it.") });
     else toast.error(t("Could not read that file. It may be damaged."));
+  } finally {
+    clearTimeout(wait);
+    toast.dismiss("file");
   }
 }
 
