@@ -114,8 +114,7 @@ test("the palette can be sorted, extended, cut and copied", async ({ page }) => 
   await expect.poll(() => colours(page)).toEqual([b, c, a, d, e]);
   // The others are where they belong at once, so the next press takes what it is on.
   const places = () => columns(page).evaluateAll((all) => all.map((column) => Math.round(column.getBoundingClientRect().left)));
-  expect.soft(await places()).toEqual([0, 1, 2, 3, 4].map((at) => Math.round(at * width)));
-  await page.waitForTimeout(400);
+  expect(await places()).toEqual([0, 1, 2, 3, 4].map((at) => Math.round(at * width)));
   // Escape lets go without a change.
   await page.mouse.move(from.x + 10, from.y + 10);
   await page.mouse.down();
@@ -711,41 +710,66 @@ async function sheet(browser: Browser, pictures: readonly string[], name: string
 }
 const picture = async (page: Page) => (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64");
 
+/** Names of colours that reach into the buttons below them, or into the next column. */
+const crowded = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".cols li")].flatMap((column) => {
+      const [name, own] = [column.querySelector(".col-name"), column.getBoundingClientRect()];
+      const parts = [...column.querySelectorAll(".col-lock, .col-tools button, .col-label .hex")].filter((part) => part.checkVisibility());
+      const boxes = parts.map((part) => [part, part.getBoundingClientRect()] as const);
+      const out = boxes.filter(([, box]) => box.left < own.left - 1 || box.right > own.right + 1).map(([part]) => `${part.className} is wider than its column`);
+      if (!name?.checkVisibility()) return out;
+      const text = name.getBoundingClientRect();
+      const met = boxes.filter(([part, box]) => !part.matches(".hex") && text.bottom > box.top + 1 && text.top < box.bottom - 1 && text.right > box.left + 1 && text.left < box.right - 1);
+      return [...out, ...met.map(([part]) => `“${name.textContent}” reaches into ${part.className || part.ariaLabel}`)];
+    }),
+  );
+
 const TOOLS = ["image", "text", "scale", "contrast", "vision", "preview", "roles", "library", "export"];
 const POOL = ["#0f6e74", "#ffe9f0", "#3d1145", "#ffd34d", "#e8607f"];
-for (const size of ["desktop", "phone"] as const)
-  for (const theme of ["light", "dark"] as const)
-    test(`every drawer opens from its address, fits and can be read, ${size}, ${theme}`, async ({ browser }) => {
-      test.setTimeout(150_000);
-      const phone = size === "phone";
-      const context = await browser.newContext({ viewport: sizes[size], colorScheme: theme, hasTouch: phone, isMobile: phone });
-      const page = await context.newPage();
-      const problems = watch(page);
-      const found: string[] = [];
-      const pictures: string[] = [];
-      for (const tool of TOOLS) {
-        await page.goto(linkTo(POOL, tool));
-        await settle(page, 300);
-        await expect(drawer(page)).toBeVisible();
-        if (tool === "image") {
-          await button(page, "Try a sample image").click();
-          await expect(button(page, "Use as palette")).toBeVisible();
-        }
-        if (tool === "text") await button(page, "Try a sample").click();
-        await page.waitForTimeout(200);
-        pictures.push(await picture(page));
-        found.push(
-          ...(await overflow(page)).map((one) => `${tool} is too wide: ${one}`),
-          // A column goes on below the drawer. It is copied with a click above it.
-          ...(await covered(page)).filter((one) => !one.includes("col-copy")).map((one) => `${tool}: ${one}`),
-          ...(await serious(page)).map((one) => `${tool} ${one}`),
-        );
+/** As many colours as a palette can have. */
+const FULL = [...POOL, "#1b4965", "#9bc1bc", "#f4f1bb", "#ed6a5a", "#5d576b"];
+for (const [size, theme, wide, across] of [
+  ["desktop", "light", 800, 4],
+  ["desktop", "dark", 800, 4],
+  ["tablet", "light", 480, 6],
+  ["phone", "light", 390, 6],
+  ["phone", "dark", 390, 6],
+] as const)
+  test(`every drawer opens from its address, fits and can be read, ${size}, ${theme}`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const touch = size !== "desktop";
+    const context = await browser.newContext({ viewport: sizes[size], colorScheme: theme, hasTouch: touch, isMobile: touch });
+    const page = await context.newPage();
+    const problems = watch(page);
+    const found: string[] = [];
+    const pictures: string[] = [];
+    for (const [colors, tool] of [...TOOLS.map((tool) => [POOL, tool] as const), [FULL, ""], [FULL, "scale"], [FULL, "contrast"]] as const) {
+      const place = `${tool || "generator"}, ${colors.length} colours`;
+      await page.goto("about:blank");
+      await page.goto(linkTo(colors, tool));
+      await settle(page, 300);
+      await expect(drawer(page)).toBeVisible({ visible: tool !== "" });
+      if (tool === "image") {
+        await button(page, "Try a sample image").click();
+        await expect(button(page, "Use as palette")).toBeVisible();
       }
-      await sheet(browser, pictures, `palettelab-drawers.${size}.${theme}`, phone ? 390 : 960, phone ? 844 : 600, phone ? 9 : 3);
-      await context.close();
-      expect(found).toEqual([]);
-      expect(problems).toEqual([]);
-    });
+      if (tool === "text") await button(page, "Try a sample").click();
+      await page.waitForTimeout(200);
+      pictures.push(await picture(page));
+      found.push(
+        ...(await overflow(page)).map((one) => `${place}, too wide: ${one}`),
+        ...(await crowded(page)).map((one) => `${place}: ${one}`),
+        // A column goes on below the drawer. It is copied with a click above it.
+        ...(await covered(page)).filter((one) => !one.includes("col-copy")).map((one) => `${place}: ${one}`),
+        ...(await serious(page)).map((one) => `${place}: ${one}`),
+      );
+    }
+    await sheet(browser, pictures, `palettelab-drawers.${size}.${theme}`, wide, Math.round((wide * sizes[size].height) / sizes[size].width), across);
+    await context.close();
+    expect(found).toEqual([]);
+    expect(problems).toEqual([]);
+  });
 
 /** Makes every text that is still in English almost half as long again, as another language may. */
 const stretch = (page: Page, lang: string) =>
@@ -754,7 +778,8 @@ const stretch = (page: Page, lang: string) =>
     const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = words.nextNode(); node; node = words.nextNode()) {
       const text = node.nodeValue ?? "";
-      if (!/\p{L}{2}/u.test(text) || done.has(text.trim()) || node.parentElement?.closest("[data-kit], [data-user-content], [translate=no], script, style, noscript, pre, svg, textarea, option, .hex, .mark")) continue;
+      // Codes such as AA and OKLCH are the same everywhere.
+      if (!/\p{L}\p{Ll}/u.test(text) || done.has(text.trim()) || node.parentElement?.closest("[data-kit], [data-user-content], [translate=no], script, style, noscript, pre, kbd, svg, textarea, option, .hex, .mark")) continue;
       node.nodeValue = `${text} ${text.replace(/^\s+/, "").slice(0, Math.ceil(text.length * 0.42))}`;
     }
   }, Object.values(JSON.parse(readFileSync(`public/locales/${lang}.json`, "utf8")) as Record<string, string>));
@@ -773,10 +798,10 @@ const outside = (page: Page) =>
       });
     }),
   );
-/** Words in buttons and labels that are broken in the middle. */
+/** Words in headings, buttons and labels that are broken in the middle. */
 const broken = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("main button, main label, main .btn")].flatMap((part) => {
+    [...document.querySelectorAll<HTMLElement>("main :is(h2, h3, button, label, .btn)")].flatMap((part) => {
       if (!part.checkVisibility() || part.closest("[data-kit], [inert]")) return [];
       const found: string[] = [];
       const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
@@ -823,7 +848,7 @@ for (const [lang, width, height] of [
       });
       // The shared styles for other languages change every link in a header: both plates still have to be as high as each other.
       const plates = await page.evaluate(() => [...document.querySelectorAll(".head > *")].map((plate) => `${Math.round(plate.getBoundingClientRect().height)} px high`));
-      found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...hidden, ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
+      found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...(await crowded(page)), ...hidden, ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
     }
     const wide = { 320: 320, 744: 480, 1280: 960 }[width];
     await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, wide, Math.round((wide * height) / width), { 320: 6, 744: 6, 1280: 3 }[width]);

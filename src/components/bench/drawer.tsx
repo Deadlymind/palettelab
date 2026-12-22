@@ -34,11 +34,13 @@ export function Drawer({ title, about, controls, className = "", children }: Pro
   return (
     <section ref={drawer} className={`drawer ${className}`} data-rises={rises || undefined} aria-labelledby="drawer-title" tabIndex={-1}>
       <header className="drawer-head">
-        <div className="drawer-words">
-          <h2 id="drawer-title">{title}</h2>
-          {about ? <p>{about}</p> : null}
+        <div className="drawer-top">
+          <div className="drawer-words">
+            <h2 id="drawer-title">{title}</h2>
+            {about ? <p>{about}</p> : null}
+          </div>
+          {controls ? <div className="drawer-controls">{controls}</div> : null}
         </div>
-        {controls ? <div className="drawer-controls">{controls}</div> : null}
         <button type="button" className="icon-btn" aria-label={t("Close")} title={t("Close")} onClick={() => openTool(null)}>
           <X size={24} aria-hidden="true" />
         </button>

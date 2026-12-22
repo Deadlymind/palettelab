@@ -195,7 +195,7 @@ summary {
   flex: none;
 }
 /* Every word stays whole, also where language.css lets longer languages break anywhere: a button then needs the room of its longest word. */
-html[lang] :is(button, .btn, label, summary) {
+html[lang] :is(h2, h3, button, .btn, label, summary) {
   overflow-wrap: break-word;
   hyphens: manual;
 }

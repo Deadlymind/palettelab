@@ -2,8 +2,8 @@
 .hero {
   position: relative;
   display: grid;
-  /* In columns narrower than 11.5rem the lock stands below the name, which takes a line more. */
-  grid-template: calc(var(--head) + 6.25rem + clamp(0rem, (11.5rem - 100vw / var(--n)) * 999, 0.9rem)) minmax(min-content, 1fr) auto / minmax(0, 1fr);
+  /* In columns narrower than 11.5rem the lock stands below the name, which takes more room. */
+  grid-template: calc(var(--head) + 6.25rem + clamp(0rem, (11.5rem - 100vw / var(--n)) * 999, 1.4rem)) minmax(min-content, 1fr) auto / minmax(0, 1fr);
   min-height: 100svh;
   container-type: inline-size;
 }
@@ -107,8 +107,10 @@ body:has(.follow) {
 
 @media (max-width: 700px) {
   .hero {
-    /* Columns narrower than 4.1rem carry their value upright, which takes 2.8rem more. */
-    grid-template-rows: calc(var(--head) + 5.6rem + clamp(0rem, (4.1rem - 100vw / var(--n)) * 999, 2.8rem)) minmax(min-content, 1fr) auto;
+    /* Columns narrower than 4.1rem carry their value upright, and those wider than 6rem have the lock below the name: both take more room. */
+    grid-template-rows:
+      calc(var(--head) + 5.6rem + clamp(0rem, (4.1rem - 100vw / var(--n)) * 999, 2.8rem) + clamp(0rem, (100vw / var(--n) - 6rem) * 999, 2.05rem))
+      minmax(min-content, 1fr) auto;
   }
   /* The plate is as wide as the page here, so the columns end above it. */
   .hero .cols {

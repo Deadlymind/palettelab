@@ -48,7 +48,7 @@ export function PreviewDrawer() {
         </>
       }
     >
-      <div className="gallery" style={values as CSSProperties} role="group" aria-label={t("Preview")} tabIndex={0}>
+      <div className="gallery" style={values as CSSProperties}>
         <div className="gallery-poster" role="img" aria-label={t("A poster for a night at the pool, in the colours of the palette")}>
           <Poster />
         </div>

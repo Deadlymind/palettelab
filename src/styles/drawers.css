@@ -29,8 +29,17 @@
   gap: 0.75rem 1.25rem;
   padding: 1.4rem calc(var(--side) - 0.75rem) 1.1rem var(--side);
 }
-.drawer-words {
+/* The controls stand beside the title, or below it where the words would be left with too little room. */
+.drawer-top {
   flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1.25rem;
+  min-width: 0;
+}
+.drawer-words {
+  flex: 1 1 21rem;
   min-width: 0;
 }
 .drawer h2 {
@@ -46,8 +55,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 0.4rem;
+  min-width: 0;
 }
 .drawer-controls .btn {
   min-height: 2.75rem;
@@ -90,6 +99,9 @@
 /* Colour */
 .turns:dir(rtl) {
   transform: scaleX(-1);
+}
+.mix-drawer .drawer-words {
+  flex-basis: 13rem;
 }
 /* Room for the spot when it stands on the upper edge. */
 .mix-drawer .drawer-head,
@@ -450,6 +462,12 @@
   grid-template-columns: 2.75rem minmax(0, 1fr);
 }
 /* Beside a title there is room for both on one line. */
+.drawer-controls:has(.pick) {
+  flex-basis: calc(var(--n) * 2.4rem + 9.5rem);
+}
+.drawer-controls .pick {
+  flex: 1;
+}
 .drawer-controls .pick-both {
   display: flex;
   flex-wrap: wrap;
@@ -607,6 +625,11 @@
   --pad: 1.35rem;
   padding: var(--pad);
 }
+/* A word that does not fit beside the number goes below it. */
+html[lang] .contrast-large {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
 .contrast-large {
   font-size: clamp(2.25rem, 3.4vw, 3.25rem);
   font-weight: 700;
@@ -656,6 +679,7 @@
 }
 .repair ul {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 0.5rem;
 }
 .repair ul button {
@@ -804,13 +828,12 @@
 .preview-drawer .drawer-body {
   padding: 0;
 }
-/* All four stand beside each other as high as the drawer allows; the poster keeps its shape. */
+/* All four stand beside each other, as high as the drawer allows and the poster leaves them room: it keeps its shape. */
 .gallery {
-  --high: clamp(22rem, 51dvh, 34rem);
+  --high: clamp(22rem, 51dvh, min(34rem, (100vw - 48rem) / 0.75));
   display: grid;
-  grid-template-columns: calc(var(--high) * 0.75) minmax(17rem, 3fr) minmax(17rem, 3fr) minmax(23rem, 5fr);
+  grid-template-columns: calc(var(--high) * 0.75) minmax(0, 3fr) minmax(0, 3fr) minmax(0, 5fr);
   height: var(--high);
-  overflow-x: auto;
 }
 .gallery > div {
   display: grid;
@@ -1201,6 +1224,75 @@
     grid-area: 2 / 1;
     padding-block-end: 0.5rem;
   }
+  /* Poster, phone and book beside each other, the chart below them over the whole width */
+  .gallery {
+    --high: clamp(19rem, 30dvh, 27rem);
+    grid-template: var(--high) auto / calc(var(--high) * 0.75) minmax(0, 1fr) minmax(0, 1fr);
+    height: auto;
+  }
+  .gallery-chart {
+    grid-column: 1 / -1;
+  }
+  .gallery .chart {
+    grid-template: auto / minmax(13rem, 1fr) minmax(0, 2fr);
+    gap: 2rem;
+  }
+  .gallery .chart-words ul {
+    display: grid;
+  }
+  .gallery .bars {
+    min-height: 16rem;
+  }
+  /* The formats in a row above the file and its names */
+  .export {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+  }
+  .formats {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+    margin-inline-start: -0.75rem;
+  }
+  .formats label {
+    min-height: 2.75rem;
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+}
+@media (max-width: 1000px) {
+  /* Two rows, each as wide as the page: six steps, and the other five a little wider. */
+  .scale {
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+  }
+  .scale li {
+    grid-column: span 5;
+  }
+  .scale li:nth-child(n + 7) {
+    grid-column: span 6;
+  }
+  .scale button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 5.75rem;
+    padding: 0.65rem;
+  }
+  .scale li:nth-child(7) button {
+    padding-inline-start: var(--side);
+  }
+  .scale button > * {
+    grid-column: 1 / -1;
+  }
+  .scale button b {
+    grid-area: 1 / 1;
+  }
+  .scale button em {
+    grid-area: 1 / 2;
+    order: 0;
+    margin: 0;
+  }
+  .contrast-held {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 700px) {
   .drawer {
@@ -1210,13 +1302,19 @@
     flex-wrap: wrap;
     padding: 0.9rem 0.4rem 0.8rem 1rem;
   }
+  /* The way out stays beside the title, the controls take the whole width below it. */
+  .drawer-top {
+    display: contents;
+  }
+  .drawer .drawer-words {
+    flex: 1;
+  }
   .drawer-words p {
     font-size: 1rem;
   }
-  .drawer-controls {
+  .drawer .drawer-controls {
     order: 3;
     flex: 1 0 100%;
-    justify-content: flex-start;
     padding-inline-end: 0.6rem;
   }
   .drawer-body {
@@ -1266,8 +1364,11 @@
   .scale {
     grid-template-columns: minmax(0, 1fr);
   }
+  .scale li:nth-child(n) {
+    grid-column: auto;
+  }
   .scale button,
-  .scale li:first-child button {
+  .scale li:nth-child(n) button {
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -1284,9 +1385,6 @@
     align-self: center;
     margin-block: 0;
     margin-inline-start: auto;
-  }
-  .contrast-held {
-    grid-template-columns: minmax(0, 1fr);
   }
   .contrast-show {
     --pad: 1rem;
@@ -1350,15 +1448,20 @@
     font-size: 0.8125rem;
   }
   .gallery {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-    overflow: visible;
+    grid-template: none / minmax(0, 1fr);
   }
   .gallery-phone .art {
     max-width: 17rem;
   }
   .gallery-chart {
     padding: 1.75rem 1rem;
+  }
+  .gallery .chart {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+  .gallery .chart-words ul {
+    display: flex;
   }
   .gallery .bars {
     min-height: 15rem;
@@ -1386,17 +1489,6 @@
   }
   .library-rows .icon-btn {
     grid-area: 2 / 2;
-  }
-  .formats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 0.25rem;
-    margin-inline-start: -0.75rem;
-  }
-  .formats label {
-    min-height: 2.75rem;
-    margin: 0;
-    font-size: 1.0625rem;
   }
   .file pre {
     max-height: 17rem;

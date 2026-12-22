@@ -28,7 +28,13 @@
   line-height: 1;
   letter-spacing: -0.04em;
 }
+/* Two lines at most: below them is what can be done to the colour. */
 .col-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
   line-height: 1.2;
 }
 .col-copy {
@@ -79,6 +85,7 @@ html[data-own]:not([data-loadout]) .col-label {
 @container (max-width: 11.5rem) {
   .cols li .col-label,
   .cols li:not(:first-child) .col-label {
+    inset-block-start: calc(var(--head) + 1rem);
     inset-inline: 0.7rem 0.4rem;
   }
   .col-label .hex {
@@ -88,13 +95,16 @@ html[data-own]:not([data-loadout]) .col-label {
     font-size: 0.9375rem;
   }
   .col-lock {
-    inset-block-start: calc(var(--head) + 4.4rem);
+    inset-block-start: calc(var(--head) + 4.9rem);
     inset-inline: 0 auto;
   }
 }
 @container (max-width: 7.5rem) {
   .col-label .hex {
     font-size: 1.0625rem;
+  }
+  .col-name {
+    font-size: 0.875rem;
   }
 }
 @container (max-width: 6rem) {

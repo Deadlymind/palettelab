@@ -166,6 +166,9 @@ body:has(.ws[data-tool]) {
 }
 
 /* At rest nothing is on its way. Without this, columns that still make room when the held one is dropped go on sliding from the wrong place. */
+.board li {
+  transition: none;
+}
 .board[data-dragging] {
   background: var(--paper);
   user-select: none;
@@ -185,10 +188,25 @@ body:has(.ws[data-tool]) {
 .board[data-seen] {
   animation: none;
 }
-/* The long values go first when the columns get narrow, the samples last. */
+@container (min-width: 15.01rem) {
+  .board .col-name {
+    -webkit-line-clamp: 1;
+  }
+}
+/* Here a name may need two lines, so the tools stand a little lower: just as low as a drawer leaves them in sight.
+   The long values go first when the columns get narrow, the samples last. */
 @container (max-width: 15rem) {
+  .cols li .col-tools {
+    inset-block-start: calc(var(--head) + 4.9rem);
+  }
+  .board .col-label {
+    inset-block-start: calc(var(--head) + 1rem);
+  }
   .board .col-label .hex {
     font-size: 1.5rem;
+  }
+  .board .col-name {
+    font-size: 0.9375rem;
   }
   .col-values > .hex:last-child {
     display: none;
@@ -221,10 +239,24 @@ body:has(.ws[data-tool]) {
   .board .col-label .hex {
     font-size: 1.0625rem;
   }
+  .board .col-name {
+    font-size: 0.875rem;
+  }
 }
 @container (max-width: 6rem) {
+  .cols li .col-tools {
+    inset-block-start: calc(var(--head) + 2.1rem);
+  }
   .col-values {
     display: none;
+  }
+}
+@container (max-width: 5.5rem) {
+  .cols li .col-tools {
+    width: 100%;
+  }
+  .col-tools button {
+    width: 50%;
   }
 }
 
@@ -346,8 +378,11 @@ body:has(.ws[data-tool]) {
 .dock .btn {
   min-height: 2.75rem;
 }
+/* The list gives way first: what is chosen in it is one short word. */
 .dock .entry {
+  flex-shrink: 20;
   width: 11.5rem;
+  min-width: 6rem;
   font-weight: 600;
 }
 .stepper {
@@ -399,23 +434,29 @@ body:has(.ws[data-tool]) {
 /* Two rows where one is too narrow for all of it: in small windows, and in wider ones when the words are longer (dock.tsx measures them). */
 @media (max-width: 1240px) {
   .dock {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template: "tools tools" auto "make out" auto / minmax(0, 1fr) auto;
+  }
+  .dock-make {
+    grid-area: make;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .dock-export {
+    grid-area: out;
   }
   /* From edge to edge, on the lines of what stands below. Where the words need more room than there is, the row can be pushed. */
   .tools-row {
-    order: -1;
-    flex: 1 0 100%;
+    grid-area: tools;
     justify-content: space-between;
     margin: -0.3rem calc(-0.35rem - clamp(0.5rem, 0.8vw, 1rem));
     padding: 0.3rem 0.35rem;
+    overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
   .tools-row::-webkit-scrollbar {
     display: none;
-  }
-  .dock-export {
-    margin-inline-start: auto;
   }
   body:has(.ws) {
     --rows: 11rem;
@@ -436,6 +477,12 @@ body:has(.ws[data-tool]) {
   }
   body:has(.dock[data-two]) {
     --rows: 11rem;
+  }
+}
+
+@media (max-width: 1000px) {
+  .strip-more {
+    display: none;
   }
 }
 
@@ -520,26 +567,19 @@ body:has(.ws[data-tool]) {
     margin-inline: 0.5rem;
     font-size: 0.8125rem;
   }
-  .strip-more {
-    display: none;
-  }
   .dock {
-    display: grid;
-    grid-template: "tools tools" auto "make out" auto / minmax(0, 1fr) auto;
     gap: 0;
     padding: 0 0 calc(0.6rem + env(safe-area-inset-bottom));
   }
   .tools-row {
-    grid-area: tools;
     justify-content: flex-start;
     margin: 0;
   }
   .tools-row button {
     padding-inline: 0.75rem;
   }
-  /* The list gives way first: what is chosen in it is one short word. */
   .dock-make {
-    grid-area: make;
+    justify-self: stretch;
     display: grid;
     grid-template-columns: minmax(min-content, 1fr) minmax(3rem, 7.5rem);
     gap: 0.45rem;
@@ -551,13 +591,13 @@ body:has(.ws[data-tool]) {
   }
   .dock .entry {
     width: 100%;
+    min-width: 0;
     padding-inline: 0.6rem 1.75rem;
   }
   .dock :is(.stepper, kbd) {
     display: none;
   }
   .dock-export {
-    grid-area: out;
     margin-inline: 0.45rem 0.6rem;
     padding-inline: 0.9rem;
   }
