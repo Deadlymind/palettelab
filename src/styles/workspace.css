@@ -217,6 +217,8 @@ body:has(.ws[data-tool]) {
   .cols li .col-tools,
   .cols li:not(:first-child) .col-tools {
     inset-inline: 0 auto;
+  }
+  .cols li .col-tools {
     width: 5.5rem;
   }
   .board .col-label .hex {

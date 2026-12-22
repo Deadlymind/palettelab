@@ -710,10 +710,11 @@ async function sheet(browser: Browser, pictures: readonly string[], name: string
 }
 const picture = async (page: Page) => (await page.screenshot({ type: "jpeg", quality: 82 })).toString("base64");
 
-/** Names of colours that reach into the buttons below them, or into the next column. */
+/** Names of colours that reach into the buttons below them or into the next column, and drawers that go on beyond the edge of the window. */
 const crowded = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll(".cols li")].flatMap((column) => {
+  page.evaluate(() => {
+    const wide = [...document.querySelectorAll(".drawer-body")].filter((body) => body.scrollWidth > body.clientWidth + 1).map((body) => `the drawer needs ${body.scrollWidth} of ${body.clientWidth} px`);
+    const near = [...document.querySelectorAll(".cols li")].flatMap((column) => {
       const [name, own] = [column.querySelector(".col-name"), column.getBoundingClientRect()];
       const parts = [...column.querySelectorAll(".col-lock, .col-tools button, .col-label .hex")].filter((part) => part.checkVisibility());
       const boxes = parts.map((part) => [part, part.getBoundingClientRect()] as const);
@@ -722,8 +723,9 @@ const crowded = (page: Page) =>
       const text = name.getBoundingClientRect();
       const met = boxes.filter(([part, box]) => !part.matches(".hex") && text.bottom > box.top + 1 && text.top < box.bottom - 1 && text.right > box.left + 1 && text.left < box.right - 1);
       return [...out, ...met.map(([part]) => `“${name.textContent}” reaches into ${part.className || part.ariaLabel}`)];
-    }),
-  );
+    });
+    return [...wide, ...near];
+  });
 
 const TOOLS = ["image", "text", "scale", "contrast", "vision", "preview", "roles", "library", "export"];
 const POOL = ["#0f6e74", "#ffe9f0", "#3d1145", "#ffd34d", "#e8607f"];
@@ -757,6 +759,10 @@ for (const [size, theme, wide, across] of [
       if (tool === "text") await button(page, "Try a sample").click();
       await page.waitForTimeout(200);
       pictures.push(await picture(page));
+      // A message lies over the page until it is closed.
+      const close = page.locator(".k-toast .k-icon-button");
+      if (await close.isVisible()) await close.click();
+      await expect(page.locator(".k-toast")).toHaveCount(0);
       found.push(
         ...(await overflow(page)).map((one) => `${place}, too wide: ${one}`),
         ...(await crowded(page)).map((one) => `${place}: ${one}`),
@@ -831,8 +837,10 @@ for (const [lang, width, height] of [
     await page.setViewportSize({ width, height });
     const found: string[] = [];
     const pictures: string[] = [];
-    for (const place of ["home", "generator", "mixer", "image", "text", "scale", "contrast", "vision", "preview", "roles", "library", "export"]) {
-      const [path, hash = ""] = (place === "home" ? "/" : linkTo(POOL, place === "generator" || place === "mixer" ? "" : place)).split("#");
+    const home: string[] = [];
+    const pages: Record<string, string> = { home: "/", generator: linkTo(POOL), mixer: linkTo(POOL), faq: "/faq/", privacy: "/privacy/" };
+    for (const place of ["home", "generator", "mixer", ...TOOLS, "faq", "privacy"]) {
+      const [path, hash = ""] = (pages[place] ?? linkTo(POOL, place)).split("#");
       await page.goto("about:blank");
       await page.goto(`${path}${path.includes("?") ? "&" : "?"}lang=${lang}${hash && `#${hash}`}`);
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
@@ -849,9 +857,17 @@ for (const [lang, width, height] of [
       // The shared styles for other languages change every link in a header: both plates still have to be as high as each other.
       const plates = await page.evaluate(() => [...document.querySelectorAll(".head > *")].map((plate) => `${Math.round(plate.getBoundingClientRect().height)} px high`));
       found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...(await crowded(page)), ...hidden, ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
+      if (place !== "home") continue;
+      for (let from = height, end = await page.evaluate(() => document.documentElement.scrollHeight); from < end; from += height) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), from);
+        await page.waitForTimeout(120);
+        home.push(await picture(page));
+      }
     }
-    const wide = { 320: 320, 744: 480, 1280: 960 }[width];
-    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, wide, Math.round((wide * height) / width), { 320: 6, 744: 6, 1280: 3 }[width]);
+    const wide = { 320: 320, 744: 480, 1280: 800 }[width];
+    const high = Math.round((wide * height) / width);
+    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, wide, high, { 320: 7, 744: 7, 1280: 4 }[width]);
+    await sheet(browser, home, `palettelab-words-home.${lang}.${width}`, wide, high, { 320: 8, 744: 5, 1280: 4 }[width]);
     expect(found).toEqual([]);
   });
 

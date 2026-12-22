@@ -587,14 +587,14 @@
 }
 .matrix td button {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  place-content: center;
+  gap: 0.1rem 0.2rem;
   width: 100%;
-  min-width: 6.5rem;
-  height: 3rem;
-  padding: 0 0.5rem;
+  min-width: 3.6rem;
+  height: 3.6rem;
+  padding: 0;
   border: 0;
   white-space: nowrap;
   cursor: pointer;
@@ -606,9 +606,38 @@
   outline-offset: -8px;
 }
 .matrix-sample {
+  grid-column: 1 / -1;
   font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1;
   letter-spacing: -0.05em;
+}
+.matrix-level {
+  display: none;
+}
+@media (min-width: 701px) {
+  /* Up to five colours leave room for everything on one line. */
+  .matrix:not([data-many]) td button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 6.5rem;
+    height: 3rem;
+    padding: 0 0.5rem;
+  }
+  .matrix:not([data-many]) .matrix-level {
+    display: inline;
+  }
+  .matrix[data-many] thead th {
+    font-size: 0.8125rem;
+  }
+  .matrix[data-many] thead th > span:first-child {
+    display: block;
+    margin: 0 auto 0.25rem;
+  }
+  .matrix[data-many] tbody th {
+    width: 5.5rem;
+  }
 }
 
 .contrast-pair {
@@ -1190,6 +1219,18 @@ html[lang] .contrast-large {
     grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .image-work {
+    grid-template-columns: min(100% - 13rem, min(27rem, 45dvh) * var(--shape)) minmax(0, 1fr);
+  }
+  .image-side {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .image-side .stepper {
+    min-width: 11rem;
+  }
   .contrast {
     grid-template: "all" auto "pair" auto "pick" auto "say" auto / minmax(0, 1fr);
   }
@@ -1209,7 +1250,8 @@ html[lang] .contrast-large {
   }
   .vision {
     grid-template: "words colours" auto "words alike" auto / minmax(12rem, 18rem) minmax(0, 1fr);
-    padding-block: 0.4rem;
+    row-gap: 0.3rem;
+    padding-block: 0.5rem;
   }
   .vision-colours {
     min-height: 2.75rem;
@@ -1289,6 +1331,8 @@ html[lang] .contrast-large {
     grid-area: 1 / 2;
     order: 0;
     margin: 0;
+    padding: 0.05rem 0.35rem;
+    font-size: 0.8125rem;
   }
   .contrast-held {
     grid-template-columns: minmax(0, 1fr);
@@ -1336,8 +1380,15 @@ html[lang] .contrast-large {
   .plane {
     min-height: 11rem;
   }
+  /* Half of a point stands beyond the edge of the picture. */
+  .image-stage {
+    padding-inline: 0.4rem;
+  }
   .image-stage > div {
     width: min(100%, 38dvh * var(--shape));
+  }
+  .image-side {
+    display: grid;
   }
   .image-point {
     width: 2.5rem;
@@ -1381,9 +1432,7 @@ html[lang] .contrast-large {
     font-size: 1.125rem;
   }
   .scale button em {
-    order: 0;
     align-self: center;
-    margin-block: 0;
     margin-inline-start: auto;
   }
   .contrast-show {
@@ -1422,22 +1471,6 @@ html[lang] .contrast-large {
   }
   .matrix th > span:first-child {
     margin: 0;
-  }
-  .matrix td button {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 0.1rem 0.2rem;
-    align-content: center;
-    min-width: 4rem;
-    height: 3.6rem;
-    padding: 0;
-  }
-  .matrix-sample {
-    grid-column: 1 / -1;
-    line-height: 1;
-  }
-  .matrix-level {
-    display: none;
   }
   .vision {
     grid-template: "words" auto "colours" auto "alike" auto / minmax(0, 1fr);

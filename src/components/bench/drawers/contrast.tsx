@@ -172,7 +172,7 @@ function Matrix({ now, language, onPick }: { now: { text: Ref; ground: Ref; targ
   const { swatches } = usePalette();
   return (
     <div className="matrix-frame">
-      <table className="matrix">
+      <table className="matrix" data-many={swatches.length > 5 || undefined}>
         <thead>
           <tr>
             <td className="quiet">Background</td>

@@ -199,6 +199,11 @@ html[lang] :is(h2, h3, button, .btn, label, summary) {
   overflow-wrap: break-word;
   hyphens: manual;
 }
+/* Only very long words are divided in a heading, by browsers that know where. */
+html[lang] :is(h2, h3) {
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+}
 .btn kbd {
   padding: 0.2rem 0.5rem 0.15rem;
   background: color-mix(in srgb, var(--paper) 22%, transparent);

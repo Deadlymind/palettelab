@@ -42,6 +42,8 @@ html:is([dir="rtl"], [lang="hi"], [lang="bn"]) .hero h1 {
   z-index: 2;
   grid-area: 3 / 1;
   justify-self: start;
+  /* As high as its words are, also before they have arrived: the headline stands in the middle of what is left. */
+  min-block-size: 14.35rem;
   inline-size: min(100%, 31rem);
   padding: 1.6rem var(--side) 0.8rem;
 }
@@ -447,6 +449,10 @@ body:has(.follow) {
   line-height: 0.9;
   letter-spacing: -0.06em;
 }
+/* One long word in letters that come from the system, and some of its fonts are wide. */
+html:is([lang="ru"], [lang="uk"]) .eye h3 {
+  font-size: min(11.5vw, 12rem);
+}
 .eye h3 span {
   padding: 0.06em var(--side) 0.2em;
 }
@@ -503,6 +509,10 @@ body:has(.follow) {
 .take h2 {
   margin-block-end: clamp(1.75rem, 3vw, 3rem);
   font-size: clamp(3rem, 7.4vw, 7.5rem);
+}
+/* Most other languages say the same in longer words, and in more of them. */
+html:not([lang="en"]) :is(.wall-words, .pairs-head, .eyes-head, .take) h2 {
+  font-size: clamp(2.5rem, 6vw, 6rem);
 }
 .take fieldset {
   margin: 0;
