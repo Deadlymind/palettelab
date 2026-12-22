@@ -188,6 +188,11 @@ summary {
 .btn svg {
   flex: none;
 }
+/* Every word stays whole, also where language.css lets longer languages break anywhere: a button then needs the room of its longest word. */
+html[lang] :is(button, .btn, label, summary) {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
 .btn kbd {
   padding: 0.2rem 0.5rem 0.15rem;
   background: color-mix(in srgb, var(--paper) 22%, transparent);

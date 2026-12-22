@@ -23,7 +23,8 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  height: var(--head);
+  /* Not `height`: language.css takes that away from every link up here. */
+  min-height: var(--head);
   padding-inline: var(--side) 1.4rem;
   font-size: 1.375rem;
   font-weight: 700;

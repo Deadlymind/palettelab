@@ -11,6 +11,7 @@ import { formatOf, themesToTokens } from "@/lib/color/export";
 import { colorName } from "@/lib/color/names";
 import { checkTheme, makeThemes, ROLE_USE, ROLES, type Theme, type ThemeId, themesToCss } from "@/lib/color/roles";
 import { usePalette } from "@/lib/palette/store";
+import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 import { FileView } from "../file-view";
@@ -81,7 +82,7 @@ export function RolesDrawer() {
                     const weakest = own.reduce<(typeof own)[number] | null>((a, b) => (a === null || b.ratio / b.target < a.ratio / a.target ? b : a), null);
                     return (
                       <td key={id}>
-                        <button type="button" aria-label={t("Copy {hex}", { hex: hex.toUpperCase() })} onClick={() => copyColour(hex.toUpperCase())}>
+                        <button type="button" aria-label={t("Copy {hex}", { hex: written(hex) })} onClick={() => copyColour(hex.toUpperCase())}>
                           <span className="roles-chip" style={{ background: hex }} aria-hidden="true" />
                           <span className="hex">{hex.toUpperCase()}</span>
                         </button>

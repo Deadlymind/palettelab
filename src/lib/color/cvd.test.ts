@@ -30,7 +30,10 @@ describe("lookAlikes", () => {
     expect(lookAlikes(colors, "deuteranopia")).toContainEqual([0, 1]);
     expect(lookAlikes(colors, "normal")).toEqual([]);
   });
-  it("does not complain about colours that are alike for everybody", () => {
-    expect(lookAlikes(["#336699", "#33669b"], "protanopia")).toEqual([]);
+  it("names near doubles too, which nobody can tell apart", () => {
+    for (const { id } of VISIONS) expect(lookAlikes(["#336699", "#33669b", "#e9c46a"], id), id).toEqual([[0, 1]]);
+  });
+  it("does not complain about two shades that are close and stay as close", () => {
+    expect(lookAlikes(["#336699", "#3f73a8"], "protanopia")).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@ import { FORMATS, type FormatId, hasNotation, scaleToExport } from "@/lib/color/
 import { slugify } from "@/lib/color/names";
 import { generateScale } from "@/lib/color/scale";
 import { usePalette } from "@/lib/palette/store";
+import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 import { PickColour } from "../fields";
@@ -45,7 +46,7 @@ export function ScaleDrawer() {
                 style={{ background: hex, color: readableOn(hex), "--here": readableOn(hex) } as CSSProperties}
                 onClick={() => copyColour(hex.toUpperCase())}
               >
-                <span className="unseen">{t("{name} {step}: {hex}{base}. Contrast {ratio} to 1 on white. Copy.", { name, step, hex: hex.toUpperCase(), base: isBase ? ` ${t("(base colour)")}` : "", ratio })}</span>
+                <span className="unseen">{t("{name} {step}: {hex}{base}. Contrast {ratio} to 1 on white. Copy.", { name, step, hex: written(hex), base: isBase ? ` ${t("(base colour)")}` : "", ratio })}</span>
                 <b className="num" aria-hidden="true">
                   {step}
                 </b>

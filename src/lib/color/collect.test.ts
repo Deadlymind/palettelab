@@ -12,7 +12,7 @@ describe("collectColors", () => {
       #add, #bad .card { border: 1px solid tomato; box-shadow: 0 1px 2px rgba(0,0,0,.2) }
       .x { fill: url(#abc); animation-name: red; font-family: Tan, serif; grid-area: linen }
     `;
-    const { colors, seeThrough } = collectColors(css);
+    const { colors, seeThrough, leftOut } = collectColors(css);
     expect(colors).toEqual([
       { hex: "#0f6e74", count: 2, from: "--brand" },
       { hex: "#ffffff", count: 1, from: "--paper" },
@@ -20,7 +20,7 @@ describe("collectColors", () => {
       { hex: "#ff6347", count: 1, from: "border" },
       { hex: "#000000", count: 1, from: "box-shadow" },
     ]);
-    expect(seeThrough).toBe(2);
+    expect({ seeThrough, leftOut }).toEqual({ seeThrough: 2, leftOut: 1 });
   });
 
   it("reads SVG, also inside a data address", () => {
@@ -44,6 +44,7 @@ describe("collectColors", () => {
 
   it("leaves out what is fully transparent, and never fails", () => {
     expect(hexes("a{color:rgba(0,0,0,0)} b{color:#ffff}")).toEqual(["#ffffff"]);
+    expect(collectColors("a{color:rgba(0,0,0,0)} b{color:#0000} /* was #fc0, see issue #123 */ <!-- hsl(0 0% 50%) -->")).toEqual({ colors: [], seeThrough: 0, leftOut: 4 });
     for (const text of ["", " ", "#", "rgb(", "#12345", "{}{}{}", "🎨"]) expect(hexes(text), text).toEqual([]);
   });
 

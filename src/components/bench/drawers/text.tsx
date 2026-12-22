@@ -2,7 +2,7 @@
 import { Check, FileUp } from "lucide-react";
 import { type CSSProperties, useEffect } from "react";
 import { plural, t } from "@/i18n";
-import { clearText, readText, takeColours } from "@/lib/bench/actions";
+import { clearText, leftOutWords, readText, takeColours } from "@/lib/bench/actions";
 import { NO_SOURCE, source } from "@/lib/bench/state";
 import { readableOn } from "@/lib/color/contrast";
 import { pickDistinct } from "@/lib/color/collect";
@@ -23,7 +23,7 @@ const SAMPLE = `/* The night shift at Moonrise Lido */
 export function TextDrawer({ onPick }: { onPick: () => void }) {
   useLocale();
   const now = source.use();
-  const { text, read, found, chosen, seeThrough, estimated, title } = now;
+  const { text, read, found, chosen, seeThrough, leftOut, estimated, title } = now;
   // The text is read once somebody stops typing in it.
   useEffect(() => {
     if (text === read) return;
@@ -89,6 +89,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
               </div>
               {seeThrough ? <p className="quiet">{plural(seeThrough, "{count} place was see-through. The colour is taken without it.", "{count} places were see-through. The colours are taken without it.")}</p> : null}
               {estimated ? <p className="quiet">{plural(estimated, "{count} colour was mixed for print, so it is an estimate here.", "{count} colours were mixed for print, so they are estimates here.")}</p> : null}
+              {leftOut ? <p className="quiet">{leftOutWords(leftOut)}</p> : null}
               <ul className="collect-list">
                 {found.slice(0, 200).map(({ hex, count, from }) => {
                   const on = chosen.has(hex);
@@ -113,7 +114,10 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
               </div>
             </>
           ) : text && text === read ? (
-            <p className="empty">No colours yet. PaletteLab looks for values such as #0F6E74, teal or rgb(15 110 116).</p>
+            <>
+              <p className="empty">No colours yet. PaletteLab looks for values such as #0F6E74, teal or rgb(15 110 116).</p>
+              {leftOut ? <p className="quiet">{leftOutWords(leftOut)}</p> : null}
+            </>
           ) : (
             <p className="empty">The colours appear here, the most frequent first.</p>
           )}

@@ -534,7 +534,7 @@ body:has(.ws[data-tool]) {
   .dock-make {
     grid-area: make;
     display: grid;
-    grid-template-columns: minmax(min-content, 1fr) minmax(4.25rem, 7.5rem);
+    grid-template-columns: minmax(min-content, 1fr) minmax(3rem, 7.5rem);
     gap: 0.45rem;
     padding-inline-start: 0.6rem;
   }

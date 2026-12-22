@@ -37,14 +37,14 @@ export function simulate(hex: string, vision: VisionId): string {
   );
 }
 
-/** Colours that differ for most people and hardly for somebody with this kind of vision, as pairs of places. */
+/** Colours that somebody with this kind of vision can hardly tell apart, as pairs of places: next to no difference is left, or most of a clear one is lost. */
 export function lookAlikes(colors: readonly string[], vision: VisionId): [number, number][] {
   const seen = colors.map((hex) => simulate(hex, vision));
   const pairs: [number, number][] = [];
   for (let i = 0; i < colors.length; i++)
     for (let j = i + 1; j < colors.length; j++) {
       const left = deltaE(seen[i], seen[j]);
-      if (left < 0.07 && deltaE(colors[i], colors[j]) - left > 0.04) pairs.push([i, j]);
+      if (left < 0.02 || (left < 0.07 && deltaE(colors[i], colors[j]) - left > 0.04)) pairs.push([i, j]);
     }
   return pairs;
 }

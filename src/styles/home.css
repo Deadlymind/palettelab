@@ -2,7 +2,8 @@
 .hero {
   position: relative;
   display: grid;
-  grid-template: calc(var(--head) + 6.25rem) minmax(min-content, 1fr) auto / minmax(0, 1fr);
+  /* In columns narrower than 11.5rem the lock stands below the name, which takes a line more. */
+  grid-template: calc(var(--head) + 6.25rem + clamp(0rem, (11.5rem - 100vw / var(--n)) * 999, 0.9rem)) minmax(min-content, 1fr) auto / minmax(0, 1fr);
   min-height: 100svh;
   container-type: inline-size;
 }
@@ -378,10 +379,17 @@ body:has(.follow) {
   .eyes-head {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* No more than five beside each other, or they get too small to hit and to read. */
+  .pairs-rows li {
+    grid-template-columns: repeat(var(--slim), minmax(0, 1fr));
+  }
   .pairs-rows button {
     display: grid;
     justify-content: start;
     padding-block: 0.5rem 0.6rem;
+  }
+  .pair-sample {
+    font-size: clamp(1.5rem, 8vw, 2.4rem);
   }
   .pair-ratio {
     font-size: 0.875rem;

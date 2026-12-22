@@ -11,6 +11,7 @@ import { readableOn } from "@/lib/color/contrast";
 import { clamp } from "@/lib/color/convert";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
 import { samplePixel } from "@/lib/color/quantize";
+import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 import { Stepper } from "../fields";
@@ -78,7 +79,7 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
                 key={index}
                 type="button"
                 className="image-point"
-                aria-label={t("Sample point {index}: {hex}. Drag, or use the arrow keys to move.", { index: index + 1, hex: point.hex.toUpperCase() })}
+                aria-label={t("Sample point {index}: {hex}. Drag, or use the arrow keys to move.", { index: index + 1, hex: written(point.hex) })}
                 style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%`, background: point.hex, color: readableOn(point.hex) }}
                 onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
                 onPointerMove={(event) => drag(event, index)}
@@ -92,7 +93,7 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
         <ul className="image-colours" aria-label={t("Extracted colours")}>
           {list.map((point, index) => (
             <li key={index}>
-              <button type="button" style={{ background: point.hex, color: readableOn(point.hex) }} aria-label={t("Colour {index}: {hex}. Copy.", { index: index + 1, hex: point.hex.toUpperCase() })} onClick={() => copyColour(point.hex.toUpperCase())}>
+              <button type="button" style={{ background: point.hex, color: readableOn(point.hex) }} aria-label={t("Colour {index}: {hex}. Copy.", { index: index + 1, hex: written(point.hex) })} onClick={() => copyColour(point.hex.toUpperCase())}>
                 <span className="num">{index + 1}</span>
                 <span className="hex">{point.hex.toUpperCase()}</span>
               </button>
@@ -101,7 +102,7 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
         </ul>
         <div className="image-side">
           <Stepper label={t("Colours")} value={asked} min={MIN_COLORS} max={MAX_COLORS} less={t("Find one colour less")} more={t("Find one colour more")} onLess={() => askForPoints(asked - 1)} onMore={() => askForPoints(asked + 1)} />
-          {list.length < asked ? <p className="quiet">{plural(list.length, "There is only {count} colour in this picture.", "There are only {count} different colours in this picture.")}</p> : null}
+          {list.length < asked ? <p className="quiet">{plural(list.length, "Only {count} colour was found in this picture.", "Only {count} different colours were found in this picture.")}</p> : null}
           <button
             type="button"
             className="btn"

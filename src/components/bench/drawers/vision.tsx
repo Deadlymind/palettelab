@@ -4,9 +4,8 @@ import { t } from "@/i18n";
 import { eyes } from "@/lib/bench/state";
 import { readableOn } from "@/lib/color/contrast";
 import { lookAlikes, simulate, VISIONS } from "@/lib/color/cvd";
-import { colorName } from "@/lib/color/names";
 import { usePalette } from "@/lib/palette/store";
-import { together } from "@/lib/words";
+import { namedPair, written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 
@@ -32,7 +31,7 @@ export function VisionDrawer() {
                 {swatches.map((swatch) => {
                   const seen = simulate(swatch.hex, id);
                   return (
-                    <span key={swatch.id} className="hex" style={{ background: seen, color: readableOn(seen) } as CSSProperties} title={t("{original} appears as {simulated}", { original: swatch.hex.toUpperCase(), simulated: seen.toUpperCase() })}>
+                    <span key={swatch.id} className="hex" style={{ background: seen, color: readableOn(seen) } as CSSProperties} title={t("{original} appears as {simulated}", { original: written(swatch.hex), simulated: written(seen) })}>
                       {seen.slice(1).toUpperCase()}
                     </span>
                   );
@@ -41,7 +40,7 @@ export function VisionDrawer() {
               <span className="vision-alike">
                 {alike.length ? (
                   <>
-                    <strong>{t("Hard to tell apart:")}</strong> <span data-user-content="">{alike.map(([one, other]) => together([colorName(colors[one]), colorName(colors[other])])).join("; ")}</span>
+                    <strong>{t("Hard to tell apart:")}</strong> <span data-user-content="">{alike.map(([one, other]) => namedPair(colors[one], colors[other])).join("; ")}</span>
                   </>
                 ) : (
                   t("All colours stay distinguishable.")

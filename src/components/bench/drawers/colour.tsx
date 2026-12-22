@@ -13,6 +13,7 @@ import { single } from "@/lib/clicks";
 import { colorName } from "@/lib/color/names";
 import { maxChroma, parseColor } from "@/lib/color/parse";
 import { palette, usePalette } from "@/lib/palette/store";
+import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 import { ColourField, Slide } from "../fields";
@@ -74,8 +75,8 @@ export function ColourDrawer() {
           <button
             type="button"
             className="icon-btn"
-            aria-label={t("Remove {hex}", { hex: hex.toUpperCase() })}
-            title={swatches.length > MIN_COLORS ? t("Remove {hex}", { hex: hex.toUpperCase() }) : t("A palette has at least {count} colours", { count: MIN_COLORS })}
+            aria-label={t("Remove {hex}", { hex: written(hex) })}
+            title={swatches.length > MIN_COLORS ? t("Remove {hex}", { hex: written(hex) }) : t("A palette has at least {count} colours", { count: MIN_COLORS })}
             disabled={swatches.length <= MIN_COLORS}
             onClick={single(() => {
               const next = swatches[index + 1] ?? swatches[index - 1];

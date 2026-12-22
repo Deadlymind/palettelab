@@ -68,7 +68,7 @@ export function Workspace() {
     [],
   );
   useEffect(() => {
-    if (refused) toast.error(t("This browser keeps nothing, so the palette is gone when you close the page. Copy its link or export it."), { id: "refused" });
+    if (refused) toast.error(t("This browser could not store the palette, so it is gone when you close the page. Copy its link or export it."), { id: "refused" });
   }, [refused]);
 
   // Text with colours in it can be pasted anywhere.
@@ -78,8 +78,9 @@ export function Workspace() {
       const text = event.clipboardData?.getData("text/plain") ?? "";
       if (!text.trim()) return;
       event.preventDefault();
-      if (bringText(text)) openTool("text");
-      else toast(t("There are no colours in the text you pasted."), { id: "paste" });
+      const nothing = bringText(text);
+      if (nothing) toast(t("There are no colours in the text you pasted."), { id: "paste", description: nothing });
+      else openTool("text");
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);

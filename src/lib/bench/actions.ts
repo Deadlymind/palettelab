@@ -7,6 +7,7 @@ import { LARGEST_IMAGE, NotForUs, openFile } from "@/lib/palette/files";
 import { nameOf, type Unpacked } from "@/lib/palette/library";
 import { library } from "@/lib/palette/saved";
 import { palette } from "@/lib/palette/store";
+import { forward, written } from "@/lib/words";
 import { backToPicture, resetPoints, showPicture } from "./picture";
 import { NO_SOURCE, type Source, source } from "./state";
 import { openTool } from "./tool";
@@ -20,10 +21,10 @@ export function takeColours(colors: readonly string[], title: string, message: s
 }
 
 export function removeColour(id: string, hex: string): void {
-  if (palette.remove(id)) toast(t("Removed {hex}", { hex: hex.toUpperCase() }), { id: "palette", action: undo(palette.undo) });
+  if (palette.remove(id)) toast(t("Removed {hex}", { hex: written(hex) }), { id: "palette", action: undo(palette.undo) });
 }
 
-const NOT_KEPT = "This browser keeps nothing, so the library is gone when you close the page. Export it as a file to be safe.";
+const NOT_KEPT = "This browser could not store your library, so what is new in it is gone when you close the page. Save it as a file to be safe.";
 
 /** Puts the palette on screen into the library, once. */
 export function keepPalette(name = palette.get().title, tags = ""): boolean {
@@ -55,8 +56,8 @@ export function takeLibrary(unpacked: Unpacked): void {
 
 /** Collects the colours of a text, and chooses the most frequent ones that differ. */
 function collected(text: string, title: string): Source {
-  const { colors, seeThrough } = collectColors(text);
-  return { ...NO_SOURCE, text, read: text, title, found: colors, chosen: new Set(pickDistinct(colors, MAX_COLORS)), seeThrough };
+  const { colors, ...rest } = collectColors(text);
+  return { ...NO_SOURCE, ...rest, text, read: text, title, found: colors, chosen: new Set(pickDistinct(colors, MAX_COLORS)) };
 }
 /** Reads what somebody types. */
 export const readText = (text: string): void => source.set(collected(text, ""));
@@ -69,12 +70,14 @@ function hold(next: Source, message: string): void {
 }
 export const clearText = (): void => hold(NO_SOURCE, t("Cleared the text"));
 
-/** A text that was pasted or opened. False when there are no colours in it. */
-export function bringText(text: string, title = ""): boolean {
+export const leftOutWords = (count: number): string => plural(count, "{count} place does not count: it is in a comment or fully transparent.", "{count} places do not count: they are in comments or fully transparent.");
+
+/** A text that was pasted or opened. When there are no colours in it, the answer says what was looked for. */
+export function bringText(text: string, title = ""): string | null {
   const next = collected(text, title);
-  if (!next.found.length) return false;
+  if (!next.found.length) return next.leftOut ? leftOutWords(next.leftOut) : t("PaletteLab looks for values such as #0F6E74, teal or rgb(15 110 116).");
   hold(next, t("This took the place of the text before."));
-  return true;
+  return null;
 }
 
 /** Shows a picture in the drawer. The one before is a click away. */
@@ -123,8 +126,11 @@ export async function takeFile(file: File): Promise<void> {
       takeLibrary(opened.library);
       openTool("library");
     } else if (opened.kind === "swatches") takeSwatches(opened.title, opened.colors, opened.estimated);
-    else if (bringText(opened.text, file.name)) openTool("text");
-    else toast.error(t("There are no colours in this file."), { description: t("PaletteLab looks for values such as #0F6E74, teal or rgb(15 110 116).") });
+    else {
+      const nothing = bringText(opened.text, file.name);
+      if (nothing) toast.error(t("There are no colours in this file."), { description: nothing });
+      else openTool("text");
+    }
   } catch (error) {
     if (error instanceof NotForUs) toast.error(t("PaletteLab cannot open this kind of file."), { description: t("It takes pictures, .ase and .gpl swatches, library files, and any text with colours in it.") });
     else toast.error(t("Could not read that file. It may be damaged."));
@@ -134,4 +140,4 @@ export async function takeFile(file: File): Promise<void> {
   }
 }
 
-export const copyColour = (written: string): void => void copy(written, t("Copied {hex}", { hex: written }));
+export const copyColour = (value: string): void => void copy(value, t("Copied {hex}", { hex: forward(value) }));

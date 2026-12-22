@@ -7,6 +7,7 @@ import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contras
 import { colorName } from "@/lib/color/names";
 import { passing, repairPair, weakPair } from "@/lib/color/repair";
 import { palette, usePalette } from "@/lib/palette/store";
+import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 
 const TARGET = WCAG.aaNormal;
@@ -27,10 +28,10 @@ export function Pairs() {
       <div className="pairs-head">
         <h2 id="pairs-title">Every pair, tested as text</h2>
         <p>
-          {t("{pass} of {all} pairs reach 4.5 to 1, which is what WCAG asks of running text. Choose a pair that fails and PaletteLab finds the nearest colour that passes.", { pass, all })}
+          {t("{pass} of {all} pairs reach 4.5 to 1, which is what WCAG asks of running text. Choose a pair that fails and PaletteLab finds the nearest colour of the same hue that passes.", { pass, all })}
         </p>
       </div>
-      <ul className="pairs-rows" style={{ "--wide": swatches.length - 1 } as CSSProperties}>
+      <ul className="pairs-rows" style={{ "--wide": swatches.length - 1, "--slim": Math.min(5, swatches.length - 1) } as CSSProperties}>
         {swatches.map((ground, row) => (
           <li key={ground.id} style={{ background: ground.hex, color: `var(--i${row})`, "--here": `var(--i${row})` } as CSSProperties}>
             {swatches.map((text, column) => {
@@ -43,7 +44,7 @@ export function Pairs() {
                   key={text.id}
                   type="button"
                   aria-pressed={chosen?.[0] === column && chosen[1] === row}
-                  aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: number, level: t(wcagLevel(ratio)) })}
+                  aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: written(text.hex), bg: written(ground.hex), ratio: number, level: t(wcagLevel(ratio)) })}
                   onClick={() => setPicked([text.id, ground.id])}
                 >
                   <span className="pair-sample" style={{ color: text.hex }} data-sample="Aa" aria-hidden="true" />
@@ -75,7 +76,7 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
     const old = colors[fix.index];
     // The pair stays on the bench, so everybody sees that it passes now.
     palette.recolor(swatches[fix.index].id, fix.repair.hex);
-    toast.success(t("{old} is now {new}", { old: old.toUpperCase(), new: fix.repair.hex.toUpperCase() }), { id: "repair", action: { label: t("Undo"), onClick: palette.undo } });
+    toast.success(t("{old} is now {new}", { old: written(old), new: written(fix.repair.hex) }), { id: "repair", action: { label: t("Undo"), onClick: palette.undo } });
   };
 
   const after = best ? colors.map((hex, at) => (at === best.index ? best.repair.hex : hex)) : colors;
@@ -90,13 +91,13 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
           <>
             <p>
               {best.change === "text"
-                ? t("The nearest text colour that passes is {hex}. {after} of {all} pairs would pass then.", { hex: best.repair.hex.toUpperCase(), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })
-                : t("The nearest background that passes is {hex}. {after} of {all} pairs would pass then.", { hex: best.repair.hex.toUpperCase(), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })}
+                ? t("The nearest text colour of the same hue that passes is {hex}. {after} of {all} pairs would pass then.", { hex: written(best.repair.hex), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })
+                : t("The nearest background of the same hue that passes is {hex}. {after} of {all} pairs would pass then.", { hex: written(best.repair.hex), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })}
             </p>
             <div className="bench-buttons">
               {fixes.map((fix, order) => (
                 <button key={fix.change} type="button" className={order ? "btn line" : "btn"} onClick={() => take(fix)}>
-                  {fix.change === "text" ? t("Change the text to {hex}", { hex: fix.repair.hex.toUpperCase() }) : t("Change the background to {hex}", { hex: fix.repair.hex.toUpperCase() })}
+                  {fix.change === "text" ? t("Change the text to {hex}", { hex: written(fix.repair.hex) }) : t("Change the background to {hex}", { hex: written(fix.repair.hex) })}
                 </button>
               ))}
             </div>

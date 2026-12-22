@@ -125,6 +125,7 @@ html[data-own]:not([data-loadout]) .col-label {
   }
   .col-lock {
     inset-block-start: calc(var(--head) + 5.4rem);
-    inset-inline-start: calc(50% - 1.375rem);
+    inset-inline-start: max(0px, 50% - 1.375rem);
+    width: min(2.75rem, 100%);
   }
 }

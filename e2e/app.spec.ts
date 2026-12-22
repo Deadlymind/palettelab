@@ -213,15 +213,16 @@ test("a colour is mixed by number, by slider and by name, and one Undo takes bac
 test("finds the colours of a picture, and lets go of nothing", async ({ page }) => {
   const problems = await start(page, linkTo(OWN, "image"));
   const areas = ["#c81e1e", "#1e7ac8", "#f0d232"];
-  const flag = png(300, 200, (x) => {
-    const hex = areas[Math.floor(x / 100)];
+  // Larger than the canvas it is read from, so its edges get soft. What only exists there is no colour of the picture.
+  const flag = png(1000, 667, (x) => {
+    const hex = areas[Math.min(2, Math.floor((x * 3) / 1000))];
     return [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).concat(255) as [number, number, number, number];
   }, "Kite over the lido.png");
   await page.locator("input[type=file]").setInputFiles(flag);
   const found = page.getByRole("list", { name: "Extracted colours" }).getByRole("listitem");
   await expect(found).toHaveCount(3);
   await button(page, "Find one colour more").click();
-  await expect(drawer(page).getByText("There are only 3 different colours in this picture.")).toBeVisible();
+  await expect(drawer(page).getByText("Only 3 different colours were found in this picture.")).toBeVisible();
   expect((await found.locator(".hex").allTextContents()).sort()).toEqual(upper(areas).sort());
   await settle(page, 400);
   await shoot(page, "palettelab-image");
@@ -262,12 +263,13 @@ test("collects colours from pasted text, wherever it is pasted", async ({ page }
   const problems = await start(page, linkTo(OWN));
   await page.evaluate(() => {
     const data = new DataTransfer();
-    data.setData("text/plain", ".a{color:#0b7285;border:1px solid teal}.b{background:rgba(11, 114, 133, .5);fill:hsl(340 82% 52%)}");
+    data.setData("text/plain", "/* was #ff0000 */ .a{color:#0b7285;border:1px solid teal}.b{background:rgba(11, 114, 133, .5);fill:hsl(340 82% 52%)}");
     document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
   });
   await expect(drawer(page).getByRole("heading", { name: "Colours from any text" })).toBeVisible();
   await expect(drawer(page).getByText("3 colours found")).toBeVisible();
   await expect(drawer(page).getByText("1 place was see-through.", { exact: false })).toBeVisible();
+  await expect(drawer(page).getByText("1 place does not count: it is in a comment or fully transparent.")).toBeVisible();
   await expect(drawer(page).getByRole("checkbox", { name: /^#0B7285, .+, 2 times$/ })).toBeChecked();
   await shoot(page, "palettelab-text");
   await button(page, "Clear the text").click();
@@ -634,9 +636,29 @@ const outside = (page: Page) =>
       });
     }),
   );
+/** Words in buttons and labels that are broken in the middle. */
+const broken = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main button, main label, main .btn")].flatMap((part) => {
+      if (!part.checkVisibility() || part.closest("[data-kit], [inert]")) return [];
+      const found: string[] = [];
+      const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+      for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+        if (node.parentElement?.closest(".unseen")) continue;
+        for (const match of (node.nodeValue ?? "").matchAll(/\p{L}+/gu)) {
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) found.push(`“${match[0]}” is broken`);
+        }
+      }
+      return found;
+    }),
+  );
 for (const [lang, width, height] of [
   ["de", 1280, 760],
   ["de", 320, 640],
+  ["uk", 320, 640],
   ["ar", 1280, 760],
   ["ar", 320, 640],
 ] as const)
@@ -645,18 +667,20 @@ for (const [lang, width, height] of [
     await page.setViewportSize({ width, height });
     const found: string[] = [];
     const pictures: string[] = [];
-    for (const address of ["/", ...["", "text", "scale", "contrast", "vision", "roles", "library", "export"].map((tool) => linkTo(POOL, tool))]) {
-      const [path, hash = ""] = address.split("#");
+    for (const place of ["home", "generator", "mixer", "image", "text", "scale", "contrast", "vision", "preview", "roles", "library", "export"]) {
+      const [path, hash = ""] = (place === "home" ? "/" : linkTo(POOL, place === "generator" || place === "mixer" ? "" : place)).split("#");
       await page.goto(`${path}${path.includes("?") ? "&" : "?"}lang=${lang}${hash && `#${hash}`}`);
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+      if (place === "mixer") await page.locator(".col-tools button[aria-expanded]").nth(1).click();
       await settle(page, 200);
       if (lang === "de") await stretch(page, lang);
       await page.waitForTimeout(100);
       pictures.push(await picture(page));
-      const where = `${path.replace("/generator/", "").replace("?tab=", "") || "generator"}: `;
-      found.push(...(await overflow(page)).map((one) => where + one), ...(await outside(page)).map((one) => where + one));
+      // The shared styles for other languages change every link in a header: both plates still have to be as high as each other.
+      const plates = await page.evaluate(() => [...document.querySelectorAll(".head > *")].map((plate) => `${Math.round(plate.getBoundingClientRect().height)} px high`));
+      found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
     }
-    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, width === 320 ? 320 : 960, width === 320 ? 640 : 570, width === 320 ? 9 : 3);
+    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, width === 320 ? 320 : 960, width === 320 ? 640 : 570, width === 320 ? 6 : 3);
     expect(found).toEqual([]);
   });
 

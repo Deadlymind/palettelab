@@ -9,6 +9,7 @@ import { bestPossible, passing, repair, weakPair } from "@/lib/color/repair";
 import { contrastRatio, formatRatio, WCAG, wcag, wcagLevel } from "@/lib/color/contrast";
 import { colorName } from "@/lib/color/names";
 import { palette, usePalette } from "@/lib/palette/store";
+import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 import { PickColour } from "../fields";
@@ -105,7 +106,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
     }
     pair.set({ ...now });
     palette.recolor(ref, hex);
-    toast.success(t("{old} is now {new}", { old: old.toUpperCase(), new: hex.toUpperCase() }), { id: "palette", action: { label: t("Undo"), onClick: palette.undo } });
+    toast.success(t("{old} is now {new}", { old: written(old), new: written(hex) }), { id: "palette", action: { label: t("Undo"), onClick: palette.undo } });
   };
 
   return (
@@ -134,7 +135,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
                   <span className="repair-sample" aria-hidden="true" data-sample="Aa" style={side === "text" ? { background: ground, color: fix.hex } : { background: fix.hex, color: text }} />
                   <span>
                     <strong>{words}</strong>
-                    <span className="hex">{t("{old} becomes {new}", { old: (side === "text" ? text : ground).toUpperCase(), new: fix.hex.toUpperCase() })}</span>
+                    <span>{t("{old} becomes {new}", { old: written(side === "text" ? text : ground), new: written(fix.hex) })}</span>
                     <span className="num">{t("{ratio} to 1", { ratio: formatRatio(fix.ratio, language) })}</span>
                   </span>
                 </button>
@@ -192,7 +193,7 @@ function Matrix({ now, language, onPick }: { now: { text: Ref; ground: Ref; targ
                         onPick();
                       }}
                     >
-                      <span className="unseen">{t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: formatRatio(ratio, language), level: t(level) })}</span>
+                      <span className="unseen">{t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: written(text.hex), bg: written(ground.hex), ratio: formatRatio(ratio, language), level: t(level) })}</span>
                       <span className="matrix-sample" aria-hidden="true" data-sample="Aa" style={{ color: text.hex }} />
                       <span className="num" aria-hidden="true">
                         {formatRatio(ratio, language)}

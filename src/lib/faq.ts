@@ -25,7 +25,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How does PaletteLab repair a pair that fails?",
-    a: "It looks for the nearest colour of the same hue that reaches the ratio you ask for, once for the text and once for the background, and shows both beside the original. Nearest means the smallest distance in OKLab, so the change is as small as the eye allows. One click takes it, and Undo gives the old colour back.",
+    a: "It looks for the nearest colour of the same hue that reaches the ratio you ask for, once for the text and once for the background, and shows both beside the original. Nearest means the smallest distance in OKLab, so the change looks as small as it can. One click takes it, and Undo gives the old colour back.",
   },
   {
     q: "What counts as large text in WCAG?",
@@ -37,7 +37,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How do I get colours out of a picture or a style sheet?",
-    a: "Drop a picture on the generator, or paste it, and PaletteLab finds its main colours and marks where each one was sampled. Drag a sample point, or move it with the arrow keys, to pick a different colour. For CSS, SVG, JSON or any other text, open Text and paste it: every colour in it is collected and counted, and you choose which ones to use.",
+    a: "Drop a picture on the generator, or paste it, and PaletteLab finds its main colours and marks where each one was sampled. Drag a sample point, or move it with the arrow keys, to pick a different colour. For CSS, SVG, JSON or any other text, open Text and paste it: the colours in it are collected and counted, and you choose which ones to use. Colours in comments and fully transparent ones do not count.",
   },
   {
     q: "What does the Interface tool make?",

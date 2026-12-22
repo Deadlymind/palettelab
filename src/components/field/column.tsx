@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { copy, toast, useCommands } from "@/kit";
 import { colorName } from "@/lib/color/names";
 import { palette } from "@/lib/palette/store";
+import { written } from "@/lib/words";
 
 export function ColumnLabel({ hex }: { hex: string }) {
   return (
@@ -21,14 +22,13 @@ export function ColumnLabel({ hex }: { hex: string }) {
 
 /** The whole column is the button that copies it. `onMix` takes its place while another colour is being mixed. */
 export function CopyColumn({ hex, onMix }: { hex: string; onMix?: () => void }) {
-  const value = hex.toUpperCase();
   return (
     <button
       type="button"
       className="col-copy"
       data-mix={onMix ? "" : undefined}
-      aria-label={onMix ? t("Edit {hex}", { hex: value }) : t("Copy {hex}", { hex: value })}
-      onClick={onMix ?? (() => void copy(value, t("Copied {hex}", { hex: value })))}
+      aria-label={onMix ? t("Edit {hex}", { hex: written(hex) }) : t("Copy {hex}", { hex: written(hex) })}
+      onClick={onMix ?? (() => void copy(hex.toUpperCase(), t("Copied {hex}", { hex: written(hex) })))}
     />
   );
 }
@@ -39,7 +39,7 @@ export function LockColumn({ id, hex, locked }: { id: string; hex: string; locke
       type="button"
       className="col-lock"
       aria-pressed={locked}
-      aria-label={t("Lock {hex}", { hex: hex.toUpperCase() })}
+      aria-label={t("Lock {hex}", { hex: written(hex) })}
       onClick={() => palette.toggleLock(id)}
     >
       {locked ? <Lock size={20} aria-hidden="true" /> : <LockOpen size={20} aria-hidden="true" />}

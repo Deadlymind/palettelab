@@ -43,7 +43,7 @@ export function Strip() {
         </ul>
       ) : (
         <p className="strip-empty">
-          <span>Your last twenty palettes stay here.</span> <span className="strip-more">Nothing you pass by is lost.</span>
+          <span>Your last twenty palettes stay here.</span> <span className="strip-more">Choose one to go back to it.</span>
         </p>
       )}
       <div className="strip-end">

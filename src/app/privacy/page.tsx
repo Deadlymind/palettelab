@@ -26,7 +26,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "What happens to your images and files",
     body: [
-      "When you choose, drop or paste an image, your browser reads it from your device and draws it on an in-memory canvas so its colours can be sampled. The image stays in your tab's memory only while the generator is open. It is not uploaded, stored or shared, and closing or reloading the tab discards it. Style sheets, swatch files and pasted text are read the same way.",
+      "When you choose, drop or paste an image, your browser reads it from your device and draws it on an in-memory canvas so its colours can be sampled. The image stays in the memory of this tab. It is not uploaded or stored, and closing or reloading the tab discards it. Style sheets, swatch files and pasted text are read the same way.",
       "Your original file is never modified.",
     ],
   },

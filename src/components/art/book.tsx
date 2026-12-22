@@ -8,7 +8,7 @@ export function Book() {
       <rect x="34" y="392" width="376" height="168" fill="var(--mid-3)" />
       <path d="M142 392a88 88 0 0 1 176 0z" fill="var(--mid-1)" />
       <path d="M168 392a88 88 0 0 0 176 0z" fill="var(--mid-4)" />
-      <rect x="34" y="28" width="16" height="532" fill="var(--mid-2-ink)" opacity="0.18" />
+      <rect x="48" y="28" width="3" height="532" fill="var(--mid-2-ink)" />
       <g fill="var(--mid-2-ink)" fontWeight="700" fontSize="66" letterSpacing="-3.4">
         <text x="68" y="100">
           A Short

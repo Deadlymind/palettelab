@@ -13,6 +13,7 @@ import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
 import { single } from "@/lib/clicks";
 import { paint } from "@/lib/palette/paint";
 import { palette, usePalette } from "@/lib/palette/store";
+import { forward, written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 
 const VALUES: Notation[] = ["rgb", "hsl", "oklch"];
@@ -30,7 +31,7 @@ function Readable({ ground }: { ground: string }) {
   return (
     <div className="col-pairs">
       {texts.map(({ id, hex, index, ratio }) => {
-        const words = t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: hex.toUpperCase(), bg: under.hex.toUpperCase(), ratio: formatRatio(ratio, language), level: t(wcagLevel(ratio)) });
+        const words = t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: written(hex), bg: written(under.hex), ratio: formatRatio(ratio, language), level: t(wcagLevel(ratio)) });
         return (
           <button
             key={id}
@@ -129,7 +130,7 @@ export function Board() {
   return (
     <ul ref={board} className="cols board field" aria-label={t("Palette colours")} style={seen} data-seen={seen ? "" : undefined} data-dragging={dragging ? "" : undefined}>
       {swatches.map(({ id, hex }, index) => {
-        const value = hex.toUpperCase();
+        const value = written(hex);
         return (
           <li
             key={id}
@@ -162,17 +163,17 @@ export function Board() {
             <div className="col-values">
               <Readable ground={id} />
               {VALUES.map((notation) => {
-                const written = formatColor(hex, notation);
+                const code = formatColor(hex, notation);
                 return (
                   <button
                     key={notation}
                     type="button"
                     className="hex"
                     translate="no"
-                    aria-label={t("Copy {hex}", { hex: written })}
-                    onClick={() => copyColour(written)}
+                    aria-label={t("Copy {hex}", { hex: forward(code) })}
+                    onClick={() => copyColour(code)}
                   >
-                    {written}
+                    {code}
                   </button>
                 );
               })}
