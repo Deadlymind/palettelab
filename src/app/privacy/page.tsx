@@ -20,7 +20,7 @@ const sections: { title: string; body: string[] }[] = [
     title: "What this browser keeps",
     body: [
       "So that your work is still there tomorrow, this browser stores the palette on screen with its name and locks, the last twenty palettes, and the library you save yourself. It also remembers your language, your theme and which harmony you chose last. All of it stays on this device.",
-      "The buttons above delete it. Clearing the data of this site in your browser settings does the same.",
+      "The buttons above delete the palette, the last twenty and the library. Clearing the data of this site in your browser settings removes everything.",
     ],
   },
   {

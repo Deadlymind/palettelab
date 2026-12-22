@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deltaE } from "./convert";
+import { deltaE, hexToRgb } from "./convert";
 import { readAse, readGpl, toAse, toGpl } from "./swatches";
 
 const bytes = (text: string) => Uint8Array.from(text.replace(/\s+/g, "").match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
@@ -27,14 +27,17 @@ describe("Adobe swatch exchange", () => {
 
   it("reads greyscale, CMYK and Lab, and says which colours are an estimate", () => {
     const file = bytes(`
-      41534546 0001 0000 00000003
+      41534546 0001 0000 00000004
       0001 00000010 0002 0047 0000 47726179 3f000000 0000
       0001 0000001c 0002 0043 0000 434d594b 00000000 3f800000 3f800000 00000000 0000
-      0001 00000018 0002 004c 0000 4c414220 3f800000 00000000 00000000 0000`);
+      0001 00000018 0002 004c 0000 4c414220 3f800000 00000000 00000000 0000
+      0001 00000018 0002 0056 0000 4c414220 3f19999a c2c80000 42a00000 0000`);
     const read = readAse(file);
     expect(read.swatches.slice(0, 2)).toEqual([{ name: "G", hex: "#808080" }, { name: "C", hex: "#ff0000" }]);
     expect(deltaE(read.swatches[2].hex, "#ffffff")).toBeLessThan(0.01);
-    expect(read.estimated).toBe(1);
+    // The last one is a green that no screen can show.
+    expect(hexToRgb(read.swatches[3].hex).r).toBe(0);
+    expect(read.estimated).toBe(2);
   });
 
   it("refuses other files and survives one that was cut off", () => {

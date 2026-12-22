@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { copyColour, takeColours } from "@/lib/bench/actions";
 import { resolve } from "@/lib/bench/refs";
 import { scaleSettings } from "@/lib/bench/state";
+import { single } from "@/lib/clicks";
 import { contrastRatio, formatRatio, readableOn } from "@/lib/color/contrast";
 import { hexToOklch } from "@/lib/color/convert";
 import { FORMATS, type FormatId, hasNotation, scaleToExport } from "@/lib/color/export";
@@ -72,13 +73,13 @@ export function ScaleDrawer() {
           <button
             type="button"
             className="btn line"
-            onClick={() =>
+            onClick={single(() =>
               takeColours(
                 FIVE.map((wanted) => (steps.find(({ step }) => step === wanted) as (typeof steps)[number]).hex),
                 "",
                 t("Scale steps loaded into the palette"),
-              )
-            }
+              ),
+            )}
           >
             Use 5 steps as the palette
           </button>

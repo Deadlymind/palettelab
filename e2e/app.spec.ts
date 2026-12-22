@@ -251,8 +251,9 @@ test("finds the colours of a picture, and lets go of nothing", async ({ page }) 
   await button(page, "Reset points").click();
   await expect.poll(async () => (await found.locator(".hex").allTextContents()).sort()).toEqual(upper(areas).sort());
 
+  // The second click of a double click does not take the way back away.
   const taken = await found.locator(".hex").allTextContents();
-  await button(page, "Use as palette").click();
+  await button(page, "Use as palette").dblclick();
   await expect.poll(() => colours(page)).toEqual(taken);
   await undoInMessage(page, "Image colours loaded");
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
@@ -272,13 +273,17 @@ test("collects colours from pasted text, wherever it is pasted", async ({ page }
   await expect(drawer(page).getByText("1 place does not count: it is in a comment or fully transparent.")).toBeVisible();
   await expect(drawer(page).getByRole("checkbox", { name: /^#0B7285, .+, 2 times$/ })).toBeChecked();
   await shoot(page, "palettelab-text");
-  await button(page, "Clear the text").click();
+  // Where this button was, another one fills in a sample: a double click must not reach it.
+  await button(page, "Clear the text").dblclick();
+  await expect(button(page, "Try a sample")).toBeVisible();
   await expect(drawer(page).getByText("The colours appear here, the most frequent first.")).toBeVisible();
   await undoInMessage(page, "Cleared the text");
   await expect(drawer(page).getByText("3 colours found")).toBeVisible();
   await choose(drawer(page), /^#008080/, "checkbox");
-  await button(page, "Use these 2 colours").click();
+  await button(page, "Use these 2 colours").dblclick();
   await expect.poll(() => colours(page)).toEqual(["#0B7285", "#E92063"]);
+  await undoInMessage(page, "Colours loaded into the palette");
+  await expect.poll(() => colours(page)).toEqual(upper(OWN));
   expect(problems).toEqual([]);
 });
 
@@ -301,6 +306,28 @@ test("repairs a pair that cannot be read, and takes it back", async ({ page }) =
   expect((await colours(page)).slice(0, 4)).toEqual(upper(OWN).slice(0, 4));
   await undoInMessage(page);
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
+  expect(problems).toEqual([]);
+});
+
+test("the home page repairs the weakest pair, keeps it in view, and takes it back", async ({ page }) => {
+  const problems = await start(page, "/");
+  const section = page.getByRole("region", { name: "Every pair, tested as text" });
+  const pair = section.getByRole("heading", { level: 3 });
+  const changes = section.getByRole("button", { name: /^Change the (text|background) to #/ });
+  const before = await colours(page);
+  const weak = await pair.textContent();
+  await expect(changes).toHaveCount(2);
+  // Two clicks repair one pair, not the next one as well.
+  await changes.first().dblclick();
+  await expect(section.getByText(/^This pair reaches (4\.[5-9]|[5-9]|\d\d)/)).toBeVisible();
+  await page.waitForTimeout(200);
+  const after = await colours(page);
+  expect(after.filter((hex, at) => hex !== before[at])).toHaveLength(1);
+  await button(page, "Show the next weak pair").click();
+  await expect(changes.first()).toBeVisible();
+  await expect(pair).not.toHaveText(weak ?? "");
+  await undoInMessage(page, "is now");
+  await expect.poll(() => colours(page)).toEqual(before);
   expect(problems).toEqual([]);
 });
 
@@ -367,8 +394,11 @@ test("the library keeps names and tags, finds them, and travels as one file", as
   await tool.getByRole("button", { name: "Save", exact: true }).click();
   await expect(tool.getByRole("button", { name: "Load Harbour at six (5 colours)" })).toBeVisible();
   await expect(tool.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(tool.getByLabel("Name", { exact: true })).toHaveValue("Harbour at six");
 
+  // The shortcut takes the tags along that stand in the field.
   await button(page, /^New palette/).click();
+  await tool.getByLabel("Tags, with commas between them").fill("draft");
   await page.keyboard.press("ControlOrMeta+s");
   await expect(tool.getByRole("button", { name: /^Load / })).toHaveCount(2);
   await shoot(page, "palettelab-library");
@@ -383,7 +413,10 @@ test("the library keeps names and tags, finds them, and travels as one file", as
   await expect(tool.getByRole("button", { name: "Load Harbour at seven (5 colours)" })).toBeVisible();
 
   const file = await save(page, () => tool.getByRole("button", { name: "Save all as one file" }).click());
-  expect(JSON.parse(file.data.toString("utf8")).palettes[1]).toMatchObject({ name: "Harbour at seven", tags: ["client", "spring"], colors: OWN });
+  expect(file.name).toMatch(/^palettes \d{4}-\d\d-\d\d\.json$/);
+  const { palettes } = JSON.parse(file.data.toString("utf8"));
+  expect(palettes[0].tags).toEqual(["draft"]);
+  expect(palettes[1]).toMatchObject({ name: "Harbour at seven", tags: ["client", "spring"], colors: OWN });
 
   // A double click takes one away, and the way back is there after more work on the palette.
   await tool.getByRole("button", { name: /^Delete / }).first().dblclick();
@@ -395,12 +428,18 @@ test("the library keeps names and tags, finds them, and travels as one file", as
 
   await page.locator("input[type=file]").setInputFiles({ name: "from-a-friend.json", mimeType: "application/json", buffer: file.data });
   await expect(message(page, "Added 1 palette to your library")).toContainText("1 palette was already there");
-  await tool.getByRole("button", { name: "Load Harbour at seven (5 colours)" }).click();
+  const before = await colours(page);
+  await tool.getByRole("button", { name: "Load Harbour at seven (5 colours)" }).dblclick();
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
+  await undoInMessage(page, "Loaded “Harbour at seven”");
+  await expect.poll(() => colours(page)).toEqual(before);
 
+  // A reload right after typing keeps what was typed.
+  await tool.getByRole("textbox", { name: "Rename Harbour at seven" }).fill("Harbour at eight");
   await page.reload();
   await settle(page);
   await expect(drawer(page).getByRole("button", { name: /^Load / })).toHaveCount(2);
+  await expect(drawer(page).getByRole("button", { name: "Load Harbour at eight (5 colours)" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -452,6 +491,48 @@ test("an Undo leaves alone what another tab has saved since", async ({ page, con
   await expect(saved(other)).toHaveAccessibleName(/\(3 colours\)$/);
 });
 
+test("the privacy page says what is kept, deletes it, and gives it back", async ({ page }) => {
+  const problems = await start(page, "/");
+  const kept = page.getByRole("region", { name: "Saved in this browser" });
+  const visit = async () => {
+    await page.goto("/privacy/");
+    await settle(page);
+  };
+  await visit();
+  await expect(kept.getByText("No palettes yet.", { exact: false })).toBeVisible();
+  await expect(kept.getByRole("button", { name: "Clear saved work" })).toBeDisabled();
+  // A lock is something to keep already. A double click does not open it again.
+  await page.goto("/");
+  await settle(page);
+  await columns(page).nth(1).getByRole("button", { name: /^Lock/ }).dblclick();
+  await visit();
+  await expect(kept.getByText("The palette on screen, with its name and locks")).toBeVisible();
+
+  await start(page, linkTo(OWN));
+  await page.keyboard.press("ControlOrMeta+s");
+  await button(page, /^New palette/).click();
+  await expect.poll(() => colours(page)).not.toEqual(upper(OWN));
+  const mine = await colours(page);
+  await visit();
+  await expect(kept.getByText("2 palettes in the strip of recent ones")).toBeVisible();
+  await expect(kept.getByText("1 palette in your library")).toBeVisible();
+  await kept.getByRole("button", { name: "Clear saved work" }).click();
+  await kept.getByRole("button", { name: "Delete the library" }).click();
+  await expect(kept.getByText("No palettes yet.", { exact: false })).toBeVisible();
+  await expect.poll(async () => upper(await worn(page, 5))).not.toEqual(mine);
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toMatch(/101820|f2aa4c/i);
+  await undoInMessage(page, "Cleared the saved work");
+  await undoInMessage(page, "Deleted 1 palette from your library");
+  await expect(kept.getByText("2 palettes in the strip of recent ones")).toBeVisible();
+  await expect(kept.getByText("1 palette in your library")).toBeVisible();
+  await expect.poll(async () => upper(await worn(page, 5))).toEqual(mine);
+  await page.reload();
+  await settle(page);
+  await expect(kept.getByText("1 palette in your library")).toBeVisible();
+  expect(upper(await worn(page, 5))).toEqual(mine);
+  expect(problems).toEqual([]);
+});
+
 test("turns the palette into interface colours that pass every check", async ({ page }) => {
   const problems = await start(page, linkTo(OWN, "roles"));
   const tool = drawer(page);
@@ -480,8 +561,10 @@ test("a scale keeps the colour it is made of", async ({ page }) => {
   await expect(steps.filter({ hasText: "Base" })).toContainText("#2F6690");
   await tool.getByLabel("Scale name").fill("Ocean");
   await expect(tool.locator("pre")).toContainText("--ocean-950:");
-  await button(page, "Use 5 steps as the palette").click();
-  await expect(columns(page)).toHaveCount(5);
+  await button(page, "Use 5 steps as the palette").dblclick();
+  await expect.poll(async () => (await colours(page)).filter((hex) => upper(OWN).includes(hex))).toHaveLength(0);
+  await undoInMessage(page, "Scale steps loaded into the palette");
+  await expect.poll(() => colours(page)).toEqual(upper(OWN));
   expect(problems).toEqual([]);
 });
 
@@ -511,6 +594,7 @@ test("goes back to one of the last palettes", async ({ page }) => {
   }
   const strip = page.getByRole("list", { name: "The last twenty palettes" }).getByRole("button");
   await expect(strip).toHaveCount(5);
+  await settle(page, 700);
   await shoot(page, "palettelab-strip");
   await strip.last().click();
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
@@ -538,6 +622,20 @@ test("works without a mouse", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
   await expect(export_).toBeFocused();
+
+  // What is taken away on the keyboard hands the focus on to its neighbour.
+  const [a, b, c, d, e] = await colours(page);
+  await columns(page).nth(1).getByRole("button", { name: /^Copy #/ }).first().focus();
+  await page.keyboard.press("Delete");
+  await expect.poll(() => colours(page)).toEqual([a, c, d, e]);
+  await expect(columns(page).nth(1).getByRole("button", { name: `Copy ${c}` })).toBeFocused();
+  await columns(page).nth(3).getByRole("button", { name: /^Remove/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => colours(page)).toEqual([a, c, d]);
+  await expect(columns(page).nth(2).getByRole("button", { name: `Remove ${d}` })).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => colours(page)).toEqual([a, b, c, d, e]);
 });
 
 test("keeps header, labels and headline apart with any number of colours", async ({ page }) => {
@@ -618,7 +716,7 @@ const stretch = (page: Page, lang: string) =>
     for (let node = words.nextNode(); node; node = words.nextNode()) {
       const text = node.nodeValue ?? "";
       if (!/\p{L}{2}/u.test(text) || done.has(text.trim()) || node.parentElement?.closest("[data-kit], [data-user-content], [translate=no], script, style, noscript, pre, svg, textarea, option, .hex, .mark")) continue;
-      node.nodeValue = `${text}${text.replace(/^\s+/, "").slice(0, Math.ceil(text.length * 0.42))}`;
+      node.nodeValue = `${text} ${text.replace(/^\s+/, "").slice(0, Math.ceil(text.length * 0.42))}`;
     }
   }, Object.values(JSON.parse(readFileSync(`public/locales/${lang}.json`, "utf8")) as Record<string, string>));
 /** Texts that stick out of the button or label they stand in. */
@@ -644,7 +742,8 @@ const broken = (page: Page) =>
       const found: string[] = [];
       const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
       for (let node = texts.nextNode(); node; node = texts.nextNode()) {
-        if (node.parentElement?.closest(".unseen")) continue;
+        // Words that are only read aloud stand in a box of one pixel.
+        if ((node.parentElement?.clientWidth ?? 0) === 1) continue;
         for (const match of (node.nodeValue ?? "").matchAll(/\p{L}+/gu)) {
           const range = document.createRange();
           range.setStart(node, match.index);
@@ -669,6 +768,7 @@ for (const [lang, width, height] of [
     const pictures: string[] = [];
     for (const place of ["home", "generator", "mixer", "image", "text", "scale", "contrast", "vision", "preview", "roles", "library", "export"]) {
       const [path, hash = ""] = (place === "home" ? "/" : linkTo(POOL, place === "generator" || place === "mixer" ? "" : place)).split("#");
+      await page.goto("about:blank");
       await page.goto(`${path}${path.includes("?") ? "&" : "?"}lang=${lang}${hash && `#${hash}`}`);
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
       if (place === "mixer") await page.locator(".col-tools button[aria-expanded]").nth(1).click();
@@ -676,9 +776,14 @@ for (const [lang, width, height] of [
       if (lang === "de") await stretch(page, lang);
       await page.waitForTimeout(100);
       pictures.push(await picture(page));
+      // The tool that is open can be seen among the others, also once its words have become longer.
+      const hidden = await page.evaluate(() => {
+        const [box, row] = [document.querySelector(".tools-row [aria-expanded=true]")?.getBoundingClientRect(), document.querySelector(".tools-row")?.getBoundingClientRect()];
+        return box && row && (box.left < row.left - 1 || box.right > row.right + 1) ? ["the open tool is out of sight"] : [];
+      });
       // The shared styles for other languages change every link in a header: both plates still have to be as high as each other.
       const plates = await page.evaluate(() => [...document.querySelectorAll(".head > *")].map((plate) => `${Math.round(plate.getBoundingClientRect().height)} px high`));
-      found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
+      found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...hidden, ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
     }
     await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, width === 320 ? 320 : 960, width === 320 ? 640 : 570, width === 320 ? 6 : 3);
     expect(found).toEqual([]);

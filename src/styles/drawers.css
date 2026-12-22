@@ -311,6 +311,7 @@
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
 }
 .collect-list label {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -326,11 +327,16 @@
 .collect-list label:has(:disabled) {
   cursor: not-allowed;
 }
-.collect-list label:has(:checked) {
-  box-shadow: inset 0 0 0 3px var(--here);
+/* What is chosen wears a ring inside its own colour, so that it shows on any ground. */
+.collect-list label:has(:checked)::after,
+.pick-row label:has(:checked)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 3px solid currentColor;
+  pointer-events: none;
 }
 .collect-list label:has(:focus-visible) {
-  position: relative;
   z-index: 1;
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -416,6 +422,7 @@
   display: flex;
 }
 .pick-row label {
+  position: relative;
   flex: 1 1 0;
   display: grid;
   place-items: center;
@@ -423,11 +430,7 @@
   height: 2.75rem;
   cursor: pointer;
 }
-.pick-row label:has(:checked) {
-  box-shadow: inset 0 0 0 4px currentColor;
-}
 .pick-row label:has(:focus-visible) {
-  position: relative;
   z-index: 1;
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -1283,7 +1286,8 @@
   .contrast-show {
     --pad: 1rem;
     margin-inline: -1rem;
-    scroll-margin-block: 0.75rem;
+    /* What can be done about it shows its upper edge below. */
+    scroll-margin-block: 0.75rem 4.5rem;
   }
   .ratio {
     padding-inline-end: 1rem;

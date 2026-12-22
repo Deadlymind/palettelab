@@ -14,6 +14,8 @@ export type Collected = {
   colors: Found[];
   /** How many places asked for transparency, which a palette cannot keep. */
   seeThrough: number;
+  /** How many places asked for a colour that ordinary screens cannot show. */
+  toned: number;
   /** How many places do not count, because they are in a comment or cannot be seen at all. */
   leftOut: number;
 };
@@ -51,6 +53,7 @@ function isAddress(text: string, at: number, token: string): boolean {
 
 export function collectColors(source: string): Collected {
   let seeThrough = 0;
+  let toned = 0;
   let leftOut = 0;
   // Remarks are blanked out in place, so that positions stay true. "%23" is how a "#" is written inside a data address.
   const text = source
@@ -69,6 +72,7 @@ export function collectColors(source: string): Collected {
       return;
     }
     if (color.alpha < 1) seeThrough += 1;
+    if (color.toned) toned += 1;
     const known = found.get(color.hex);
     if (known) {
       known.count += 1;
@@ -98,7 +102,7 @@ export function collectColors(source: string): Collected {
   if (rest && rest.split(" ").every((word) => CSS_NAMES.has(word.toLowerCase()))) words(text, 0, "");
 
   const colors = [...found.values()].sort((a, b) => b.count - a.count || a.at - b.at).map(({ hex, count, from }) => ({ hex, count, from }));
-  return { colors, seeThrough, leftOut };
+  return { colors, seeThrough, toned, leftOut };
 }
 
 /** The most frequent colours without near doubles: what a palette of at most `most` would start from. */

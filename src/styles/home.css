@@ -398,6 +398,9 @@ body:has(.follow) {
   .bench-sample p {
     font-size: 1.375rem;
   }
+  .bench-sample figcaption {
+    flex-direction: column;
+  }
   .bench-sample,
   .bench-sample:first-child {
     padding: 1rem;
@@ -550,6 +553,7 @@ body:has(.follow) {
 }
 .take-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 .take-buttons .btn {

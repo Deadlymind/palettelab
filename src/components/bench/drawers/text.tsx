@@ -1,9 +1,10 @@
 "use client";
 import { Check, FileUp } from "lucide-react";
-import { type CSSProperties, useEffect } from "react";
+import { useEffect } from "react";
 import { plural, t } from "@/i18n";
 import { clearText, leftOutWords, readText, takeColours } from "@/lib/bench/actions";
 import { NO_SOURCE, source } from "@/lib/bench/state";
+import { single } from "@/lib/clicks";
 import { readableOn } from "@/lib/color/contrast";
 import { pickDistinct } from "@/lib/color/collect";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
@@ -23,7 +24,7 @@ const SAMPLE = `/* The night shift at Moonrise Lido */
 export function TextDrawer({ onPick }: { onPick: () => void }) {
   useLocale();
   const now = source.use();
-  const { text, read, found, chosen, seeThrough, leftOut, estimated, title } = now;
+  const { text, read, found, chosen, seeThrough, toned, leftOut, estimated, title } = now;
   // The text is read once somebody stops typing in it.
   useEffect(() => {
     if (text === read) return;
@@ -58,11 +59,11 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
               Open a file
             </button>
             {text ? (
-              <button type="button" className="btn line" onClick={clearText}>
+              <button type="button" className="btn line" onClick={single(clearText)}>
                 Clear the text
               </button>
             ) : (
-              <button type="button" className="btn line" onClick={() => readText(SAMPLE)}>
+              <button type="button" className="btn line" onClick={single(() => readText(SAMPLE))}>
                 Try a sample
               </button>
             )}
@@ -88,6 +89,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
                 ) : null}
               </div>
               {seeThrough ? <p className="quiet">{plural(seeThrough, "{count} place was see-through. The colour is taken without it.", "{count} places were see-through. The colours are taken without it.")}</p> : null}
+              {toned ? <p className="quiet">{plural(toned, "{count} place asks for a colour that ordinary screens cannot show. It is toned down until it fits.", "{count} places ask for colours that ordinary screens cannot show. They are toned down until they fit.")}</p> : null}
               {estimated ? <p className="quiet">{plural(estimated, "{count} colour was mixed for print, so it is an estimate here.", "{count} colours were mixed for print, so they are estimates here.")}</p> : null}
               {leftOut ? <p className="quiet">{leftOutWords(leftOut)}</p> : null}
               <ul className="collect-list">
@@ -95,7 +97,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
                   const on = chosen.has(hex);
                   return (
                     <li key={hex}>
-                      <label style={{ background: hex, color: readableOn(hex), "--here": readableOn(hex) } as CSSProperties} title={from || undefined}>
+                      <label style={{ background: hex, color: readableOn(hex) }} title={from || undefined}>
                         <input type="checkbox" className="unseen" checked={on} disabled={full && !on} onChange={() => toggle(hex)} aria-label={`${hex.toUpperCase()}, ${colorName(hex)}, ${plural(count, "{count} time", "{count} times")}`} />
                         <span className="hex">{hex.toUpperCase()}</span>
                         <span className="num">{count}×</span>
@@ -107,7 +109,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
               </ul>
               {found.length > 200 ? <p className="quiet">The 200 most frequent ones are shown.</p> : null}
               <div className="buttons">
-                <button type="button" className="btn" disabled={use.length < MIN_COLORS} onClick={() => takeColours(use, title.replace(/\.\w+$/, ""), t("Colours loaded into the palette"))}>
+                <button type="button" className="btn" disabled={use.length < MIN_COLORS} onClick={single(() => takeColours(use, title.replace(/\.\w+$/, ""), t("Colours loaded into the palette")))}>
                   {use.length < MIN_COLORS ? t("Choose at least two colours") : plural(use.length, "Use this colour", "Use these {count} colours")}
                 </button>
                 {full ? <p className="quiet">Ten colours are the most a palette can hold.</p> : null}

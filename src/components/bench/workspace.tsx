@@ -90,7 +90,7 @@ export function Workspace() {
     { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: palette.generate, also: "generate random harmony" },
     { id: "undo", title: t("Undo"), group: t("Palette"), keys: "mod+z", run: palette.undo, when: canUndo, whileWriting: false },
     { id: "redo", title: t("Redo"), group: t("Palette"), keys: ["mod+shift+z", "mod+y"], run: palette.redo, when: canRedo, whileWriting: false },
-    { id: "save", title: t("Save to the library"), group: t("Palette"), keys: "mod+s", run: () => void keepPalette() },
+    { id: "save", title: t("Save to the library"), group: t("Palette"), keys: "mod+s", run: keepPalette },
     { id: "file", title: t("Open a picture, a swatch file or a style sheet"), group: t("Palette"), keys: "mod+o", run: pick },
     { id: "share", title: t("Copy a link to this palette"), group: t("Palette"), run: () => void copy(shareUrl(palette.get().colors, location.origin, language), t("Share link copied")) },
     { id: "remove", title: t("Remove the colour that has the focus"), group: t("Palette"), keys: "delete" },

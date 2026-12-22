@@ -3,6 +3,7 @@ import { Lock, LockOpen } from "lucide-react";
 import { useRef } from "react";
 import { t } from "@/i18n";
 import { copy, toast, useCommands } from "@/kit";
+import { single } from "@/lib/clicks";
 import { colorName } from "@/lib/color/names";
 import { palette } from "@/lib/palette/store";
 import { written } from "@/lib/words";
@@ -40,7 +41,7 @@ export function LockColumn({ id, hex, locked }: { id: string; hex: string; locke
       className="col-lock"
       aria-pressed={locked}
       aria-label={t("Lock {hex}", { hex: written(hex) })}
-      onClick={() => palette.toggleLock(id)}
+      onClick={single(() => palette.toggleLock(id))}
     >
       {locked ? <Lock size={20} aria-hidden="true" /> : <LockOpen size={20} aria-hidden="true" />}
     </button>

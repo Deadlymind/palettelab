@@ -15,9 +15,9 @@ describe("openFile", () => {
     expect(await openFile(file(toGpl("Pool", pair), "pool.txt", "text/plain"))).toMatchObject({ kind: "swatches", title: "Pool", colors: [{ hex: "#0f6e74" }, { hex: "#ffd34d", from: "Towel" }] });
   });
 
-  it("takes the name of the file when the swatches have none, and counts doubles once", async () => {
+  it("takes the name of the file when the swatches have none, and keeps doubles in their place", async () => {
     const opened = await openFile(file("GIMP Palette\n#\n15 110 116\n15 110 116\n255 211 77\n", "pool side.gpl"));
-    expect(opened).toMatchObject({ kind: "swatches", title: "pool side", colors: [{ hex: "#0f6e74", count: 2 }, { hex: "#ffd34d", count: 1 }] });
+    expect(opened).toMatchObject({ kind: "swatches", title: "pool side", all: ["#0f6e74", "#0f6e74", "#ffd34d"], colors: [{ hex: "#0f6e74", count: 2 }, { hex: "#ffd34d", count: 1 }] });
   });
 
   it("tells a library from other JSON", async () => {

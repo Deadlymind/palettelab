@@ -1,6 +1,6 @@
 // Swatch files of design programs: Adobe's .ase and the palettes of GIMP, Inkscape and Krita (.gpl).
 import { clamp, hexToRgb, rgbToHex } from "./convert";
-import { labToLinear, linearToHex } from "./parse";
+import { fit, labToLinear } from "./parse";
 
 export type Swatch = { name: string; hex: string };
 export type SwatchFile = { title: string; swatches: Swatch[] };
@@ -57,7 +57,7 @@ export function toAse(title: string, swatches: readonly Swatch[]): Uint8Array<Ar
   return out;
 }
 
-/** Reads a .ase file. RGB, greyscale, Lab and CMYK are understood; CMYK without a print profile is an estimate. */
+/** Reads a .ase file. RGB, greyscale, Lab and CMYK are understood; CMYK without a print profile is an estimate, and so is a Lab colour that no screen can show. */
 export function readAse(bytes: Uint8Array): SwatchFile & { estimated: number } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length < 12 || view.getUint32(0) !== 0x41534546) throw new Error("Not a swatch exchange file");
@@ -78,9 +78,9 @@ export function readAse(bytes: Uint8Array): SwatchFile & { estimated: number } {
         const model = String.fromCharCode(...bytes.subarray(from, from + 4)).trim().toUpperCase();
         const values: number[] = [];
         for (let i = from + 4; i + 4 <= end && values.length < 4; i += 4) values.push(view.getFloat32(i));
-        const hex = fromModel(model, values);
-        if (hex) file.swatches.push({ name, hex });
-        if (hex && model === "CMYK") file.estimated += 1;
+        const found = fromModel(model, values);
+        if (found) file.swatches.push({ name, hex: found.hex });
+        if (found?.rough) file.estimated += 1;
       }
     }
     at = end;
@@ -88,14 +88,18 @@ export function readAse(bytes: Uint8Array): SwatchFile & { estimated: number } {
   return file;
 }
 
-function fromModel(model: string, values: number[]): string | null {
+function fromModel(model: string, values: number[]): { hex: string; rough: boolean } | null {
   const part = (value: number) => clamp(value, 0, 1);
+  const screen = (r: number, g: number, b: number) => rgbToHex({ r: r * 255, g: g * 255, b: b * 255 });
   const [a, b, c, k] = values;
-  if (model === "RGB" && values.length >= 3) return rgbToHex({ r: part(a) * 255, g: part(b) * 255, b: part(c) * 255 });
-  if (model === "GRAY" && values.length >= 1) return rgbToHex({ r: part(a) * 255, g: part(a) * 255, b: part(a) * 255 });
-  if (model === "CMYK" && values.length >= 4) return rgbToHex({ r: 255 * (1 - part(a)) * (1 - part(k)), g: 255 * (1 - part(b)) * (1 - part(k)), b: 255 * (1 - part(c)) * (1 - part(k)) });
+  if (model === "RGB" && values.length >= 3) return { hex: screen(part(a), part(b), part(c)), rough: false };
+  if (model === "GRAY" && values.length >= 1) return { hex: screen(part(a), part(a), part(a)), rough: false };
+  if (model === "CMYK" && values.length >= 4) return { hex: screen((1 - part(a)) * (1 - part(k)), (1 - part(b)) * (1 - part(k)), (1 - part(c)) * (1 - part(k))), rough: true };
   // Lightness is written as 0 to 1, by some programs as 0 to 100.
-  if (model === "LAB" && values.length >= 3) return linearToHex(labToLinear(a <= 1 ? a * 100 : a, b, c));
+  if (model === "LAB" && values.length >= 3) {
+    const { hex, toned } = fit(labToLinear(a <= 1 ? a * 100 : a, b, c));
+    return { hex, rough: toned };
+  }
   return null;
 }
 

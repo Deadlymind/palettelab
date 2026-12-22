@@ -1,8 +1,8 @@
 import { CSS_NAMES } from "./css-names";
-import { clamp, hslToRgb, linearToOklab, normalizeHex, type Notation, oklabToOklch, oklabToLinear, oklchToOklab, oklchToRgb, rgbToHex, srgbToLinear } from "./convert";
+import { clamp, hslToRgb, linearToOklab, linearToSrgb, normalizeHex, type Notation, oklabToOklch, oklabToLinear, oklchToOklab, oklchToRgb, rgbToHex, srgbToLinear } from "./convert";
 
-/** `alpha` is what the text asked for; palettes are opaque, so `hex` leaves it out. */
-export type ReadColor = { hex: string; alpha: number };
+/** `alpha` is what the text asked for; palettes are opaque, so `hex` leaves it out. `toned` is true when it asked for more than a screen can show. */
+export type ReadColor = { hex: string; alpha: number; toned: boolean };
 
 type Triple = [number, number, number];
 
@@ -42,28 +42,29 @@ export function labToLinear(l: number, a: number, b: number): Triple {
   return times(XYZ_TO_RGB, times(D50_TO_D65, [curve(fx) * 0.9642956764295677, y, curve(fz) * 0.8251046025104602]));
 }
 
-/** Linear light to hex. What sRGB cannot show loses chroma, not its hue. */
-export function linearToHex(linear: Triple): string {
-  return rgbToHex(oklchToRgb(oklabToOklch(linearToOklab(linear))));
+/** Linear light to hex. What sRGB cannot show loses chroma, not its hue, and is called toned down when it was off by more than two steps of 255. */
+export function fit(linear: Triple): { hex: string; toned: boolean } {
+  return { hex: rgbToHex(oklchToRgb(oklabToOklch(linearToOklab(linear)))), toned: linear.some((value) => Math.abs(linearToSrgb(value) - 0.5) > 0.5 + 2 / 255) };
 }
 
-function fromFunction(name: string, parts: string[]): string | null {
+/** A hex value where the notation stays inside sRGB, linear light where it can ask for more. */
+function fromFunction(name: string, parts: string[]): string | Triple | null {
   if (name === "color") {
     const space = parts.shift() ?? "";
     if (parts.length !== 3) return null;
     const values = parts.map((part) => amount(part, 1)) as Triple;
     if (!values.every(Number.isFinite)) return null;
     const light = values.map((value) => Math.sign(value) * srgbToLinear(Math.abs(value))) as Triple;
-    if (space === "srgb") return linearToHex(light);
-    if (space === "srgb-linear") return linearToHex(values);
-    if (space === "display-p3") return linearToHex(times(XYZ_TO_RGB, times(P3_TO_XYZ, light)));
-    if (space === "xyz" || space === "xyz-d65") return linearToHex(times(XYZ_TO_RGB, values));
-    if (space === "xyz-d50") return linearToHex(times(XYZ_TO_RGB, times(D50_TO_D65, values)));
+    if (space === "srgb") return light;
+    if (space === "srgb-linear") return values;
+    if (space === "display-p3") return times(XYZ_TO_RGB, times(P3_TO_XYZ, light));
+    if (space === "xyz" || space === "xyz-d65") return times(XYZ_TO_RGB, values);
+    if (space === "xyz-d50") return times(XYZ_TO_RGB, times(D50_TO_D65, values));
     return null;
   }
   if (parts.length !== 3) return null;
   const [one, two, three] = parts;
-  const hue = (h: number, x: number, y: number, make: () => string) => ([h, x, y].every(Number.isFinite) ? make() : null);
+  const hue = (h: number, x: number, y: number, make: () => string | Triple) => ([h, x, y].every(Number.isFinite) ? make() : null);
   if (name === "rgb" || name === "rgba") {
     const values = parts.map((part) => amount(part, 255));
     return values.every(Number.isFinite) ? rgbToHex({ r: values[0], g: values[1], b: values[2] }) : null;
@@ -88,19 +89,19 @@ function fromFunction(name: string, parts: string[]): string | null {
   }
   if (name === "lab") {
     const values = [clamp(amount(one, 100), 0, 100), amount(two, 125), amount(three, 125)] as Triple;
-    return values.every(Number.isFinite) ? linearToHex(labToLinear(...values)) : null;
+    return values.every(Number.isFinite) ? labToLinear(...values) : null;
   }
   if (name === "lch") {
     const [l, c, h] = [clamp(amount(one, 100), 0, 100), Math.max(0, amount(two, 150)), (angle(three) * Math.PI) / 180];
-    return hue(h, l, c, () => linearToHex(labToLinear(l, c * Math.cos(h), c * Math.sin(h))));
+    return hue(h, l, c, () => labToLinear(l, c * Math.cos(h), c * Math.sin(h)));
   }
   if (name === "oklab") {
     const values = [clamp(amount(one, 1), 0, 1), amount(two, 0.4), amount(three, 0.4)] as Triple;
-    return values.every(Number.isFinite) ? rgbToHex(oklchToRgb(oklabToOklch({ l: values[0], a: values[1], b: values[2] }))) : null;
+    return values.every(Number.isFinite) ? oklabToLinear({ l: values[0], a: values[1], b: values[2] }) : null;
   }
   if (name === "oklch") {
     const [l, c, h] = [clamp(amount(one, 1), 0, 1), Math.max(0, amount(two, 0.4)), angle(three)];
-    return hue(h, l, c, () => rgbToHex(oklchToRgb({ l, c, h })));
+    return hue(h, l, c, () => oklabToLinear(oklchToOklab({ l, c, h })));
   }
   return null;
 }
@@ -109,14 +110,14 @@ function fromFunction(name: string, parts: string[]): string | null {
 export function readColor(input: string): ReadColor | null {
   const text = input.trim().toLowerCase().replace(/;$/, "").trim();
   const plain = normalizeHex(text);
-  if (plain) return { hex: plain, alpha: 1 };
+  if (plain) return { hex: plain, alpha: 1, toned: false };
   const see = /^#?([0-9a-f]{3}[0-9a-f]|[0-9a-f]{6}[0-9a-f]{2})$/.exec(text)?.[1];
   if (see) {
     const short = see.length === 4;
-    return { hex: normalizeHex(see.slice(0, short ? 3 : 6)) as string, alpha: Number.parseInt(short ? see[3] + see[3] : see.slice(6), 16) / 255 };
+    return { hex: normalizeHex(see.slice(0, short ? 3 : 6)) as string, alpha: Number.parseInt(short ? see[3] + see[3] : see.slice(6), 16) / 255, toned: false };
   }
   const named = CSS_NAMES.get(text);
-  if (named) return { hex: named, alpha: 1 };
+  if (named) return { hex: named, alpha: 1, toned: false };
   const call = /^([a-z]+)\(([^()]*)\)$/.exec(text);
   if (!call) return null;
   const [body, after] = call[2].split("/");
@@ -125,8 +126,9 @@ export function readColor(input: string): ReadColor | null {
   const fourth = after ?? (call[1] !== "color" && parts.length === 4 && body.includes(",") ? parts.pop() : undefined);
   const alpha = fourth === undefined ? 1 : amount(fourth.trim(), 1);
   if (!Number.isFinite(alpha)) return null;
-  const hex = fromFunction(call[1], parts);
-  return hex ? { hex, alpha: clamp(alpha, 0, 1) } : null;
+  const value = fromFunction(call[1], parts);
+  if (!value) return null;
+  return { ...(typeof value === "string" ? { hex: value, toned: false } : fit(value)), alpha: clamp(alpha, 0, 1) };
 }
 
 export const parseColor = (input: string): string | null => readColor(input)?.hex ?? null;

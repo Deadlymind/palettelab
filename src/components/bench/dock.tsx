@@ -39,10 +39,17 @@ export function Dock() {
   const dock = useRef<HTMLDivElement>(null);
   const two = useTwoRows(dock);
 
-  // On a phone the row is wider than the screen: the open tool comes into view.
+  // On a phone the row is wider than the screen: the open tool comes into view, again when the words change with the language.
   useEffect(() => {
-    const [box, frame] = [row.current?.querySelector("[aria-expanded=true]")?.getBoundingClientRect(), row.current?.getBoundingClientRect()];
-    if (box && frame) row.current?.scrollBy({ left: box.left + box.width / 2 - frame.left - frame.width / 2 });
+    const own = row.current;
+    const open = own?.querySelector("[aria-expanded=true]");
+    if (!own || !open) return;
+    const observer = new ResizeObserver(() => {
+      const [box, frame] = [open.getBoundingClientRect(), own.getBoundingClientRect()];
+      own.scrollBy({ left: box.left + box.width / 2 - frame.left - frame.width / 2 });
+    });
+    for (const part of [own, ...own.children]) observer.observe(part);
+    return () => observer.disconnect();
   }, [tool]);
 
   /** The last colour that is not locked goes first. */

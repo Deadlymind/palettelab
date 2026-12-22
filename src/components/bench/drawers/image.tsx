@@ -11,6 +11,7 @@ import { readableOn } from "@/lib/color/contrast";
 import { clamp } from "@/lib/color/convert";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
 import { samplePixel } from "@/lib/color/quantize";
+import { single } from "@/lib/clicks";
 import { written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
@@ -56,7 +57,7 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
             <ImagePlus size={20} aria-hidden="true" />
             Choose an image
           </button>
-          <button type="button" className="btn line" onClick={() => void trySample()}>
+          <button type="button" className="btn line" onClick={single(() => void trySample())}>
             Try a sample image
           </button>
           <p className="quiet for-mouse">
@@ -107,17 +108,17 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
             type="button"
             className="btn"
             disabled={list.length < MIN_COLORS}
-            onClick={() =>
+            onClick={single(() =>
               takeColours(
                 list.map(({ hex }) => hex),
                 shown.name.replace(/\.\w+$/, ""),
                 t("Image colours loaded into the palette"),
-              )
-            }
+              ),
+            )}
           >
             Use as palette
           </button>
-          <button type="button" className="btn line" onClick={findPoints}>
+          <button type="button" className="btn line" onClick={single(findPoints)}>
             <RotateCcw size={18} aria-hidden="true" />
             Reset points
           </button>

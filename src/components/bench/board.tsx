@@ -10,7 +10,7 @@ import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contras
 import { formatColor, type Notation } from "@/lib/color/convert";
 import { simulate } from "@/lib/color/cvd";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
-import { single } from "@/lib/clicks";
+import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { paint } from "@/lib/palette/paint";
 import { palette, usePalette } from "@/lib/palette/store";
 import { forward, written } from "@/lib/words";
@@ -116,6 +116,16 @@ export function Board() {
     palette.move(from, from + by);
   };
 
+  /** On the keyboard the focus goes on to the column that takes the place of this one. */
+  const removeAt = (index: number, onKeys: boolean, part = ".col-copy") => {
+    removeColour(swatches[index].id, swatches[index].hex);
+    if (!onKeys) return;
+    focusSoon(() => {
+      const heir = board.current?.children[Math.min(index, count - 2)];
+      return heir?.querySelector<HTMLElement>(part) ?? heir?.querySelector<HTMLElement>(".col-copy");
+    });
+  };
+
   const shift = (index: number): string | undefined => {
     if (!drag) return undefined;
     const { from, to, by, size, down } = drag;
@@ -139,9 +149,9 @@ export function Board() {
             data-mixed={mixed === id ? "" : undefined}
             {...near(id)}
             onKeyDown={(event) => {
-              if (event.key !== "Delete" || count <= MIN_COLORS) return;
+              if (event.key !== "Delete" || event.repeat || count <= MIN_COLORS) return;
               event.preventDefault();
-              removeColour(id, hex);
+              removeAt(index, true);
             }}
           >
             <ColumnLabel hex={hex} />
@@ -155,7 +165,7 @@ export function Board() {
                 <GripVertical size={20} aria-hidden="true" />
               </button>
               {count > MIN_COLORS ? (
-                <button type="button" className="col-remove" aria-label={t("Remove {hex}", { hex: value })} title={t("Remove {hex}", { hex: value })} onClick={single(() => removeColour(id, hex))}>
+                <button type="button" className="col-remove" aria-label={t("Remove {hex}", { hex: value })} title={t("Remove {hex}", { hex: value })} onClick={single((event) => removeAt(index, byKeyboard(event), ".col-remove"))}>
                   <X size={20} aria-hidden="true" />
                 </button>
               ) : null}

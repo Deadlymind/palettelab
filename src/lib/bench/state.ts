@@ -18,6 +18,9 @@ export const pair = cell<{ text: Ref; ground: Ref; target: number } | null>(null
 
 export const scaleSettings = cell<{ base: Ref | null; name: string; format: FormatId; notation: Notation }>({ base: null, name: "brand", format: "css", notation: "hex" });
 
+/** What stands in the library's field for tags, for the next palette that is saved. */
+export const newTags = cell("");
+
 /** Which of the palette's colours lead an interface, as places in it. */
 export const leads = cell<{ [lead in keyof Leads]?: Ref }>({});
 
@@ -29,6 +32,6 @@ export const NO_POINTS: Points = { list: [], asked: 0, placed: false };
 export const points = cell<Points>(NO_POINTS);
 
 /** Colours from a text or a swatch file, and which of them are chosen. */
-export type Source = { text: string; /** The text that `found` belongs to. It lags behind while somebody types. */ read: string; title: string; found: readonly Found[]; chosen: ReadonlySet<string>; seeThrough: number; leftOut: number; estimated: number };
-export const NO_SOURCE: Source = { text: "", read: "", title: "", found: [], chosen: new Set(), seeThrough: 0, leftOut: 0, estimated: 0 };
+export type Source = { text: string; /** The text that `found` belongs to. It lags behind while somebody types. */ read: string; title: string; found: readonly Found[]; chosen: ReadonlySet<string>; seeThrough: number; toned: number; leftOut: number; estimated: number };
+export const NO_SOURCE: Source = { text: "", read: "", title: "", found: [], chosen: new Set(), seeThrough: 0, toned: 0, leftOut: 0, estimated: 0 };
 export const source = cell<Source>(NO_SOURCE);

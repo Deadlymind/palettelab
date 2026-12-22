@@ -47,7 +47,7 @@ export function Strip() {
         </p>
       )}
       <div className="strip-end">
-        <button type="button" className="strip-btn" title={t("Save to the library")} onClick={single(() => keepPalette())}>
+        <button type="button" className="strip-btn" title={t("Save to the library")} onClick={single(keepPalette)}>
           <BookmarkPlus size={20} aria-hidden="true" />
           <span>Save</span>
         </button>

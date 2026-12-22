@@ -1,15 +1,22 @@
 "use client";
 import { BookmarkPlus, FileDown, FileUp, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type MouseEvent, useEffect, useState } from "react";
 import { t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import { keepPalette, takeColours } from "@/lib/bench/actions";
+import { newTags } from "@/lib/bench/state";
 import { LONGEST_NAME, nameOf, packLibrary, type Saved, searchLibrary, suggestName, tagsOf } from "@/lib/palette/library";
-import { single } from "@/lib/clicks";
+import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { library } from "@/lib/palette/saved";
-import { usePalette } from "@/lib/palette/store";
+import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
+
+/** The day on this device, as it sorts in a folder: 2026-12-22. */
+const today = (): string => {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+};
 
 /** More tags than this wait behind a button. */
 const FIRST_TAGS = 24;
@@ -25,7 +32,7 @@ export function LibraryDrawer({ onPick }: { onPick: () => void }) {
   const only = tags.some((entry) => entry.tag === tag) ? tag : null;
   const shown = searchLibrary(list, query, only);
 
-  const pack = () => save(new Blob([packLibrary(list)], { type: "application/json" }), fileName(`palettes ${new Date().toLocaleDateString("en-CA")}`, "json"));
+  const pack = () => save(new Blob([packLibrary(list)], { type: "application/json" }), fileName(`palettes ${today()}`, "json"));
 
   return (
     <Drawer
@@ -54,7 +61,7 @@ export function LibraryDrawer({ onPick }: { onPick: () => void }) {
                 <ul aria-label={t("Tags")}>
                   {(allTags ? tags : tags.slice(0, FIRST_TAGS)).map((entry) => (
                     <li key={entry.tag}>
-                      <button type="button" aria-pressed={only === entry.tag} onClick={() => setTag(only === entry.tag ? null : entry.tag)}>
+                      <button type="button" aria-pressed={only === entry.tag} onClick={single(() => setTag(only === entry.tag ? null : entry.tag))}>
                         <bdi translate="no">{entry.tag}</bdi> <span className="num">{entry.count}</span>
                       </button>
                     </li>
@@ -104,26 +111,25 @@ export function LibraryDrawer({ onPick }: { onPick: () => void }) {
 
 function SaveForm({ list }: { list: readonly Saved[] }) {
   const { colors, title } = usePalette();
-  const [name, setName] = useState<string | null>(null);
-  const [tags, setTags] = useState("");
+  const tags = newTags.use();
   const known = library.find(list, colors);
+  // Tags that nobody sees any more belong to no palette.
+  useEffect(() => () => newTags.set(""), []);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!keepPalette(name ?? title, tags)) return;
-    setName(null);
-    setTags("");
+    keepPalette();
   };
   return (
     <form className="library-save" onSubmit={submit}>
       <span className="field library-now" aria-hidden="true" />
       <label className="labelled">
         <span>Name</span>
-        <input className="entry" dir="auto" translate="no" value={name ?? title} maxLength={LONGEST_NAME} placeholder={suggestName(colors)} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+        <input className="entry" dir="auto" translate="no" value={title} maxLength={LONGEST_NAME} placeholder={suggestName(colors)} autoComplete="off" onChange={(event) => palette.rename(event.target.value)} />
       </label>
       <label className="labelled">
         <span>Tags, with commas between them</span>
-        <input className="entry" dir="auto" translate="no" value={tags} maxLength={200} placeholder={t("client, spring")} autoComplete="off" onChange={(event) => setTags(event.target.value)} />
+        <input className="entry" dir="auto" translate="no" value={tags} maxLength={200} placeholder={t("client, spring")} autoComplete="off" onChange={(event) => newTags.set(event.target.value)} />
       </label>
       {known ? <p className="quiet">The palette above is in your library already.</p> : null}
       <button type="submit" className="btn" disabled={known !== undefined}>
@@ -137,13 +143,16 @@ function SaveForm({ list }: { list: readonly Saved[] }) {
 function Entry({ entry }: { entry: Saved }) {
   const language = useLocale();
   const name = nameOf(entry);
-  const forget = () => {
+  const forget = (event: MouseEvent) => {
+    const row = event.currentTarget.closest("li");
+    const heir = row?.nextElementSibling ?? row?.previousElementSibling;
+    if (byKeyboard(event)) focusSoon(() => heir?.querySelector<HTMLElement>(".icon-btn") ?? document.querySelector<HTMLElement>(".library-save input"));
     const { undo } = library.remove(entry.id);
     toast(t("Deleted “{name}”", { name }), { id: `gone-${entry.id}`, action: { label: t("Undo"), onClick: undo } });
   };
   return (
     <li>
-      <button type="button" className="library-load" aria-label={t("Load {name} ({count} colours)", { name, count: entry.colors.length })} title={t("Load this palette")} onClick={() => takeColours(entry.colors, entry.name, t("Loaded “{name}”", { name }))}>
+      <button type="button" className="library-load" aria-label={t("Load {name} ({count} colours)", { name, count: entry.colors.length })} title={t("Load this palette")} onClick={single(() => takeColours(entry.colors, entry.name, t("Loaded “{name}”", { name })))}>
         {entry.colors.map((hex, index) => (
           <span key={index} style={{ background: hex }} />
         ))}
@@ -166,6 +175,12 @@ function Written({ label, value, placeholder, onWrite, className }: { label: str
     setDraft(null);
     if (next !== undefined && next !== value) onWrite(next);
   };
+  // Whoever reloads or closes the page while typing does not leave the field first.
+  useEffect(() => {
+    if (draft === null) return;
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  });
   return (
     <input
       className={`written ${className}`}

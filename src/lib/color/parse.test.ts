@@ -47,8 +47,8 @@ describe("parseColor", () => {
   });
 
   it("keeps the transparency apart", () => {
-    expect(readColor("rgb(0 0 0 / 40%)")).toEqual({ hex: "#000000", alpha: 0.4 });
-    expect(readColor("rgba(0,0,0,.25)")).toEqual({ hex: "#000000", alpha: 0.25 });
+    expect(readColor("rgb(0 0 0 / 40%)")).toEqual({ hex: "#000000", alpha: 0.4, toned: false });
+    expect(readColor("rgba(0,0,0,.25)")).toEqual({ hex: "#000000", alpha: 0.25, toned: false });
     expect(readColor("#00000080")?.alpha).toBeCloseTo(0.502, 3);
     expect(readColor("#fff")?.alpha).toBe(1);
   });
@@ -62,6 +62,11 @@ describe("parseColor", () => {
     const hex = parseColor("oklch(0.7 0.4 150)") as string;
     expect(Math.abs(hexToOklch(hex).h - 150)).toBeLessThan(1.5);
     expect(Math.abs(hexToOklch(hex).l - 0.7)).toBeLessThan(0.01);
+  });
+
+  it("says when it had to do that, and not for colours on the very edge", () => {
+    for (const text of ["oklch(0.7 0.4 150)", "color(display-p3 0 1 0)", "lab(60 -100 80)", "color(srgb 1.2 0 0)"]) expect(readColor(text)?.toned, text).toBe(true);
+    for (const text of ["lab(100 0 0)", "oklch(0.7016 0.3225 328.363)", "oklch(0.86644 0.29483 142.495)", "oklch(0 0 0)", "color(srgb 1 0 1)", "hsl(120 100% 50%)", "#0f0"]) expect(readColor(text)?.toned, text).toBe(false);
   });
 
   it("gives back exactly the colour the app prints, in every notation", () => {

@@ -7,7 +7,8 @@
   --line: color-mix(in srgb, var(--grey) 30%, var(--paper));
   --wash: color-mix(in srgb, var(--grey) 11%, var(--paper));
 
-  --font: var(--font-familjen), "Loadout Script", system-ui, sans-serif;
+  /* The first one holds Arabic, Bengali and Devanagari only (language.css). Behind the second, a stand-in with letters of its own would take them. */
+  --font: "Loadout Script", var(--font-familjen), system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --side: clamp(1rem, 2.5vw, 2.5rem);
   --head: 3.75rem;
@@ -27,6 +28,11 @@
   --paper: #17181a;
   --ink: #ffffff;
   --grey: #a3a5ab;
+}
+
+/* Latin words, values and numbers between those letters wear our font as well: language.css gives them the font of the system. */
+html[lang]:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(body, h1, h2, h3, p, nav a, button, a.btn, summary, select, input, label, th, td):not([translate="no"]) {
+  font-family: var(--font);
 }
 
 *,

@@ -44,8 +44,14 @@ describe("collectColors", () => {
 
   it("leaves out what is fully transparent, and never fails", () => {
     expect(hexes("a{color:rgba(0,0,0,0)} b{color:#ffff}")).toEqual(["#ffffff"]);
-    expect(collectColors("a{color:rgba(0,0,0,0)} b{color:#0000} /* was #fc0, see issue #123 */ <!-- hsl(0 0% 50%) -->")).toEqual({ colors: [], seeThrough: 0, leftOut: 4 });
+    expect(collectColors("a{color:rgba(0,0,0,0)} b{color:#0000} /* was #fc0, see issue #123 */ <!-- hsl(0 0% 50%) -->")).toEqual({ colors: [], seeThrough: 0, toned: 0, leftOut: 4 });
     for (const text of ["", " ", "#", "rgb(", "#12345", "{}{}{}", "🎨"]) expect(hexes(text), text).toEqual([]);
+  });
+
+  it("counts the places that ask for more than a screen can show", () => {
+    const { colors, toned } = collectColors(":root{--calm:oklch(0.55 0.08 200);--loud:oklch(72.3% 0.219 149.579)} b{color:color(display-p3 0 1 0)} i{color:rgb(0 201 80)}");
+    expect(colors).toHaveLength(4);
+    expect(toned).toBe(2);
   });
 
   it("stays quick with a large file", () => {

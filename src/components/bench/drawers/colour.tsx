@@ -59,7 +59,7 @@ export function ColourDrawer() {
       title={<span data-user-content="">{colorName(hex)}</span>}
       controls={
         <>
-          <button type="button" className="strip-btn" aria-pressed={locked} onClick={() => palette.toggleLock(swatches[index].id)}>
+          <button type="button" className="strip-btn" aria-pressed={locked} onClick={single(() => palette.toggleLock(swatches[index].id))}>
             <Shackle size={20} aria-hidden="true" />
             <span>{locked ? t("Locked") : t("Lock")}</span>
           </button>
@@ -69,7 +69,7 @@ export function ColourDrawer() {
           <button type="button" className="icon-btn" aria-label={t("Move it one place back")} title={t("Move it one place back")} disabled={index === swatches.length - 1} onClick={() => palette.move(index, index + 1)}>
             <ArrowRight className="turns" size={20} aria-hidden="true" />
           </button>
-          <button type="button" className="icon-btn" aria-label={t("Add a colour beside it")} title={swatches.length < MAX_COLORS ? t("Add a colour beside it") : t("A palette has at most {count} colours", { count: MAX_COLORS })} disabled={swatches.length >= MAX_COLORS} onClick={() => palette.insert(index + 1)}>
+          <button type="button" className="icon-btn" aria-label={t("Add a colour beside it")} title={swatches.length < MAX_COLORS ? t("Add a colour beside it") : t("A palette has at most {count} colours", { count: MAX_COLORS })} disabled={swatches.length >= MAX_COLORS} onClick={single(() => palette.insert(index + 1))}>
             <Plus size={22} aria-hidden="true" />
           </button>
           <button

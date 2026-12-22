@@ -6,6 +6,7 @@ import { toast } from "@/kit";
 import { resolve } from "@/lib/bench/refs";
 import { pair, type Ref } from "@/lib/bench/state";
 import { bestPossible, passing, repair, weakPair } from "@/lib/color/repair";
+import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { contrastRatio, formatRatio, WCAG, wcag, wcagLevel } from "@/lib/color/contrast";
 import { colorName } from "@/lib/color/names";
 import { palette, usePalette } from "@/lib/palette/store";
@@ -65,7 +66,7 @@ export function ContrastDrawer() {
         </div>
         <div className="contrast-pick">
           <PickColour label={t("Text colour")} colors={colors} hex={text} onPick={choose("text")} />
-          <button type="button" className="icon-btn" aria-label={t("Swap colours")} title={t("Swap colours")} onClick={() => pair.set({ ...now, text: now.ground, ground: now.text })}>
+          <button type="button" className="icon-btn" aria-label={t("Swap colours")} title={t("Swap colours")} onClick={single(() => pair.set({ ...now, text: now.ground, ground: now.text }))}>
             <ArrowLeftRight size={22} aria-hidden="true" />
           </button>
           <PickColour label={t("Background colour")} colors={colors} hex={ground} onPick={choose("ground")} />
@@ -88,6 +89,7 @@ export function ContrastDrawer() {
 
 function Repair({ text, ground, now, language }: { text: string; ground: string; now: { text: Ref; ground: Ref; target: number }; language: string }) {
   const { target } = now;
+  const goal = useRef<HTMLSelectElement>(null);
   const fine = contrastRatio(text, ground) >= target;
   const fixes = [
     { side: "text" as const, fix: repair(text, [ground], target), words: t("Change the text") },
@@ -113,7 +115,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
     <div className="repair">
       <label className="repair-target">
         <span>Repair to</span>
-        <select className="entry" value={target} onChange={(event) => pair.set({ ...now, target: Number(event.target.value) })}>
+        <select ref={goal} className="entry" value={target} onChange={(event) => pair.set({ ...now, target: Number(event.target.value) })}>
           {TARGETS.map(([value, words]) => (
             <option key={value} value={value}>
               {t(words)}
@@ -131,7 +133,14 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
           {fixes.map(({ side, fix, words }) =>
             fix ? (
               <li key={side}>
-                <button type="button" onClick={() => take(side, fix.hex)}>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    // The buttons go away with what they repair.
+                    if (byKeyboard(event)) focusSoon(() => goal.current);
+                    take(side, fix.hex);
+                  }}
+                >
                   <span className="repair-sample" aria-hidden="true" data-sample="Aa" style={side === "text" ? { background: ground, color: fix.hex } : { background: fix.hex, color: text }} />
                   <span>
                     <strong>{words}</strong>

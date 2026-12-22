@@ -1,15 +1,15 @@
 // What several parts of the workspace do in the same way, with the words that go with it.
 import { plural, t } from "@/i18n";
 import { copy, readableSize, toast } from "@/kit";
-import { collectColors, type Found, pickDistinct } from "@/lib/color/collect";
+import { collectColors, pickDistinct } from "@/lib/color/collect";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
-import { LARGEST_IMAGE, NotForUs, openFile } from "@/lib/palette/files";
+import { LARGEST_IMAGE, NotForUs, type Opened, openFile } from "@/lib/palette/files";
 import { nameOf, type Unpacked } from "@/lib/palette/library";
 import { library } from "@/lib/palette/saved";
 import { palette } from "@/lib/palette/store";
 import { forward, written } from "@/lib/words";
 import { backToPicture, resetPoints, showPicture } from "./picture";
-import { NO_SOURCE, type Source, source } from "./state";
+import { newTags, NO_SOURCE, type Source, source } from "./state";
 import { openTool } from "./tool";
 
 const undo = (action: () => void) => ({ label: t("Undo"), onClick: action });
@@ -26,18 +26,18 @@ export function removeColour(id: string, hex: string): void {
 
 const NOT_KEPT = "This browser could not store your library, so what is new in it is gone when you close the page. Save it as a file to be safe.";
 
-/** Puts the palette on screen into the library, once. */
-export function keepPalette(name = palette.get().title, tags = ""): boolean {
-  const { colors } = palette.get();
+/** Puts the palette on screen into the library, once, with its name and the tags that were typed for it. */
+export function keepPalette(): void {
+  const { colors, title } = palette.get();
   const known = library.find(library.get(), colors);
   if (known) {
     toast(t("This palette is already in your library as “{name}”.", { name: nameOf(known) }), { id: "library" });
-    return false;
+    return;
   }
-  const { entry, undo: back, kept } = library.add(colors, name, tags);
+  const { entry, undo: back, kept } = library.add(colors, title, newTags.get());
+  newTags.set("");
   if (kept) toast.success(t("Saved “{name}” to your library", { name: nameOf(entry) }), { id: "library", action: undo(back) });
   else toast.error(t(NOT_KEPT), { id: "library" });
-  return true;
 }
 
 export function takeLibrary(unpacked: Unpacked): void {
@@ -90,17 +90,20 @@ export async function bringPicture(file: Blob, name: string): Promise<boolean> {
 
 export function findPoints(): void {
   const back = resetPoints();
-  if (back) toast(t("The points are where they were found."), { id: "tool", action: undo(back) });
+  toast(t("The points are where they were found."), { id: "tool", action: back ? undo(back) : undefined });
 }
 
-function takeSwatches(title: string, colors: readonly Found[], estimated: number): void {
+function takeSwatches({ title, all, colors, estimated }: Extract<Opened, { kind: "swatches" }>): void {
   if (!colors.length) {
     toast.error(t("There are no colours in this file."));
     return;
   }
   const rough = estimated ? plural(estimated, "{count} colour was mixed for print, so it is an estimate here.", "{count} colours were mixed for print, so they are estimates here.") : "";
-  if (colors.length >= MIN_COLORS && colors.length <= MAX_COLORS) {
-    if (palette.replace(colors.map(({ hex }) => hex), title)) toast.success(t("Opened “{name}”", { name: title }), { id: "palette", description: rough || undefined, action: undo(palette.undo) });
+  // A palette may hold a colour twice. Only when there are too many of them, each one counts once.
+  const fits = [all, colors.map(({ hex }) => hex)].find((list) => list.length >= MIN_COLORS && list.length <= MAX_COLORS);
+  if (fits) {
+    const description = [fits.length < all.length ? t("Colours that came more than once are taken once.") : "", rough].filter(Boolean).join(" ") || undefined;
+    if (palette.replace(fits, title)) toast.success(t("Opened “{name}”", { name: title }), { id: "palette", description, action: undo(palette.undo) });
     else toast(t("These are the colours you already have."), { id: "palette" });
     return;
   }
@@ -120,12 +123,14 @@ export async function takeFile(file: File): Promise<void> {
         toast.error(t("That image is larger than 40 MB."), { description: t("It has {size}. Make it smaller and try again.", { size: readableSize(file.size) }) });
         return;
       }
-      if (await bringPicture(file, file.name)) openTool("image");
-      else toast.error(t("This picture is transparent everywhere, so there is no colour to pick."));
+      // Null when the browser cannot read it: a damaged file, or a kind such as HEIC.
+      const shown = await bringPicture(file, file.name).catch(() => null);
+      if (shown) openTool("image");
+      else toast.error(shown === null ? t("Could not read that image. Try a PNG, JPEG, WebP, GIF or SVG file.") : t("This picture is transparent everywhere, so there is no colour to pick."));
     } else if (opened.kind === "library") {
       takeLibrary(opened.library);
       openTool("library");
-    } else if (opened.kind === "swatches") takeSwatches(opened.title, opened.colors, opened.estimated);
+    } else if (opened.kind === "swatches") takeSwatches(opened);
     else {
       const nothing = bringText(opened.text, file.name);
       if (nothing) toast.error(t("There are no colours in this file."), { description: nothing });

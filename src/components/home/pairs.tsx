@@ -1,8 +1,9 @@
 "use client";
 import { Check, X } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type MouseEvent, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
+import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contrast";
 import { colorName } from "@/lib/color/names";
 import { passing, repairPair, weakPair } from "@/lib/color/repair";
@@ -58,13 +59,24 @@ export function Pairs() {
           </li>
         ))}
       </ul>
-      {chosen ? <Bench text={chosen[0]} ground={chosen[1]} language={language} onNext={picked && weakPair(colors, TARGET) ? () => setPicked(null) : undefined} /> : <p className="pairs-done">Every pair in this palette can carry text. That is rare.</p>}
+      {chosen ? (
+        <Bench
+          text={chosen[0]}
+          ground={chosen[1]}
+          language={language}
+          onRepair={() => setPicked([swatches[chosen[0]].id, swatches[chosen[1]].id])}
+          onNext={picked && weakPair(colors, TARGET) ? () => setPicked(null) : undefined}
+        />
+      ) : (
+        <p className="pairs-done">Every pair in this palette can carry text. That is rare.</p>
+      )}
     </section>
   );
 }
 
-function Bench({ text, ground, language, onNext }: { text: number; ground: number; language: string; onNext?: () => void }) {
+function Bench({ text, ground, language, onRepair, onNext }: { text: number; ground: number; language: string; onRepair: () => void; onNext?: () => void }) {
   const { swatches, colors } = usePalette();
+  const words = useRef<HTMLDivElement>(null);
   const [front, behind] = [colors[text], colors[ground]];
   const ratio = contrastRatio(front, behind);
   const fine = ratio >= TARGET;
@@ -72,9 +84,11 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
   const best = fixes[0];
   const names = { text: colorName(front), ground: colorName(behind) };
 
-  const take = (fix: (typeof fixes)[number]) => {
+  const take = (event: MouseEvent, fix: (typeof fixes)[number]) => {
     const old = colors[fix.index];
+    if (byKeyboard(event)) focusSoon(() => words.current?.querySelector("button"));
     // The pair stays on the bench, so everybody sees that it passes now.
+    onRepair();
     palette.recolor(swatches[fix.index].id, fix.repair.hex);
     toast.success(t("{old} is now {new}", { old: written(old), new: written(fix.repair.hex) }), { id: "repair", action: { label: t("Undo"), onClick: palette.undo } });
   };
@@ -84,7 +98,7 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
     <div className="bench">
       <Sample title={t("Now")} front={front} behind={behind} language={language} />
       {best ? <Sample title={t("Repaired")} front={after[text]} behind={after[ground]} language={language} /> : null}
-      <div className="bench-words">
+      <div ref={words} className="bench-words">
         <h3 data-user-content="">{t("{text} on {ground}", names)}</h3>
         {fine ? <p>{t("This pair reaches {ratio} to 1. It can carry text of any size.", { ratio: formatRatio(ratio, language) })}</p> : null}
         {best ? (
@@ -96,7 +110,7 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
             </p>
             <div className="bench-buttons">
               {fixes.map((fix, order) => (
-                <button key={fix.change} type="button" className={order ? "btn line" : "btn"} onClick={() => take(fix)}>
+                <button key={fix.change} type="button" className={order ? "btn line" : "btn"} onClick={single((event) => take(event, fix))}>
                   {fix.change === "text" ? t("Change the text to {hex}", { hex: written(fix.repair.hex) }) : t("Change the background to {hex}", { hex: written(fix.repair.hex) })}
                 </button>
               ))}
@@ -105,7 +119,7 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
         ) : null}
         {fine && onNext ? (
           <div className="bench-buttons">
-            <button type="button" className="btn" onClick={onNext}>
+            <button type="button" className="btn" onClick={single(onNext)}>
               Show the next weak pair
             </button>
           </div>

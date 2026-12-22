@@ -1,17 +1,20 @@
 "use client";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
+import { samePalette } from "@/lib/palette/recent";
 import { library } from "@/lib/palette/saved";
 import { forgetWork, recent, usePalette } from "@/lib/palette/store";
+import { DEFAULT_PALETTE } from "@/lib/site";
 import { useLocale } from "@/use-locale";
 
 /** Says what this browser keeps, and deletes it on request. */
 export function SavedWork() {
   useLocale();
-  const { canUndo, canRedo } = usePalette();
+  const { canUndo, canRedo, colors, title, locks, mode } = usePalette();
   const strip = recent.use();
   const saved = library.use();
-  const working = strip.length > 0 || canUndo || canRedo;
+  const untouched = !canUndo && !canRedo && !title && !locks.size && mode === "random" && samePalette(colors, DEFAULT_PALETTE);
+  const working = strip.length > 0 || !untouched;
 
   const clear = () => {
     const undo = forgetWork();

@@ -6,8 +6,8 @@ import { type Unpacked, unpackLibrary } from "./library";
 export type Opened =
   | { kind: "image"; file: File }
   | { kind: "library"; library: Unpacked }
-  /** `estimated` counts the colours that were mixed for print and are only roughly right on a screen. */
-  | { kind: "swatches"; title: string; colors: Found[]; estimated: number }
+  /** `all` holds every swatch in its order, `colors` each colour once. `estimated` counts those that were mixed for print and are only roughly right on a screen. */
+  | { kind: "swatches"; title: string; all: string[]; colors: Found[]; estimated: number }
   | { kind: "text"; text: string };
 
 /** Everything the generator opens, for file fields. */
@@ -22,7 +22,7 @@ const swatches = ({ title, swatches: list }: SwatchFile, name: string, estimated
     if (known) known.count += 1;
     else seen.set(hex, { hex, count: 1, from });
   }
-  return { kind: "swatches", title: title || name, colors: [...seen.values()], estimated };
+  return { kind: "swatches", title: title || name, all: list.map(({ hex }) => hex), colors: [...seen.values()], estimated };
 };
 
 export class NotForUs extends Error {}
