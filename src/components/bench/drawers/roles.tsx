@@ -156,7 +156,7 @@ function Specimen({ theme, name }: { theme: Theme; name: string }) {
   const values = Object.fromEntries(ROLES.map((role) => [`--r-${role}`, theme[role]])) as CSSProperties;
   return (
     <div className="specimen" style={values} role="img" aria-label={t("{theme} theme on a small booking form", { theme: name })}>
-      <div aria-hidden="true" translate="no">
+      <div aria-hidden="true" translate="no" dir="ltr">
         <p className="specimen-title">Book a lane</p>
         <p className="specimen-muted">Moonrise Lido, tonight</p>
         <div className="specimen-card">

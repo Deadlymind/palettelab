@@ -34,6 +34,10 @@
 html[lang]:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(body, h1, h2, h3, p, nav a, button, a.btn, summary, select, input, label, th, td):not([translate="no"]) {
   font-family: var(--font);
 }
+/* Marks above and below the letters need more room than ours, but large and short lines less than the 1.6 of language.css. */
+html[lang]:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2, h3, button, .btn):not([translate="no"]) {
+  line-height: 1.3;
+}
 
 *,
 *::before,
@@ -283,6 +287,7 @@ textarea.entry {
 select.entry {
   appearance: none;
   padding-inline-end: 2.25rem;
+  text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
   background-repeat: no-repeat;
   background-size: 6px 6px;

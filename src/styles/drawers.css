@@ -27,7 +27,8 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem 1.25rem;
-  padding: 1.4rem calc(var(--side) - 0.75rem) 1.1rem var(--side);
+  padding-block: 1.4rem 1.1rem;
+  padding-inline: var(--side) calc(var(--side) - 0.75rem);
 }
 /* The controls stand beside the title, or below it where the words would be left with too little room. */
 .drawer-top {
@@ -981,7 +982,8 @@ html[lang] .contrast-large {
   align-items: center;
   gap: 0.6rem;
   min-height: 2.5rem;
-  padding: 0 0.4rem 0 0;
+  padding: 0;
+  padding-inline-end: 0.4rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -1344,7 +1346,8 @@ html[lang] .contrast-large {
   }
   .drawer-head {
     flex-wrap: wrap;
-    padding: 0.9rem 0.4rem 0.8rem 1rem;
+    padding-block: 0.9rem 0.8rem;
+    padding-inline: 1rem 0.4rem;
   }
   /* The way out stays beside the title, the controls take the whole width below it. */
   .drawer-top {

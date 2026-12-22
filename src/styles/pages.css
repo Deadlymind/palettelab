@@ -17,9 +17,6 @@ html:not([lang="en"]) :is(.band, .lost) h1 {
   font-size: min(9vw, 17svh);
   line-height: 0.95;
 }
-html:is([dir="rtl"], [lang="hi"], [lang="bn"]) :is(.band, .lost) h1 {
-  line-height: 1.35;
-}
 
 .reading {
   padding: clamp(2.5rem, 6vw, 5.5rem) var(--side) clamp(2rem, 5vw, 5rem);
