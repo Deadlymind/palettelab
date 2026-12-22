@@ -14,7 +14,7 @@ import { DEFAULT_PALETTE } from "@/lib/site";
 
 /** A small working generator for the landing page. It starts from a fixed palette so the static HTML is stable. */
 export function HeroPalette() {
-  useLocale();
+  const lang = useLocale();
   const [colors, setColors] = useState(DEFAULT_PALETTE);
   const [mode, setMode] = useState("Hand-picked");
 
@@ -43,7 +43,7 @@ export function HeroPalette() {
             >
               <span className="truncate font-mono text-[11px] font-semibold sm:text-sm xl:text-base">{c.slice(1).toUpperCase()}</span>
               <span translate="no" title={name} className="hidden truncate text-xs opacity-75 sm:block">{name}</span>
-              <span dir="ltr" className="hidden truncate font-mono text-[11px] opacity-75 sm:block">{formatRatio(contrastRatio(c, fg))}:1</span>
+              <span dir="ltr" className="hidden truncate font-mono text-[11px] opacity-75 sm:block">{formatRatio(contrastRatio(c, fg), lang)}:1</span>
             </div>
           );
         })}

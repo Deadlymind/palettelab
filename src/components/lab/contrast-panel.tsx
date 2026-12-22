@@ -111,7 +111,7 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
                 <div aria-live="polite">
                   <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Contrast ratio</div>
                   <div className="font-display text-5xl font-semibold tracking-tight tabular" dir="ltr" data-testid="contrast-ratio">
-                    {formatRatio(result.ratio)}
+                    {formatRatio(result.ratio, lang)}
                     <span className="text-2xl text-muted-foreground">:1</span>
                   </div>
                 </div>
@@ -141,7 +141,7 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
                   Closest text colour that passes AA:
                   <span className="inline-block size-5 rounded border border-foreground/15" style={{ background: suggestion }} />
                   <code className="font-mono font-semibold">{suggestion.toUpperCase()}</code>
-                  <span dir="ltr" className="text-muted-foreground">({formatRatio(contrastRatio(suggestion, bg))}:1)</span>
+                  <span dir="ltr" className="text-muted-foreground">({formatRatio(contrastRatio(suggestion, bg), lang)}:1)</span>
                 </span>
                 <Button size="sm" className="ms-auto" onClick={() => setPair((p) => ({ ...p, fg: suggestion }))}>
                   Use it
@@ -206,7 +206,7 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
                           aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", {
                             fg: colFg.toUpperCase(),
                             bg: rowBg.toUpperCase(),
-                            ratio: formatRatio(ratio),
+                            ratio: formatRatio(ratio, lang),
                             level: level === "Fail" ? (lang === "en" ? "fails" : t("Fails")) : t(level),
                           })}
                           aria-pressed={selected}
@@ -216,7 +216,7 @@ export function ContrastPanel({ colors }: { colors: string[] }) {
                           )}
                           style={{ background: rowBg, color: colFg }}
                         >
-                          <span className="font-mono text-sm font-semibold tabular">{formatRatio(ratio)}</span>
+                          <span dir="ltr" className="font-mono text-sm font-semibold tabular">{formatRatio(ratio, lang)}</span>
                           <span
                             className="rounded-full px-1.5 text-[10px] font-semibold"
                             style={{ background: readableOn(rowBg), color: rowBg, opacity: level === "Fail" ? 0.55 : 0.9 }}

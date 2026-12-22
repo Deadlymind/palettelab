@@ -12,10 +12,10 @@ import {
   Lock,
   ShieldCheck,
 } from "lucide-react";
-import { LocalizedText } from "@/components/site/localized-text";
+import { LocalizedRatio, LocalizedText } from "@/components/site/localized-text";
 import { HeroPalette } from "@/components/landing/hero-palette";
 import { Button } from "@/components/ui/button";
-import { contrastRatio, formatRatio, wcagLevel } from "@/lib/color/contrast";
+import { contrastRatio, wcagLevel } from "@/lib/color/contrast";
 import { generateScale } from "@/lib/color/scale";
 import { faqs } from "@/lib/faq";
 import { siteConfig } from "@/lib/site";
@@ -174,7 +174,7 @@ export default function HomePage() {
             return (
               <li key={p.label} className="overflow-hidden rounded-2xl border">
                 <div className="px-5 py-6" style={{ background: p.bg, color: p.fg }}>
-                  <div dir="ltr" className="font-display text-3xl font-semibold tabular">{formatRatio(ratio)}:1</div>
+                  <div dir="ltr" className="font-display text-3xl font-semibold tabular"><LocalizedRatio ratio={ratio} /></div>
                   <div className="mt-1 text-sm">{p.label}</div>
                 </div>
                 <div className="flex items-center justify-between bg-card px-5 py-2.5 text-sm">

@@ -244,8 +244,8 @@ export function ImagePanel({
           <div>
             <p className="text-lg font-medium">Drop an image here</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              or paste one with <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-xs">Ctrl</kbd>{" "}
-              + <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-xs">V</kbd>. PNG, JPEG, WebP,
+              or paste one with <bdi dir="ltr"><kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-xs">Ctrl</kbd>{" "}
+              + <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-xs">V</kbd></bdi>. PNG, JPEG, WebP,
               GIF or SVG, up to 40 MB.
             </p>
           </div>
@@ -322,7 +322,7 @@ export function ImagePanel({
                     style={{ background: s.hex, color: readableOn(s.hex) }}
                   >
                     <span className="w-4 text-xs font-bold opacity-80">{i + 1}</span>
-                    <span className="font-mono text-sm font-semibold">{s.hex.toUpperCase()}</span>
+                    <span dir="ltr" className="font-mono text-sm font-semibold">{s.hex.toUpperCase()}</span>
                   </button>
                 </li>
               ))}

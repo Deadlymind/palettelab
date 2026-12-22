@@ -38,7 +38,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Cookies and local storage",
     body: [
-      "PaletteLab does not use tracking or advertising cookies. Three things are saved in your browser's local storage, on your device only: your light or dark theme preference, the palette you last worked on, and any palettes you choose to save. You can remove them at any time by clearing this site's data in your browser settings.",
+      "PaletteLab does not use tracking or advertising cookies. Your browser stores your language and theme preferences, your most recent palette and any palettes you save on this device. You can remove them at any time by clearing this site's data in your browser settings.",
     ],
   },
   {

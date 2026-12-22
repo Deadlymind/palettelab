@@ -37,7 +37,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Which export formats are supported?",
-    a: "CSS custom properties, a Tailwind CSS v4 @theme block, SCSS variables with a map, and JSON, each in HEX, RGB, HSL or OKLCH notation. You can also download or copy an SVG swatch sheet and a PNG image. The Scale tab exports 50–950 scales in the same code formats.",
+    a: "Choose HEX, RGB, HSL or OKLCH for CSS custom properties, a Tailwind CSS v4 @theme block or SCSS variables with a map. JSON includes all four notations. The Scale tab exports 50–950 scales in the same code formats. You can also copy or download your palette as an SVG or PNG swatch sheet.",
   },
   {
     q: "How do I share or save a palette?",

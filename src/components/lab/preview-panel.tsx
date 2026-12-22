@@ -189,7 +189,9 @@ export function PreviewPanel({
             <div dir="ltr" className="mt-1 grid grid-cols-7 text-center text-[11px]" style={{ color: roles.muted }}>
               {/* 1 January 2024 was a Monday. Keep labels in SVG bar order in every locale. */}
               {BARS.map((_, day) => (
-                <span key={day} translate="no" dir="auto">{weekday.format(Date.UTC(2024, 0, day + 1))}</span>
+                <span key={day} translate="no" dir="auto" className="truncate" title={weekday.format(Date.UTC(2024, 0, day + 1))}>
+                  {weekday.format(Date.UTC(2024, 0, day + 1))}
+                </span>
               ))}
             </div>
           </div>
@@ -225,7 +227,7 @@ export function PreviewPanel({
             <span className="size-6 shrink-0 rounded-md border border-foreground/15" style={{ background: hex }} />
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="truncate font-mono text-xs font-medium">{hex.toUpperCase()}</dd>
+              <dd dir="ltr" className="truncate font-mono text-xs font-medium">{hex.toUpperCase()}</dd>
             </div>
           </div>
         ))}

@@ -80,7 +80,7 @@ function VisionSelect({ value, onChange }: { value: VisionId; onChange: (v: Visi
 }
 
 function LabInner() {
-  useLocale();
+  const lang = useLocale();
   const palette = usePalette();
   const { colors, generate, undo, redo, canUndo, canRedo, add, replaceAll } = palette;
   const saved = useSavedPalettes();
@@ -163,7 +163,7 @@ function LabInner() {
                 <Button variant="ghost" className="relative" onClick={() => setSavedOpen(true)} aria-label={t("Saved palettes ({count})", { count: saved.length })}>
                   <Bookmark /> <span className="hidden sm:inline">Saved</span>
                   {saved.length > 0 && (
-                    <span className="rounded-full bg-brand-soft px-1.5 text-[11px] font-semibold text-brand tabular max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:px-1 max-sm:text-[10px] max-sm:leading-4">{saved.length}</span>
+                    <span className="rounded-full bg-brand-soft px-1.5 text-[11px] font-semibold text-brand tabular max-sm:absolute max-sm:top-0 max-sm:end-0 max-sm:px-1 max-sm:text-[10px] max-sm:leading-4">{saved.length}</span>
                   )}
                 </Button>
               </TooltipTrigger>
@@ -174,7 +174,7 @@ function LabInner() {
                 <Button
                   variant="ghost"
                   aria-label="Copy share link"
-                  onClick={() => copyText(shareUrl(colors), "Share link copied")}
+                  onClick={() => copyText(shareUrl(colors, lang), "Share link copied")}
                 >
                   <Link2 /> <span className="hidden sm:inline">Share</span>
                 </Button>

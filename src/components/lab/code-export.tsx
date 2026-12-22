@@ -72,7 +72,7 @@ export function CodeExport({
             </SelectContent>
           </Select>
         )}
-        <div className="ms-auto flex gap-2">
+        <div className="ms-auto flex flex-wrap justify-end gap-2">
           <Button variant="outline" size="sm" onClick={() => downloadText(code, `${filename}.${meta.ext}`, meta.mime)}>
             <Download /> Download
           </Button>

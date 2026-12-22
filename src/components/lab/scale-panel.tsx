@@ -19,7 +19,7 @@ const mostChromatic = (colors: string[]) =>
   colors.reduce((best, c) => (hexToOklch(c).c > hexToOklch(best).c ? c : best), colors[0]);
 
 export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePalette: (colors: string[]) => void }) {
-  useLocale();
+  const lang = useLocale();
   const [base, setBase] = useState(() => mostChromatic(colors));
   const [name, setName] = useState("brand");
   const scale = useMemo(() => generateScale(base), [base]);
@@ -52,7 +52,7 @@ export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePa
             className="h-10 w-full max-w-64 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
           />
           <p className="text-xs text-muted-foreground">
-            Used for variable names, for example <code className="font-mono">--{slug}-500</code>.
+            Used for variable names, for example <code dir="ltr" className="font-mono">--{slug}-500</code>.
           </p>
         </div>
       </div>
@@ -71,10 +71,10 @@ export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePa
                     step: s.step,
                     hex: s.hex.toUpperCase(),
                     base: s.isBase ? " " + t("(base colour)") : "",
-                    ratio: formatRatio(contrastRatio(s.hex, "#ffffff")),
+                    ratio: formatRatio(contrastRatio(s.hex, "#ffffff"), lang),
                   })}
                   title="Click to copy"
-                  className="relative flex h-14 w-full items-center justify-between gap-2 px-4 text-left outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:h-36 sm:flex-col sm:items-start sm:justify-end sm:px-2.5 sm:pb-2.5"
+                  className="relative flex h-14 w-full items-center justify-between gap-2 px-4 text-start outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:h-36 sm:flex-col sm:items-start sm:justify-end sm:px-2.5 sm:pb-2.5"
                   style={{ background: s.hex, color: fg }}
                 >
                   {s.isBase && (
@@ -87,7 +87,7 @@ export function ScalePanel({ colors, onUsePalette }: { colors: string[]; onUsePa
                   )}
                   <span className="text-sm font-semibold tabular">{s.step}</span>
                   <span className="font-mono text-[11px] opacity-85">{s.hex.slice(1).toUpperCase()}</span>
-                  <span className="font-mono text-[10px] opacity-70 tabular">{formatRatio(contrastRatio(s.hex, "#ffffff"))}</span>
+                  <span className="font-mono text-[10px] opacity-70 tabular">{formatRatio(contrastRatio(s.hex, "#ffffff"), lang)}</span>
                 </button>
               </li>
             );

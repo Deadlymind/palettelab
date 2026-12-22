@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { rtl, t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useState, type FormEvent } from "react";
 import { BookmarkPlus, Trash2 } from "lucide-react";
@@ -45,8 +45,8 @@ export function SavedSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
-        <SheetHeader>
+      <SheetContent side={rtl() ? "left" : "right"} className="w-full gap-0 sm:max-w-md">
+        <SheetHeader className="pe-12">
           <SheetTitle className="font-display text-xl">Saved palettes</SheetTitle>
           <SheetDescription>Kept in this browser&apos;s local storage. Nothing is uploaded.</SheetDescription>
         </SheetHeader>

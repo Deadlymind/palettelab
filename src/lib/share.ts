@@ -21,7 +21,8 @@ export function decodePalette(hash: string): string[] | null {
   return colors.length >= MIN_COLORS ? colors : null;
 }
 
-export function shareUrl(colors: string[]): string {
+export function shareUrl(colors: string[], language = "en"): string {
   const { origin, pathname } = window.location;
-  return `${origin}${pathname}#${encodePalette(colors)}`;
+  const query = language === "en" ? "" : `?lang=${encodeURIComponent(language)}`;
+  return `${origin}${pathname}${query}#${encodePalette(colors)}`;
 }

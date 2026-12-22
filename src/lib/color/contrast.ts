@@ -54,9 +54,17 @@ export function wcagLevel(ratio: number): WcagLevel {
   return "Fail";
 }
 
-/** Ratios are truncated, not rounded, so 4.499 never displays as a passing 4.5. */
-export function formatRatio(ratio: number): string {
-  return (Math.floor(ratio * 100) / 100).toFixed(2);
+const ratioFormats = new Map<string, Intl.NumberFormat>();
+
+/** Truncate before formatting so a ratio of 4.499 stays below the 4.5 threshold. */
+export function formatRatio(ratio: number, lang = "en"): string {
+  let format = ratioFormats.get(lang);
+  if (!format) {
+    // Keep the same numerals as the WCAG thresholds, with the local decimal separator.
+    format = new Intl.NumberFormat(lang, { numberingSystem: "latn", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    ratioFormats.set(lang, format);
+  }
+  return format.format(Math.floor(ratio * 100) / 100);
 }
 
 /** Black or white, whichever reads better on the given background. */

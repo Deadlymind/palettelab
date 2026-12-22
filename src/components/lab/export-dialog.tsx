@@ -61,7 +61,7 @@ export function ExportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] flex-col gap-4 overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+        <DialogHeader className="pe-7">
           <DialogTitle className="font-display text-xl">Export palette</DialogTitle>
           <DialogDescription>Copy code for your project or download a swatch sheet. Everything is generated on your device.</DialogDescription>
         </DialogHeader>
@@ -98,7 +98,7 @@ export function ExportDialog({
               <div className="flex flex-col gap-2 rounded-xl border p-3">
                 <div className="text-sm font-medium">SVG swatch sheet</div>
                 <p className="text-xs text-muted-foreground">Vector, 1200 × 630. Opens in any design tool.</p>
-                <div className="mt-auto flex gap-2">
+                <div className="mt-auto flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => copyText(svg, "SVG copied")}>
                     <Copy /> Copy
                   </Button>
@@ -110,7 +110,7 @@ export function ExportDialog({
               <div className="flex flex-col gap-2 rounded-xl border p-3">
                 <div className="text-sm font-medium">PNG image</div>
                 <p className="text-xs text-muted-foreground">2400 × 1260 pixels, ready to share.</p>
-                <div className="mt-auto flex gap-2">
+                <div className="mt-auto flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" className="flex-1" onClick={copyPng}>
                     <Copy /> Copy
                   </Button>
