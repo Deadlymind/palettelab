@@ -115,15 +115,19 @@ export function passing(colors: readonly string[], target: number): { pass: numb
   return { pass, all };
 }
 
-/** The failing pair that needs the smallest push, as [text, ground]. Null when every pair passes. */
-export function closestMiss(colors: readonly string[], target: number): [number, number] | null {
+/**
+ * The failing pair that is most worth a repair, as [text, ground]: clearly too weak, but within reach.
+ * Null when every pair passes.
+ */
+export function weakPair(colors: readonly string[], target: number): [number, number] | null {
   let found: [number, number] | null = null;
-  let best = 0;
+  let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < colors.length; i++)
     for (let j = 0; j < colors.length; j++) {
       const ratio = contrastRatio(colors[i], colors[j]);
-      if (i !== j && ratio < target && ratio > best) {
-        best = ratio;
+      const off = Math.abs(ratio - target * 0.6);
+      if (i !== j && ratio < target && off < best) {
+        best = off;
         found = [i, j];
       }
     }

@@ -1,0 +1,125 @@
+/* The palette as columns: a label, a button as large as the column, and the lock. */
+.cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.cols li {
+  position: relative;
+  min-width: 0;
+  color: var(--here);
+  container-type: inline-size;
+}
+.col-label {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(var(--head) + 1.35rem);
+  inset-inline: var(--side) 3.5rem;
+  display: grid;
+  gap: 0.2rem;
+  pointer-events: none;
+}
+.cols li:not(:first-child) .col-label {
+  inset-inline-start: 1.1rem;
+}
+.col-label .hex {
+  justify-self: start;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.col-name {
+  line-height: 1.2;
+}
+.col-copy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: copy;
+}
+.col-copy:focus-visible {
+  outline-width: 4px;
+  outline-offset: -12px;
+}
+@media (hover: hover) {
+  .cols li:has(.col-copy:hover) .hex {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
+  }
+}
+.col-lock {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(var(--head) + 0.75rem);
+  inset-inline-end: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.col-lock:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.col-lock[aria-pressed="true"] {
+  background: var(--here);
+  color: var(--under);
+}
+/* The labels speak of the standard palette until the page is awake. */
+html[data-own]:not([data-loadout]) .col-label {
+  visibility: hidden;
+}
+/* Narrow columns: the lock goes below, and with many colours on a phone the value stands upright. */
+@container (max-width: 11.5rem) {
+  .cols li .col-label,
+  .cols li:not(:first-child) .col-label {
+    inset-inline: 0.7rem 0.4rem;
+  }
+  .col-label .hex {
+    font-size: 1.125rem;
+  }
+  .col-name {
+    font-size: 0.9375rem;
+  }
+  .col-lock {
+    inset-block-start: calc(var(--head) + 4.4rem);
+    inset-inline: 0 auto;
+  }
+}
+@container (max-width: 6rem) {
+  .cols li .col-label,
+  .cols li:not(:first-child) .col-label {
+    inset-block-start: calc(var(--head) + 0.9rem);
+    inset-inline: 0.45rem 0;
+  }
+  .col-label .hex {
+    font-size: 0.9375rem;
+    letter-spacing: -0.045em;
+  }
+  .col-name {
+    display: none;
+  }
+  .col-lock {
+    inset-block-start: calc(var(--head) + 2.1rem);
+  }
+}
+@container (max-width: 4.1rem) {
+  .cols li .col-label,
+  .cols li:not(:first-child) .col-label {
+    inset-inline-start: calc(50% - 0.6rem);
+  }
+  .col-label .hex {
+    writing-mode: vertical-rl;
+    font-size: 1.0625rem;
+  }
+  .col-lock {
+    inset-block-start: calc(var(--head) + 5.4rem);
+    inset-inline-start: calc(50% - 1.375rem);
+  }
+}

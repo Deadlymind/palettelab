@@ -1,0 +1,117 @@
+"use client";
+import { type ComponentType, useCallback, useEffect } from "react";
+import { Announcer } from "@/components/field/announcer";
+import { t } from "@/i18n";
+import { copy, isWriting, toast, useCommands, useIntake } from "@/kit";
+import { keepPalette, readText, takeFile } from "@/lib/bench/actions";
+import { forgetPicture } from "@/lib/bench/picture";
+import { eyes } from "@/lib/bench/state";
+import { openTool, TOOLS, type ToolId, useTool } from "@/lib/bench/tool";
+import { collectColors } from "@/lib/color/collect";
+import { VISIONS } from "@/lib/color/cvd";
+import { useFreeSpace } from "@/lib/hooks";
+import { ACCEPTED } from "@/lib/palette/files";
+import { shareUrl } from "@/lib/palette/share";
+import { followAddress, palette, usePalette } from "@/lib/palette/store";
+import { useLocale } from "@/use-locale";
+import { Board } from "./board";
+import { Dock } from "./dock";
+import { ColourDrawer } from "./drawers/colour";
+import { ContrastDrawer } from "./drawers/contrast";
+import { ExportDrawer } from "./drawers/export";
+import { ImageDrawer } from "./drawers/image";
+import { LibraryDrawer } from "./drawers/library";
+import { PreviewDrawer } from "./drawers/preview";
+import { RolesDrawer } from "./drawers/roles";
+import { ScaleDrawer } from "./drawers/scale";
+import { TextDrawer } from "./drawers/text";
+import { VisionDrawer } from "./drawers/vision";
+import { Strip } from "./strip";
+
+const DRAWERS: Record<ToolId, ComponentType<{ onPick: () => void }>> = {
+  colour: ColourDrawer,
+  image: ImageDrawer,
+  text: TextDrawer,
+  scale: ScaleDrawer,
+  contrast: ContrastDrawer,
+  vision: VisionDrawer,
+  preview: PreviewDrawer,
+  roles: RolesDrawer,
+  library: LibraryDrawer,
+  export: ExportDrawer,
+};
+
+/** Palette on top, tools below. The drawers rise over the palette, so it is always in view. */
+export function Workspace() {
+  const language = useLocale();
+  const { canUndo, canRedo, refused } = usePalette();
+  const tool = useTool();
+  const vision = eyes.use();
+  const Open = tool && DRAWERS[tool];
+  useFreeSpace();
+
+  const files = useCallback((list: File[]) => void takeFile(list[0]), []);
+  const { pick, field } = useIntake({ accept: ACCEPTED, onFiles: files, dropText: t("Drop it to find its colours") });
+
+  useEffect(
+    () =>
+      followAddress(() => {
+        toast(t("This palette came with the link."), { id: "palette", action: { label: t("Back to mine"), onClick: palette.undo } });
+      }),
+    [],
+  );
+  // A picture stays in memory only while the generator is open.
+  useEffect(() => forgetPicture, []);
+  useEffect(() => {
+    if (refused) toast.error(t("This browser keeps nothing, so the palette is gone when you close the page. Copy its link or export it."), { id: "refused" });
+  }, [refused]);
+
+  // Text with colours in it can be pasted anywhere.
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || isWriting(event.target) || event.clipboardData?.files.length) return;
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (!text.trim()) return;
+      event.preventDefault();
+      if (collectColors(text).colors.length) {
+        readText(text);
+        openTool("text");
+      } else toast(t("There are no colours in the text you pasted."), { id: "paste" });
+    };
+    document.addEventListener("paste", paste);
+    return () => document.removeEventListener("paste", paste);
+  }, []);
+
+  useCommands([
+    { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: palette.generate, also: "generate random harmony" },
+    { id: "undo", title: t("Undo"), group: t("Palette"), keys: "mod+z", run: palette.undo, when: canUndo, whileWriting: false },
+    { id: "redo", title: t("Redo"), group: t("Palette"), keys: ["mod+shift+z", "mod+y"], run: palette.redo, when: canRedo, whileWriting: false },
+    { id: "save", title: t("Save to the library"), group: t("Palette"), keys: "mod+s", run: () => void keepPalette() },
+    { id: "file", title: t("Open a picture, a swatch file or a style sheet"), group: t("Palette"), keys: "mod+o", run: pick },
+    { id: "share", title: t("Copy a link to this palette"), group: t("Palette"), run: () => void copy(shareUrl(palette.get().colors, location.origin, language), t("Share link copied")) },
+    { id: "remove", title: t("Remove the colour that has the focus"), group: t("Palette"), keys: "delete" },
+    ...[...TOOLS, { id: "export" as const, label: "Export" }].map(({ id, label }) => ({ id: `tool-${id}`, title: t(label), group: t("Tools"), run: () => openTool(id) })),
+  ]);
+
+  return (
+    <main id="main" tabIndex={-1} className="ws" data-tool={tool ?? undefined}>
+      <h1 className="unseen">Colour palette generator</h1>
+      <Board />
+      {vision === "normal" ? null : (
+        <p className="plate seen-as">
+          <span>{t("Shown as with {vision}", { vision: t(VISIONS.find(({ id }) => id === vision)?.label ?? "") })}</span>
+          <button type="button" className="as-link" onClick={() => eyes.set("normal")}>
+            Show the real colours
+          </button>
+        </p>
+      )}
+      {Open ? <Open onPick={pick} /> : null}
+      <div className="ws-foot plate">
+        <Strip />
+        <Dock />
+      </div>
+      <Announcer />
+      {field}
+    </main>
+  );
+}

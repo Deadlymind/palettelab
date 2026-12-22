@@ -100,15 +100,6 @@ export function unpackLibrary(text: string): Unpacked {
   return result;
 }
 
-export const isLibraryFile = (text: string): boolean => {
-  try {
-    unpackLibrary(text);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 /** Adds palettes from a file. One with the same name and colours stays as it is, and only gains the tags. */
 export function mergeLibrary(mine: readonly Saved[], incoming: readonly Omit<Saved, "id">[], id: () => string, now: number): { list: Saved[]; added: number; known: number } {
   const list = [...mine];

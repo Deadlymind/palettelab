@@ -1,0 +1,176 @@
+"use client";
+import { BookmarkPlus, FileDown, FileUp, Trash2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { t } from "@/i18n";
+import { fileName, save, toast } from "@/kit";
+import { keepPalette, takeColours } from "@/lib/bench/actions";
+import { LONGEST_NAME, nameOf, packLibrary, type Saved, searchLibrary, suggestName, tagsOf } from "@/lib/palette/library";
+import { library } from "@/lib/palette/saved";
+import { usePalette } from "@/lib/palette/store";
+import { useLocale } from "@/use-locale";
+import { Drawer } from "../drawer";
+
+export function LibraryDrawer({ onPick }: { onPick: () => void }) {
+  useLocale();
+  const list = library.use();
+  const [query, setQuery] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
+  const tags = tagsOf(list);
+  // The last palette with a tag may be gone while the list is still filtered by it.
+  const only = tags.some((entry) => entry.tag === tag) ? tag : null;
+  const shown = searchLibrary(list, query, only);
+
+  const pack = () => save(new Blob([packLibrary(list)], { type: "application/json" }), fileName(`palettes ${new Date().toISOString().slice(0, 10)}`, "json"));
+
+  return (
+    <Drawer
+      title="Library"
+      about="Kept in this browser, on this device. Nothing is uploaded."
+      className="library-drawer"
+      controls={
+        <>
+          <button type="button" className="btn line" onClick={onPick}>
+            <FileUp size={18} aria-hidden="true" />
+            Open a library file
+          </button>
+          <button type="button" className="btn line" disabled={!list.length} title={list.length ? undefined : t("Save a palette first")} onClick={pack}>
+            <FileDown size={18} aria-hidden="true" />
+            Save all as one file
+          </button>
+        </>
+      }
+    >
+      <div className="library">
+        <SaveForm list={list} />
+        <div className="library-list">
+          {list.length ? (
+            <div className="library-find">
+              <input type="search" className="entry" data-search-field="" aria-label={t("Search your library")} placeholder={t("Name, tag, colour or #hex")} value={query} onChange={(event) => setQuery(event.target.value)} />
+              {tags.length ? (
+                <ul aria-label={t("Tags")}>
+                  {tags.slice(0, 24).map((entry) => (
+                    <li key={entry.tag}>
+                      <button type="button" aria-pressed={only === entry.tag} onClick={() => setTag(only === entry.tag ? null : entry.tag)}>
+                        <bdi translate="no">{entry.tag}</bdi> <span className="num">{entry.count}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+          {shown.length ? (
+            <ul className="library-rows" aria-label={t("Saved palettes")}>
+              {shown.map((entry) => (
+                <Entry key={entry.id} entry={entry} />
+              ))}
+            </ul>
+          ) : list.length ? (
+            <div className="empty">
+              <p>No palette matches that.</p>
+              <button
+                type="button"
+                className="btn line"
+                onClick={() => {
+                  setQuery("");
+                  setTag(null);
+                }}
+              >
+                Show all palettes
+              </button>
+            </div>
+          ) : (
+            <p className="empty">Nothing saved yet. Give the palette above a name, or just press Save.</p>
+          )}
+        </div>
+      </div>
+    </Drawer>
+  );
+}
+
+function SaveForm({ list }: { list: readonly Saved[] }) {
+  const { colors, title } = usePalette();
+  const [name, setName] = useState<string | null>(null);
+  const [tags, setTags] = useState("");
+  const known = library.find(list, colors);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!keepPalette(name ?? title, tags)) return;
+    setName(null);
+    setTags("");
+  };
+  return (
+    <form className="library-save" onSubmit={submit}>
+      <span className="field library-now" aria-hidden="true" />
+      <label className="labelled">
+        <span>Name</span>
+        <input className="entry" dir="auto" translate="no" value={name ?? title} maxLength={LONGEST_NAME} placeholder={suggestName(colors)} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+      </label>
+      <label className="labelled">
+        <span>Tags, with commas between them</span>
+        <input className="entry" dir="auto" translate="no" value={tags} maxLength={200} placeholder={t("client, spring")} autoComplete="off" onChange={(event) => setTags(event.target.value)} />
+      </label>
+      <button type="submit" className="btn" disabled={known !== undefined}>
+        <BookmarkPlus size={20} aria-hidden="true" />
+        Save
+      </button>
+      {known ? <p className="quiet">The palette above is in your library already.</p> : null}
+    </form>
+  );
+}
+
+function Entry({ entry }: { entry: Saved }) {
+  const language = useLocale();
+  const name = nameOf(entry);
+  const forget = () => {
+    const { undo } = library.remove(entry.id);
+    toast(t("Deleted “{name}”", { name }), { id: "library", action: { label: t("Undo"), onClick: undo } });
+  };
+  return (
+    <li>
+      <button type="button" className="library-load" aria-label={t("Load {name} ({count} colours)", { name, count: entry.colors.length })} title={t("Load this palette")} onClick={() => takeColours(entry.colors, entry.name, t("Loaded “{name}”", { name }))}>
+        {entry.colors.map((hex, index) => (
+          <span key={index} style={{ background: hex }} />
+        ))}
+      </button>
+      <Written label={t("Rename {name}", { name })} value={name} onWrite={(next) => (next ? library.change(entry.id, next, entry.tags.join(",")) : undefined)} className="library-name" />
+      <Written label={t("Tags of {name}", { name })} value={entry.tags.join(", ")} placeholder={t("Add tags")} onWrite={(next) => library.change(entry.id, entry.name, next)} className="library-tags" />
+      <span className="quiet num library-day">{entry.createdAt ? new Date(entry.createdAt).toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" }) : ""}</span>
+      <button type="button" className="icon-btn" aria-label={t("Delete {name}", { name })} title={t("Delete {name}", { name })} onClick={forget}>
+        <Trash2 size={20} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+/** Text that turns into a field when somebody clicks on it, and is stored when they leave. */
+function Written({ label, value, placeholder, onWrite, className }: { label: string; value: string; placeholder?: string; onWrite: (text: string) => void; className: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const leave = () => {
+    const next = draft?.trim();
+    setDraft(null);
+    if (next !== undefined && next !== value) onWrite(next);
+  };
+  return (
+    <input
+      className={`written ${className}`}
+      dir="auto"
+      translate="no"
+      aria-label={label}
+      value={draft ?? value}
+      placeholder={placeholder}
+      maxLength={className === "library-name" ? LONGEST_NAME : 200}
+      autoComplete="off"
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={leave}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          setDraft(null);
+        }
+      }}
+    />
+  );
+}

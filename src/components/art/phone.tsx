@@ -50,11 +50,11 @@ export function Phone() {
         <text x="28" y="488" fontSize="46" fontWeight="700" letterSpacing="-2">
           19°
         </text>
-        <text x="96" y="470" fontSize="17">
-          in the water,
+        <text x="112" y="470" fontSize="17">
+          water, warmer
         </text>
-        <text x="96" y="490" fontSize="17">
-          bracing on land
+        <text x="112" y="490" fontSize="17">
+          than the air
         </text>
         <text x="332" y="470" fontSize="17" textAnchor="end">
           7 of 20

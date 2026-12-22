@@ -1,0 +1,31 @@
+// What the tools of the workspace remember while their drawers are closed.
+import type { Found } from "@/lib/color/collect";
+import type { Notation } from "@/lib/color/convert";
+import type { VisionId } from "@/lib/color/cvd";
+import type { FormatId } from "@/lib/color/export";
+import type { Sample } from "@/lib/color/quantize";
+import type { Leads } from "@/lib/color/roles";
+import { cell } from "./cell";
+
+/** Whose eyes the columns are shown to. */
+export const eyes = cell<VisionId>("normal");
+
+export const sheetSettings = cell<{ format: FormatId; notation: Notation; prefix: string }>({ format: "css", notation: "hex", prefix: "palette" });
+
+/** Either the id of a swatch, so that it follows the palette, or a colour that is not in it. */
+export type Ref = string;
+export const pair = cell<{ text: Ref; ground: Ref; target: number } | null>(null);
+
+export const scaleSettings = cell<{ base: Ref | null; name: string; format: FormatId; notation: Notation }>({ base: null, name: "brand", format: "css", notation: "hex" });
+
+/** Which of the palette's colours lead an interface, as places in it. */
+export const leads = cell<{ [lead in keyof Leads]?: Ref }>({});
+
+export type Picture = { url: string; name: string; width: number; height: number; pixels: ImageData };
+export const picture = cell<Picture | null>(null);
+export const samples = cell<readonly Sample[]>([]);
+
+/** Colours from a text or a swatch file, and which of them are chosen. */
+export type Source = { text: string; /** The text that `found` belongs to. It lags behind while somebody types. */ read: string; title: string; found: readonly Found[]; chosen: ReadonlySet<string>; seeThrough: number; estimated: number };
+export const NO_SOURCE: Source = { text: "", read: "", title: "", found: [], chosen: new Set(), seeThrough: 0, estimated: 0 };
+export const source = cell<Source>(NO_SOURCE);

@@ -5,7 +5,6 @@
 
 export type RGB = { r: number; g: number; b: number }; // 0–255
 export type HSL = { h: number; s: number; l: number }; // h 0–360, s/l 0–100
-export type HSV = { h: number; s: number; v: number }; // h 0–360, s/v 0–100
 export type OKLab = { l: number; a: number; b: number };
 export type OKLCH = { l: number; c: number; h: number }; // l 0–1, c 0–~0.4, h 0–360
 
@@ -57,35 +56,6 @@ export function hslToRgb({ h, s, l }: HSL): RGB {
   const hp = mod360(h) / 60;
   const x = c * (1 - Math.abs((hp % 2) - 1));
   const m = ln - c / 2;
-  const [r, g, b] =
-    hp < 1 ? [c, x, 0] : hp < 2 ? [x, c, 0] : hp < 3 ? [0, c, x] : hp < 4 ? [0, x, c] : hp < 5 ? [x, 0, c] : [c, 0, x];
-  return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
-}
-
-export function rgbToHsv({ r, g, b }: RGB): HSV {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const d = max - min;
-  let h = 0;
-  if (d !== 0) {
-    if (max === rn) h = ((gn - bn) / d) % 6;
-    else if (max === gn) h = (bn - rn) / d + 2;
-    else h = (rn - gn) / d + 4;
-    h *= 60;
-  }
-  return { h: mod360(h), s: max === 0 ? 0 : (d / max) * 100, v: max * 100 };
-}
-
-export function hsvToRgb({ h, s, v }: HSV): RGB {
-  const sn = clamp(s, 0, 100) / 100;
-  const vn = clamp(v, 0, 100) / 100;
-  const c = vn * sn;
-  const hp = mod360(h) / 60;
-  const x = c * (1 - Math.abs((hp % 2) - 1));
-  const m = vn - c;
   const [r, g, b] =
     hp < 1 ? [c, x, 0] : hp < 2 ? [x, c, 0] : hp < 3 ? [0, c, x] : hp < 4 ? [0, x, c] : hp < 5 ? [x, 0, c] : [c, 0, x];
   return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
@@ -193,9 +163,6 @@ export const hexToOklch = (hex: string): OKLCH => rgbToOklch(hexToRgb(hex));
 export const hexToOklab = (hex: string): OKLab => rgbToOklab(hexToRgb(hex));
 export const oklchToHex = (c: OKLCH): string => rgbToHex(oklchToRgb(c));
 export const hexToHsl = (hex: string): HSL => rgbToHsl(hexToRgb(hex));
-export const hslToHex = (c: HSL): string => rgbToHex(hslToRgb(c));
-export const hexToHsv = (hex: string): HSV => rgbToHsv(hexToRgb(hex));
-export const hsvToHex = (c: HSV): string => rgbToHex(hsvToRgb(c));
 
 /** Euclidean distance in OKLab, a reasonable perceptual difference (≈ ΔE OK). */
 export function deltaE(a: string, b: string): number {

@@ -1,0 +1,212 @@
+"use client";
+import { ArrowLeftRight, Check, X } from "lucide-react";
+import { type CSSProperties, useId } from "react";
+import { t } from "@/i18n";
+import { toast } from "@/kit";
+import { resolve } from "@/lib/bench/refs";
+import { pair, type Ref } from "@/lib/bench/state";
+import { bestPossible, passing, repair, weakPair } from "@/lib/color/repair";
+import { contrastRatio, formatRatio, WCAG, wcag, wcagLevel } from "@/lib/color/contrast";
+import { colorName } from "@/lib/color/names";
+import { palette, usePalette } from "@/lib/palette/store";
+import { useLocale } from "@/use-locale";
+import { Drawer } from "../drawer";
+import { PickColour } from "../fields";
+
+const TARGETS: [number, string][] = [
+  [WCAG.ui, "3 to 1, large text and controls"],
+  [WCAG.aaNormal, "4.5 to 1, running text"],
+  [WCAG.aaaNormal, "7 to 1, the strictest level"],
+];
+
+export function ContrastDrawer() {
+  const language = useLocale();
+  const { swatches, colors } = usePalette();
+  const stored = pair.use();
+  const suggested = weakPair(colors, WCAG.aaNormal) ?? [0, 1];
+  const now = stored ?? { text: swatches[suggested[0]].id, ground: swatches[suggested[1]].id, target: WCAG.aaNormal };
+  const text = resolve(now.text, swatches, colors[0]);
+  const ground = resolve(now.ground, swatches, colors[colors.length - 1]);
+  const result = wcag(text, ground);
+  const { pass, all } = passing(colors, now.target);
+
+  const choose = (side: "text" | "ground") => (hex: string, index: number | null) => pair.set({ ...now, [side]: index === null ? hex : swatches[index].id });
+  const verdicts: [string, string, boolean][] = [
+    [t("AA, running text"), t("Needs 4.5:1"), result.aaNormal],
+    [t("AA, large text"), t("Needs 3:1"), result.aaLarge],
+    [t("AAA, running text"), t("Needs 7:1"), result.aaaNormal],
+    [t("AAA, large text"), t("Needs 4.5:1"), result.aaaLarge],
+    [t("Controls and graphics"), t("Needs 3:1"), result.ui],
+  ];
+
+  return (
+    <Drawer title="Contrast checker" about="Every colour as text on every other one. Choose a pair to see it at work, and repair it when it fails." className="contrast-drawer">
+      <div className="contrast">
+        <div className="contrast-pick">
+          <PickColour label={t("Text colour")} colors={colors} hex={text} onPick={choose("text")} />
+          <button type="button" className="btn line" onClick={() => pair.set({ ...now, text: now.ground, ground: now.text })}>
+            <ArrowLeftRight size={18} aria-hidden="true" />
+            Swap colours
+          </button>
+          <PickColour label={t("Background colour")} colors={colors} hex={ground} onPick={choose("ground")} />
+        </div>
+        {/* Only something to look at: the verdicts say the same in words. */}
+        <div className="contrast-show" style={{ background: ground, color: text }} aria-hidden="true">
+          <p className="contrast-large">Large text reads like this</p>
+          <p>Running text has to work much harder: on a dim screen, in the sun, and for tired eyes at the end of a long page.</p>
+          <p className="contrast-buttons">
+            <span style={{ background: text, color: ground }}>Filled button</span>
+            <span style={{ boxShadow: "inset 0 0 0 2px currentColor" }}>Outline button</span>
+          </p>
+        </div>
+        <div className="contrast-say">
+          <p className="ratio" aria-live="polite">
+            <b className="num">{formatRatio(result.ratio, language)}</b> <span>to 1</span>
+          </p>
+          <ul className="verdicts">
+            {verdicts.map(([label, need, good]) => (
+              <li key={label}>
+                {good ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <X size={20} strokeWidth={3} aria-hidden="true" />}
+                <span>
+                  <strong>{label}</strong> <span className="quiet">{need}</span>
+                </span>
+                <span className="verdict">{good ? t("Pass") : t("Fail")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Repair text={text} ground={ground} now={now} language={language} />
+        <div className="contrast-all">
+          <h3>{t("{pass} of {all} pairs reach {target} to 1", { pass, all, target: now.target.toLocaleString(language) })}</h3>
+          <Matrix now={now} language={language} />
+        </div>
+      </div>
+    </Drawer>
+  );
+}
+
+function Repair({ text, ground, now, language }: { text: string; ground: string; now: { text: Ref; ground: Ref; target: number }; language: string }) {
+  const group = useId();
+  const { target } = now;
+  const fine = contrastRatio(text, ground) >= target;
+  const fixes = [
+    { side: "text" as const, fix: repair(text, [ground], target), words: t("Change the text") },
+    { side: "ground" as const, fix: repair(ground, [text], target), words: t("Change the background") },
+  ]
+    .filter((option) => option.fix !== null)
+    .sort((a, b) => (a.fix?.distance ?? 0) - (b.fix?.distance ?? 0));
+
+  const take = (side: "text" | "ground", hex: string) => {
+    const ref = now[side];
+    const old = side === "text" ? text : ground;
+    // A pair that nobody chose yet stays the one on screen, or the next weak one would take its place.
+    if (ref.startsWith("#")) {
+      pair.set({ ...now, [side]: hex });
+      return;
+    }
+    pair.set({ ...now });
+    palette.recolor(ref, hex);
+    toast.success(t("{old} is now {new}", { old: old.toUpperCase(), new: hex.toUpperCase() }), { id: "palette", action: { label: t("Undo"), onClick: palette.undo } });
+  };
+
+  return (
+    <div className="repair">
+      <fieldset>
+        <legend>Repair to</legend>
+        <div className="repair-targets">
+          {TARGETS.map(([value, words]) => (
+            <label key={value}>
+              <input type="radio" name={group} checked={target === value} onChange={() => pair.set({ ...now, target: value })} />
+              <span>{t(words)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {fine ? (
+        <p className="repair-fine">
+          <Check size={20} strokeWidth={3} aria-hidden="true" />
+          <span>This pair is strong enough. There is nothing to repair.</span>
+        </p>
+      ) : fixes.length ? (
+        <ul>
+          {fixes.map(({ side, fix, words }) =>
+            fix ? (
+              <li key={side}>
+                <button type="button" onClick={() => take(side, fix.hex)}>
+                  <span className="repair-sample" aria-hidden="true" style={side === "text" ? { background: ground, color: fix.hex } : { background: fix.hex, color: text }}>
+                    Aa
+                  </span>
+                  <span>
+                    <strong>{words}</strong>
+                    <span className="hex">{t("{old} becomes {new}", { old: (side === "text" ? text : ground).toUpperCase(), new: fix.hex.toUpperCase() })}</span>
+                    <span className="num">{t("{ratio} to 1", { ratio: formatRatio(fix.ratio, language) })}</span>
+                  </span>
+                </button>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      ) : (
+        <p>{t("No colour can reach {target} to 1 here: against this background even black or white only gets to {best}.", { target: target.toLocaleString(language), best: formatRatio(bestPossible(ground), language) })}</p>
+      )}
+    </div>
+  );
+}
+
+const SHORT = { AAA: "AAA", AA: "AA", "AA Large": "AA18", Fail: "" } as const;
+
+/** Rows are backgrounds, columns are texts. */
+function Matrix({ now, language }: { now: { text: Ref; ground: Ref; target: number }; language: string }) {
+  const { swatches } = usePalette();
+  return (
+    <div className="matrix-frame">
+      <table className="matrix">
+        <thead>
+          <tr>
+            <td className="quiet">Background</td>
+            {swatches.map(({ id, hex }) => (
+              <th key={id} scope="col">
+                <span style={{ background: hex }} aria-hidden="true" />
+                <span className="hex">{hex.slice(1).toUpperCase()}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {swatches.map((ground, row) => (
+            <tr key={ground.id}>
+              <th scope="row">
+                <span style={{ background: ground.hex }} aria-hidden="true" />
+                <span className="hex">{ground.hex.slice(1).toUpperCase()}</span>
+              </th>
+              {swatches.map((text, column) => {
+                if (row === column) return <td key={text.id} />;
+                const ratio = contrastRatio(text.hex, ground.hex);
+                const level = wcagLevel(ratio);
+                const good = ratio >= now.target;
+                return (
+                  <td key={text.id}>
+                    <button
+                      type="button"
+                      style={{ background: ground.hex, color: `var(--i${row})`, "--here": `var(--i${row})` } as CSSProperties}
+                      aria-pressed={now.text === text.id && now.ground === ground.id}
+                      aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: formatRatio(ratio, language), level: t(level) })}
+                      title={`${colorName(text.hex)}, ${colorName(ground.hex)}`}
+                      onClick={() => pair.set({ ...now, text: text.id, ground: ground.id })}
+                    >
+                      <span className="matrix-sample" aria-hidden="true" style={{ color: text.hex }}>
+                        Aa
+                      </span>
+                      <span className="num">{formatRatio(ratio, language)}</span>
+                      <span>{good ? SHORT[level] : <X size={16} strokeWidth={3} aria-hidden="true" />}</span>
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

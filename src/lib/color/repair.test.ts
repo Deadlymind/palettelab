@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
 import { deltaE, hexToOklch, rgbToHex } from "./convert";
-import { bestPossible, closestMiss, passing, repair, repairPair } from "./repair";
+import { bestPossible, passing, repair, repairPair, weakPair } from "./repair";
 
 /** The same question answered the slow way: every colour of the screen near the hue, one after another. */
 function bySearch(hex: string, ground: string, target: number, step: number): number {
@@ -96,9 +96,9 @@ describe("pairs of a palette", () => {
     expect(passing(["#000000", "#ffffff", "#777777"], 4.5)).toEqual({ pass: 2, all: 3 });
     expect(passing(["#000000", "#ffffff", "#777777"], 21)).toEqual({ pass: 1, all: 3 });
   });
-  it("finds the pair that misses by the least", () => {
-    // White on #767676 passes at 4.54, white on #777777 misses at 4.48, on #888888 at 3.5.
-    expect(closestMiss(["#ffffff", "#888888", "#777777"], 4.5)).toEqual([0, 2]);
-    expect(closestMiss(["#ffffff", "#000000"], 4.5)).toBeNull();
+  it("shows the pair that is clearly weak but within reach", () => {
+    // White on #777777 misses by a hair (4.48), #888888 on #777777 is hopeless (1.26), white on #999999 has 2.85.
+    expect(weakPair(["#ffffff", "#777777", "#999999"], 4.5)).toEqual([0, 2]);
+    expect(weakPair(["#ffffff", "#000000"], 4.5)).toBeNull();
   });
 });

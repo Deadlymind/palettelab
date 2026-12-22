@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTags, isLibraryFile, mergeLibrary, nameOf, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, unpackLibrary } from "./library";
+import { cleanTags, mergeLibrary, nameOf, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, unpackLibrary } from "./library";
 
 const saved = (id: string, name: string, colors: string[], tags: string[] = []): Saved => ({ id, name, tags, colors, createdAt: 1_700_000_000_000 });
 const swim = saved("1", "Night swim", ["#3d1145", "#ffd34d"], ["Client", "summer"]);
@@ -61,9 +61,9 @@ describe("the file", () => {
   });
 
   it("is told apart from other files", () => {
-    expect(isLibraryFile(packLibrary([]))).toBe(true);
-    expect(isLibraryFile('{"colors":["#fff"]}')).toBe(false);
-    expect(isLibraryFile("body { color: red }")).toBe(false);
+    expect(unpackLibrary(packLibrary([])).palettes).toEqual([]);
+    expect(() => unpackLibrary('{"colors":["#fff"]}')).toThrow();
+    expect(() => unpackLibrary("body { color: red }")).toThrow();
   });
 
   it("adds only what is new", () => {

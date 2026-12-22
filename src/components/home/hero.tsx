@@ -3,13 +3,14 @@ import { Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
+import { Announcer } from "@/components/field/announcer";
+import { Columns } from "@/components/field/columns";
 import { t } from "@/i18n";
 import { copy, useCommands } from "@/kit";
-import { useOnScreen } from "@/lib/hooks";
+import { useFreeSpace, useOnScreen } from "@/lib/hooks";
 import { shareUrl } from "@/lib/palette/share";
 import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
-import { Columns } from "./columns";
 
 /** The first screen is the product at work: the palette from edge to edge, with the headline set across it. */
 export function Hero() {
@@ -18,6 +19,7 @@ export function Hero() {
   const router = useRouter();
   const hero = useRef<HTMLElement>(null);
   const atHero = useOnScreen(hero, true);
+  useFreeSpace();
 
   useCommands([
     { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: palette.generate, also: "generate random harmony" },
@@ -52,12 +54,13 @@ export function Hero() {
         <Columns />
       </section>
       <div className="plate follow" data-on={atHero ? undefined : ""} inert={atHero}>
-        <span className="field strip" aria-hidden="true" />
+        <span className="field follow-colours" aria-hidden="true" />
         <Generate />
         <Link className="btn line" href="/generator/">
           Open in the generator
         </Link>
       </div>
+      <Announcer />
     </>
   );
 }

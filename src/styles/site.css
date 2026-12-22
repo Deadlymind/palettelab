@@ -41,30 +41,31 @@
   height: var(--head);
   padding-inline: 1.4rem calc(var(--side) - 0.6rem);
 }
-.head nav {
+.tools > nav {
   display: flex;
   gap: 1.6rem;
   margin-inline-end: 1.1rem;
 }
-.head nav a {
-  padding-block: 0.6rem;
+.head .tools > nav a {
+  padding: 0.6rem 0;
+  font-size: 1.0625rem;
   font-weight: 600;
   text-decoration: none;
 }
-.head nav a:hover,
-.head nav a[aria-current="page"] {
+.tools > nav a:hover,
+.tools > nav a[aria-current="page"] {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.35em;
 }
-.head .ld-lang,
+.head .tools .ld-lang,
 .head .k-loadout,
 .head .icon-btn {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0;
 }
-.head .ld-lang {
+.head .tools .ld-lang {
   width: auto;
   min-width: 2.75rem;
   font: 600 0.9375rem/1 var(--font);
@@ -140,7 +141,7 @@
   :root {
     --head: 3.25rem;
   }
-  .head nav {
+  .tools > nav {
     display: none;
   }
   .head .menu-btn {
@@ -158,8 +159,23 @@
   .head .tools {
     padding-inline: 0.15rem;
   }
-  .head .ld-lang {
-    min-width: 2.75rem;
+}
+/* The plates end on the edge or in the middle of a column, never just beside one. */
+@supports (width: round(up, 1px, 1px)) {
+  .mark {
+    min-width: round(up, 11.5rem, 50cqw / var(--n));
+  }
+  .tools {
+    justify-content: flex-end;
+    min-width: round(up, 21.2rem, 50cqw / var(--n));
+  }
+  @media (max-width: 700px) {
+    .mark {
+      min-width: round(up, 8.9rem, 50cqw / var(--n));
+    }
+    .tools {
+      min-width: round(up, 11.4rem, 50cqw / var(--n));
+    }
   }
 }
 @media (max-width: 350px) {

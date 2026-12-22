@@ -22,3 +22,17 @@ export function useOnScreen(target: RefObject<Element | null>, atFirst: boolean)
   }, [target]);
   return seen;
 }
+
+/** After a click with the mouse, Space makes the next palette and does not press the same button once more. */
+export function useFreeSpace(): void {
+  useEffect(() => {
+    // The click on a label only reaches its box after this one, so it waits for a moment.
+    const letGo = () =>
+      setTimeout(() => {
+        const now = document.activeElement;
+        if (now instanceof HTMLElement && now.matches("main :is(button, input[type=radio], input[type=checkbox])") && !now.matches(":focus-visible")) now.blur();
+      });
+    document.addEventListener("click", letGo);
+    return () => document.removeEventListener("click", letGo);
+  }, []);
+}

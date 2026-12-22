@@ -1,0 +1,502 @@
+/* The workspace: the palette above, two rows of tools below, and drawers that rise between them. */
+.ws {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 34rem;
+  overflow: hidden;
+}
+body:has(.ws) {
+  --k-toast-bottom: 8.75rem;
+}
+.no-script {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: var(--head);
+  inset-inline: 0;
+  padding: 1rem var(--side);
+  font-weight: 600;
+}
+
+/* The palette. What can be done to a colour stands under its name. */
+.board {
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+.board .col-label {
+  inset-inline-end: 0.5rem;
+}
+.board .col-label .hex {
+  font-size: 1.75rem;
+}
+.col-tools {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(var(--head) + 4.7rem);
+  inset-inline: calc(var(--side) - 0.75rem) 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.cols li:not(:first-child) .col-tools {
+  inset-inline-start: 0.35rem;
+}
+.col-tools button {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.col-tools button:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.col-tools .col-lock[aria-pressed="true"],
+.col-tools button[aria-expanded="true"] {
+  background: var(--here);
+  color: var(--under);
+}
+.col-tools .col-grip {
+  cursor: grab;
+  touch-action: none;
+}
+[data-dragging],
+[data-dragging] .col-grip {
+  cursor: grabbing;
+}
+.col-values {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 1.1rem;
+  inset-inline: calc(var(--side) - 0.4rem) 0;
+  display: grid;
+  justify-items: start;
+}
+.cols li:not(:first-child) .col-values {
+  inset-inline-start: 0.7rem;
+}
+.col-values button {
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.9375rem;
+  cursor: copy;
+}
+.col-values button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ws[data-tool] .col-values,
+.ws[data-tool] .seam {
+  visibility: hidden;
+}
+
+/* Between two columns there is room for another one. */
+.seam {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 50%;
+  inset-inline-start: -1.375rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.seam:focus-visible {
+  outline-color: var(--ink);
+}
+.cols li:hover > .seam,
+.cols li:hover + li > .seam,
+.seam:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .seam {
+    display: none;
+  }
+}
+
+.board[data-dragging] {
+  background: var(--paper);
+  user-select: none;
+}
+.board[data-dragging] li {
+  background: var(--under);
+  transition: transform 0.18s ease-out;
+}
+.board[data-dragging] li[data-held] {
+  z-index: 5;
+  transition: none;
+}
+.board[data-dragging] .seam {
+  display: none;
+}
+/* Seen with other eyes: no slide, because nobody saw the old colours that way. */
+.board[data-seen] {
+  animation: none;
+}
+@container (max-width: 15rem) {
+  .board .col-label .hex {
+    font-size: 1.375rem;
+  }
+  .col-values {
+    display: none;
+  }
+}
+@container (max-width: 11.5rem) {
+  .cols li .col-tools,
+  .cols li:not(:first-child) .col-tools {
+    inset-inline-start: 0;
+  }
+  .board .col-label .hex {
+    font-size: 1.125rem;
+  }
+}
+
+.seen-as {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--head);
+  padding: 0.5rem 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+[dir="rtl"] .seen-as {
+  transform: translateX(50%);
+}
+.as-link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* The way back, and what stays at hand */
+.ws-foot {
+  position: relative;
+  z-index: 4;
+  grid-area: 2 / 1;
+  min-width: 0;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  height: 3.25rem;
+  padding-inline: calc(var(--side) - 0.75rem);
+  border-block-end: 1px solid var(--line);
+}
+.recent {
+  display: flex;
+  flex: 1;
+  gap: 0.4rem;
+  min-width: 0;
+  margin-inline: 0.75rem;
+  padding: 0.3rem 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.recent::-webkit-scrollbar {
+  display: none;
+}
+.recent li {
+  flex: 1 0 3.25rem;
+  max-width: 6rem;
+}
+.recent button {
+  display: flex;
+  width: 100%;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.recent button span {
+  flex: 1;
+}
+.recent button:hover {
+  outline: 2px solid var(--grey);
+  outline-offset: 1px;
+}
+.recent button[aria-current],
+.recent button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.strip-empty {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 1rem;
+  color: var(--grey);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.strip-end {
+  display: flex;
+}
+.strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.strip-btn:hover {
+  background: var(--wash);
+}
+.strip-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem clamp(0.75rem, 2vw, 2rem);
+  padding: 0.75rem var(--side) calc(0.75rem + env(safe-area-inset-bottom));
+}
+.dock-make {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.dock .btn {
+  min-height: 2.75rem;
+}
+.dock .entry {
+  width: 11.5rem;
+  font-weight: 600;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--grey);
+}
+.stepper .icon-btn {
+  height: calc(2.75rem - 3px);
+}
+.stepper > .num {
+  min-width: 1.5rem;
+  text-align: center;
+}
+.dock .stepper-word {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.tools-row {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+.tools-row button {
+  min-height: 2.75rem;
+  padding: 0 clamp(0.5rem, 0.95vw, 1rem);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tools-row button:hover {
+  background: var(--wash);
+}
+.tools-row button[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.dock-export[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Two rows where one is too narrow for all of it */
+@media (max-width: 1240px) {
+  .dock {
+    flex-wrap: wrap;
+  }
+  .tools-row {
+    order: -1;
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .dock-export {
+    margin-inline-start: auto;
+  }
+  body:has(.ws) {
+    --k-toast-bottom: 12rem;
+  }
+}
+
+/* On a phone the columns lie down, and become a strip while a drawer is open. */
+@media (max-width: 700px) {
+  .ws {
+    min-height: 30rem;
+  }
+  .ws:not([data-tool]) .board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    padding-block-start: var(--head);
+  }
+  .ws:not([data-tool]) .board li {
+    container-type: normal;
+    display: flex;
+    align-items: center;
+  }
+  .ws:not([data-tool]) .board li .col-label,
+  .ws:not([data-tool]) .board li:not(:first-child) .col-label {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    padding-inline: 1rem 0.5rem;
+  }
+  .board .col-label .hex {
+    font-size: 1.5rem;
+  }
+  .ws:not([data-tool]) .board li .col-tools,
+  .ws:not([data-tool]) .board li:not(:first-child) .col-tools {
+    position: relative;
+    inset: auto;
+    flex-wrap: nowrap;
+    padding-inline-end: 0.35rem;
+  }
+  .board .col-remove,
+  .col-values {
+    display: none;
+  }
+
+  .ws[data-tool] .board {
+    height: calc(var(--head) + 4.25rem);
+  }
+  .ws[data-tool] .board .col-label,
+  .ws[data-tool] .board li:not(:first-child) .col-label {
+    inset-block: auto 0.7rem;
+    inset-inline: 0.4rem 0;
+  }
+  .ws[data-tool] .board .col-label .hex {
+    font-size: 0.9375rem;
+    letter-spacing: -0.045em;
+  }
+  .ws[data-tool] :is(.col-tools, .col-name) {
+    display: none;
+  }
+
+  .strip {
+    height: 3rem;
+    padding-inline: 0.25rem;
+  }
+  .recent {
+    margin-inline: 0.35rem;
+  }
+  .strip-btn {
+    padding-inline: 0.7rem;
+  }
+  .strip-btn span {
+    display: none;
+  }
+  .strip-empty {
+    margin-inline: 0.5rem;
+    font-size: 0.8125rem;
+  }
+  .dock {
+    gap: 0;
+    padding: 0 0 calc(0.6rem + env(safe-area-inset-bottom));
+  }
+  .tools-row {
+    justify-content: flex-start;
+    padding: 0.3rem 0.35rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .tools-row::-webkit-scrollbar {
+    display: none;
+  }
+  .tools-row button {
+    padding-inline: 0.75rem;
+  }
+  .dock-make {
+    flex: 1;
+    gap: 0.45rem;
+    min-width: 0;
+    padding-inline-start: 0.6rem;
+  }
+  .dock-make .btn {
+    flex: 1 1 auto;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
+  .dock .entry {
+    flex: 0 1 7.5rem;
+    width: 0;
+    min-width: 5.5rem;
+    padding-inline: 0.6rem 1.75rem;
+  }
+  .dock .stepper {
+    display: none;
+  }
+  .dock-export {
+    margin-inline: 0.45rem 0.6rem;
+    padding-inline: 0.9rem;
+  }
+  .seen-as {
+    inset-block-start: var(--head);
+    inset-inline: 0;
+    transform: none;
+    justify-content: space-between;
+    min-height: 0;
+    padding: 0 1rem;
+    font-size: 0.9375rem;
+    white-space: normal;
+  }
+  body:has(.ws) {
+    --k-toast-bottom: 10.5rem;
+  }
+}
+@media (max-width: 700px) {
+  @container (max-width: 4.1rem) {
+    .ws[data-tool] .board .col-label {
+      display: none;
+    }
+  }
+}
+/* Low windows: the palette keeps its labels, the drawer scrolls. */
+@media (max-height: 640px) {
+  .col-values {
+    display: none;
+  }
+}

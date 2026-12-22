@@ -38,6 +38,8 @@ let refused = false;
 let opened = false;
 let turns = 0;
 let inAddress = false;
+/** True while nobody has been told yet that a link took the place of their palette. */
+let brought = false;
 /** The place in the strip that this tab is working on. */
 let own: string | null = null;
 let addressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -102,7 +104,10 @@ function open(): void {
   if (colors) line = begin(dressed(colors));
   // A link takes the place of the palette somebody was working on. That one is a single Undo away.
   const before = opening("", tab, device);
-  if (colors && before && !samePalette(before, colors)) line = { ...line, past: [dressed(before)] };
+  if (colors && before && !samePalette(before, colors)) {
+    line = { ...line, past: [dressed(before)] };
+    brought = true;
+  }
   shown = snapshot();
 }
 
@@ -238,11 +243,13 @@ const listen = (listener: () => void) => {
 /** The palette as it is now. The first render still shows the standard one, like the page that was sent. */
 export const usePalette = (): Palette => useSyncExternalStore(listen, palette.get, () => STANDARD);
 
-/** While the workspace is open, its address is always a link to the palette on screen. */
+/** While the workspace is open, its address is always a link to the palette on screen. `arrived` hears of palettes that came with a link. */
 export function followAddress(arrived: () => void): () => void {
   open();
   inAddress = true;
   writeAddress();
+  if (brought) arrived();
+  brought = false;
   const hear = () => {
     const linked = opening(window.location.hash, null, null);
     if (!linked || samePalette(linked, shown.colors)) return;

@@ -39,6 +39,8 @@ export function englishColorName(hex: string): string {
     return "Black";
   }
   let hue = HUES.find(([max]) => h <= max)?.[1] ?? "Rose";
+  // The same hue is teal when it is dark and cyan when it is light: #008080 and #00ffff share it.
+  if (h > 178 && h <= 215) hue = l < 0.72 ? "Teal" : "Cyan";
   // Dark, low-chroma warm colours read as browns and olives rather than oranges and yellows.
   if (l < 0.58 && c < 0.13) {
     if (hue === "Orange" || hue === "Amber" || (hue === "Red" && c < 0.09)) hue = "Brown";
@@ -47,20 +49,21 @@ export function englishColorName(hex: string): string {
     return l > 0.92 ? "Cream" : "Sand";
   }
   let mod = "";
-  if (l > 0.9) mod = "Pale";
+  if (l > 0.9) mod = c > 0.12 ? "Vivid" : "Pale";
   else if (l < 0.34) mod = "Deep";
   else if (c < 0.055) mod = l > 0.7 ? "Misty" : "Dusty";
   else if (l > 0.8) mod = "Light";
-  else if (l < 0.48) mod = "Dark";
-  else if (c > 0.19) mod = "Vivid";
+  // Pure blue is dark by the numbers, and nobody would call it that.
+  else if (c > 0.19 && l > 0.44) mod = "Vivid";
+  else if (l < 0.55) mod = "Dark";
   else if (c < 0.1) mod = "Soft";
   return mod ? `${mod} ${hue}` : hue;
 }
 
 export function slugify(input: string, fallback = "color"): string {
   const s = input
-    .toLowerCase()
     .normalize("NFKD")
+    .toLowerCase()
     // Drop the accents themselves, so "Crème" is creme and not cre-me.
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")

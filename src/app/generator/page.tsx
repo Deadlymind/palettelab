@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import { Columns } from "@/components/home/columns";
+import { Workspace } from "@/components/bench/workspace";
 import { Header, SkipLink } from "@/components/site/header";
-import "@/styles/home.css";
+import "@/styles/art.css";
+import "@/styles/columns.css";
+import "@/styles/workspace.css";
+import "@/styles/drawers.css";
 
 export const metadata: Metadata = {
   title: "Generator — palettes, scales and contrast",
-  description: "Generate, lock and reorder colours, extract palettes from images and CSS, repair contrast, build scales and interface colours, and export to CSS, Tailwind, design tokens and swatch files.",
+  description: "Generate, lock and reorder colours, pick them from images and CSS, repair contrast, build scales and interface colours, and export to CSS, Tailwind, design tokens, Adobe and GIMP swatches.",
   alternates: { canonical: "/generator/" },
 };
 
@@ -14,10 +17,10 @@ export default function Generator() {
     <>
       <SkipLink />
       <Header />
-      <main id="main" tabIndex={-1} className="hero field">
-        <h1 className="unseen">Colour palette generator</h1>
-        <Columns />
-      </main>
+      <noscript>
+        <p className="plate no-script">PaletteLab needs JavaScript, because every colour is calculated in your browser.</p>
+      </noscript>
+      <Workspace />
     </>
   );
 }

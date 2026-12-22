@@ -3,7 +3,7 @@
   color-scheme: light;
   --paper: #ffffff;
   --ink: #000000;
-  --grey: #63656a;
+  --grey: #5b5d62;
   --line: color-mix(in srgb, var(--grey) 30%, var(--paper));
   --wash: color-mix(in srgb, var(--grey) 11%, var(--paper));
 
@@ -122,6 +122,18 @@ summary {
 }
 .quiet {
   color: var(--grey);
+}
+/* Hints for one way of working */
+.for-touch {
+  display: none;
+}
+@media (hover: none) {
+  .for-mouse {
+    display: none !important;
+  }
+  .for-touch {
+    display: block;
+  }
 }
 .num {
   font-variant-numeric: tabular-nums;

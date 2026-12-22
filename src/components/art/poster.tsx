@@ -41,7 +41,13 @@ export function Poster() {
       <g fill="var(--dark-1-ink)" clipPath={`url(#${moon})`}>
         {title}
       </g>
+      {/* The swimmer: the arm over the head, the body half under the next wave. */}
       <path d={wave(520, 15, 120, 30, 700)} fill="var(--dark-2)" />
+      <g fill="none" stroke="var(--dark)" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M40 590 134 560" strokeWidth="26" />
+        <path d="M136 556 170 502 226 540" strokeWidth="17" />
+      </g>
+      <circle cx="184" cy="556" r="21" fill="var(--dark)" />
       <path d={wave(578, 17, 150, 95, 700)} fill="var(--dark-3)" />
       <path d={wave(642, 19, 200, 20, 700)} fill="var(--dark-4)" />
       <g fill="var(--dark-1)">
@@ -49,11 +55,6 @@ export function Poster() {
           <rect key={y} x={x} y={y} width={width} height="9" rx="4.5" />
         ))}
       </g>
-      <g fill="none" stroke="var(--dark)" strokeWidth="17" strokeLinecap="round">
-        <path d="M66 574c12-38 40-60 74-52" />
-        <path d="M112 590h96" />
-      </g>
-      <circle cx="170" cy="556" r="20" fill="var(--dark)" />
       <g fill="var(--dark-ink)">
         <text x="32" y="754" fontSize="31" fontWeight="700" letterSpacing="-1">
           Moonrise Lido

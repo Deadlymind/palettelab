@@ -24,6 +24,9 @@ html:is([dir="rtl"], [lang="hi"], [lang="bn"]) :is(.band, .lost) h1 {
 .reading {
   padding: clamp(2.5rem, 6vw, 5.5rem) var(--side) clamp(2rem, 5vw, 5rem);
 }
+.reading:has(> .saved-work) {
+  padding-block-start: 0;
+}
 .qa {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);

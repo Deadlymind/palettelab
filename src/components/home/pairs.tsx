@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contrast";
 import { colorName } from "@/lib/color/names";
-import { closestMiss, passing, repairPair } from "@/lib/color/repair";
+import { passing, repairPair, weakPair } from "@/lib/color/repair";
 import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
 
@@ -19,7 +19,7 @@ export function Pairs() {
   const [picked, setPicked] = useState<readonly [string, string] | null>(null);
 
   const places = picked?.map((id) => swatches.findIndex((swatch) => swatch.id === id));
-  const chosen = places && !places.includes(-1) ? places : closestMiss(colors, TARGET);
+  const chosen = places && !places.includes(-1) ? places : weakPair(colors, TARGET);
   const { pass, all } = passing(colors, TARGET);
 
   return (
@@ -46,7 +46,7 @@ export function Pairs() {
                   aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: number, level: t(wcagLevel(ratio)) })}
                   onClick={() => setPicked([text.id, ground.id])}
                 >
-                  <span className="pair-sample" style={{ color: text.hex }} translate="no">
+                  <span className="pair-sample" style={{ color: text.hex }} translate="no" aria-hidden="true">
                     Aa
                   </span>
                   <span className="pair-ratio num">
@@ -59,7 +59,7 @@ export function Pairs() {
           </li>
         ))}
       </ul>
-      {chosen ? <Bench text={chosen[0]} ground={chosen[1]} language={language} onNext={picked && closestMiss(colors, TARGET) ? () => setPicked(null) : undefined} /> : <p className="pairs-done">Every pair in this palette can carry text. That is rare.</p>}
+      {chosen ? <Bench text={chosen[0]} ground={chosen[1]} language={language} onNext={picked && weakPair(colors, TARGET) ? () => setPicked(null) : undefined} /> : <p className="pairs-done">Every pair in this palette can carry text. That is rare.</p>}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { Footer } from "@/components/site/footer";
 import { Header, SkipLink } from "@/components/site/header";
 import { siteConfig } from "@/lib/site";
 import "@/styles/art.css";
+import "@/styles/columns.css";
 import "@/styles/home.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
