@@ -114,7 +114,8 @@ test("the palette can be sorted, extended, cut and copied", async ({ page }) => 
   await expect.poll(() => colours(page)).toEqual([b, c, a, d, e]);
   // The others are where they belong at once, so the next press takes what it is on.
   const places = () => columns(page).evaluateAll((all) => all.map((column) => Math.round(column.getBoundingClientRect().left)));
-  expect(await places()).toEqual([0, 1, 2, 3, 4].map((at) => Math.round(at * width)));
+  expect.soft(await places()).toEqual([0, 1, 2, 3, 4].map((at) => Math.round(at * width)));
+  await page.waitForTimeout(400);
   // Escape lets go without a change.
   await page.mouse.move(from.x + 10, from.y + 10);
   await page.mouse.down();

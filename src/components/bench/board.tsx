@@ -70,7 +70,6 @@ export function Board() {
     const stop = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      live.current = null;
       setDrag(null);
     };
     window.addEventListener("keydown", stop, true);

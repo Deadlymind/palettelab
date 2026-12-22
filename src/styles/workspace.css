@@ -166,9 +166,6 @@ body:has(.ws[data-tool]) {
 }
 
 /* At rest nothing is on its way. Without this, columns that still make room when the held one is dropped go on sliding from the wrong place. */
-.board li {
-  transition: none;
-}
 .board[data-dragging] {
   background: var(--paper);
   user-select: none;
@@ -411,7 +408,6 @@ body:has(.ws[data-tool]) {
     justify-content: space-between;
     margin: -0.3rem calc(-0.35rem - clamp(0.5rem, 0.8vw, 1rem));
     padding: 0.3rem 0.35rem;
-    overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
