@@ -89,7 +89,6 @@ export function ContrastDrawer() {
 
 function Repair({ text, ground, now, language }: { text: string; ground: string; now: { text: Ref; ground: Ref; target: number }; language: string }) {
   const { target } = now;
-  const goal = useRef<HTMLSelectElement>(null);
   const fine = contrastRatio(text, ground) >= target;
   const fixes = [
     { side: "text" as const, fix: repair(text, [ground], target), words: t("Change the text") },
@@ -115,7 +114,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
     <div className="repair">
       <label className="repair-target">
         <span>Repair to</span>
-        <select ref={goal} className="entry" value={target} onChange={(event) => pair.set({ ...now, target: Number(event.target.value) })}>
+        <select className="entry" value={target} onChange={(event) => pair.set({ ...now, target: Number(event.target.value) })}>
           {TARGETS.map(([value, words]) => (
             <option key={value} value={value}>
               {t(words)}
@@ -137,7 +136,8 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
                   type="button"
                   onClick={(event) => {
                     // The buttons go away with what they repair.
-                    if (byKeyboard(event)) focusSoon(() => goal.current);
+                    const goal = event.currentTarget.closest(".repair")?.querySelector("select");
+                    if (byKeyboard(event)) focusSoon(() => goal);
                     take(side, fix.hex);
                   }}
                 >

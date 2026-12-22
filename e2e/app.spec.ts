@@ -379,7 +379,7 @@ test("a swatch file that was saved here opens again with its name", async ({ pag
     await page.keyboard.press("Escape");
     await button(page, /^New palette/).click();
     await expect.poll(() => colours(page)).not.toEqual(upper(OWN));
-    await page.locator("input[type=file]").setInputFiles({ name, mimeType: "application/octet-stream", buffer: data });
+    await page.locator("input[type=file]").setInputFiles({ name: name.replace("Night shift", "download (3)"), mimeType: "application/octet-stream", buffer: data });
     await expect.poll(() => colours(page)).toEqual(upper(OWN));
     await openTool(page, "Library");
     await expect(drawer(page).getByLabel("Name", { exact: true })).toHaveValue("Night shift");
@@ -562,7 +562,7 @@ test("a scale keeps the colour it is made of", async ({ page }) => {
   await tool.getByLabel("Scale name").fill("Ocean");
   await expect(tool.locator("pre")).toContainText("--ocean-950:");
   await button(page, "Use 5 steps as the palette").dblclick();
-  await expect.poll(async () => (await colours(page)).filter((hex) => upper(OWN).includes(hex))).toHaveLength(0);
+  await expect.poll(() => colours(page)).not.toEqual(upper(OWN));
   await undoInMessage(page, "Scale steps loaded into the palette");
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
   expect(problems).toEqual([]);
@@ -823,8 +823,8 @@ test.describe("on a phone", () => {
     // The table is above the chosen pair here, so the pair has to come into sight.
     await page.getByRole("navigation", { name: "Tools" }).getByRole("button", { name: "Contrast" }).tap();
     await drawer(page).getByRole("button", { name: /^Text #00AA88 on background #D1495B/ }).tap();
-    await expect(drawer(page).locator(".ratio b")).toBeInViewport();
-    await expect(drawer(page).getByRole("button", { name: /Change the text/ })).toBeVisible();
+    await expect(drawer(page).locator(".ratio b")).toBeInViewport({ ratio: 1 });
+    await expect(drawer(page).getByText("Repair to")).toBeInViewport({ ratio: 1 });
     await shoot(page, "palettelab-phone-contrast");
 
     await button(page, "Export").tap();

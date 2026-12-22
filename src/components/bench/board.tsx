@@ -116,12 +116,14 @@ export function Board() {
     palette.move(from, from + by);
   };
 
-  /** On the keyboard the focus goes on to the column that takes the place of this one. */
-  const removeAt = (index: number, onKeys: boolean, part = ".col-copy") => {
+  /** With `from`, the focus goes on to the same part of the column that takes the place of this one. */
+  const removeAt = (index: number, from?: Element) => {
+    const list = from?.closest(".board");
+    const part = from?.matches(".col-remove") ? ".col-remove" : ".col-copy";
     removeColour(swatches[index].id, swatches[index].hex);
-    if (!onKeys) return;
+    if (!list) return;
     focusSoon(() => {
-      const heir = board.current?.children[Math.min(index, count - 2)];
+      const heir = list.children[Math.min(index, count - 2)];
       return heir?.querySelector<HTMLElement>(part) ?? heir?.querySelector<HTMLElement>(".col-copy");
     });
   };
@@ -151,7 +153,7 @@ export function Board() {
             onKeyDown={(event) => {
               if (event.key !== "Delete" || event.repeat || count <= MIN_COLORS) return;
               event.preventDefault();
-              removeAt(index, true);
+              removeAt(index, event.currentTarget);
             }}
           >
             <ColumnLabel hex={hex} />
@@ -165,7 +167,7 @@ export function Board() {
                 <GripVertical size={20} aria-hidden="true" />
               </button>
               {count > MIN_COLORS ? (
-                <button type="button" className="col-remove" aria-label={t("Remove {hex}", { hex: value })} title={t("Remove {hex}", { hex: value })} onClick={single((event) => removeAt(index, byKeyboard(event), ".col-remove"))}>
+                <button type="button" className="col-remove" aria-label={t("Remove {hex}", { hex: value })} title={t("Remove {hex}", { hex: value })} onClick={single((event) => removeAt(index, byKeyboard(event) ? event.currentTarget : undefined))}>
                   <X size={20} aria-hidden="true" />
                 </button>
               ) : null}

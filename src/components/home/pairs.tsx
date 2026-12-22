@@ -1,6 +1,6 @@
 "use client";
 import { Check, X } from "lucide-react";
-import { type CSSProperties, type MouseEvent, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, useState } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { byKeyboard, focusSoon, single } from "@/lib/clicks";
@@ -76,7 +76,6 @@ export function Pairs() {
 
 function Bench({ text, ground, language, onRepair, onNext }: { text: number; ground: number; language: string; onRepair: () => void; onNext?: () => void }) {
   const { swatches, colors } = usePalette();
-  const words = useRef<HTMLDivElement>(null);
   const [front, behind] = [colors[text], colors[ground]];
   const ratio = contrastRatio(front, behind);
   const fine = ratio >= TARGET;
@@ -86,7 +85,8 @@ function Bench({ text, ground, language, onRepair, onNext }: { text: number; gro
 
   const take = (event: MouseEvent, fix: (typeof fixes)[number]) => {
     const old = colors[fix.index];
-    if (byKeyboard(event)) focusSoon(() => words.current?.querySelector("button"));
+    const words = event.currentTarget.closest(".bench-words");
+    if (byKeyboard(event)) focusSoon(() => words?.querySelector("button"));
     // The pair stays on the bench, so everybody sees that it passes now.
     onRepair();
     palette.recolor(swatches[fix.index].id, fix.repair.hex);
@@ -98,7 +98,7 @@ function Bench({ text, ground, language, onRepair, onNext }: { text: number; gro
     <div className="bench">
       <Sample title={t("Now")} front={front} behind={behind} language={language} />
       {best ? <Sample title={t("Repaired")} front={after[text]} behind={after[ground]} language={language} /> : null}
-      <div ref={words} className="bench-words">
+      <div className="bench-words">
         <h3 data-user-content="">{t("{text} on {ground}", names)}</h3>
         {fine ? <p>{t("This pair reaches {ratio} to 1. It can carry text of any size.", { ratio: formatRatio(ratio, language) })}</p> : null}
         {best ? (
