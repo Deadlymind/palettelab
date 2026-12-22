@@ -110,7 +110,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
     // A pair that nobody chose yet stays the one on screen, or the next weak one would take its place.
     pair.set(typed ? { ...now, [side]: hex } : { ...now });
     if (!typed) palette.recolor(ref, hex);
-    toast.success(t("{old} is now {new}", { old: written(old), new: written(hex) }), { id: "palette", action: { label: t("Undo"), onClick: typed ? () => pair.set(now) : palette.undo } });
+    toast.success(t("{old} is now {new}", { old: written(old), new: written(hex) }), { id: "palette", action: { label: t("Undo"), onClick: palette.undo } });
   };
 
   return (

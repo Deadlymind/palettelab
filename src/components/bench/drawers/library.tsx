@@ -138,7 +138,7 @@ function SaveForm({ list }: { list: readonly Saved[] }) {
           {more ? <p className="quiet">Save gives it the new name or tags.</p> : null}
         </>
       ) : null}
-      <button type="submit" className="btn" disabled={known !== undefined && !more}>
+      <button type="submit" className="btn" disabled={known !== undefined}>
         <BookmarkPlus size={20} aria-hidden="true" />
         Save
       </button>

@@ -366,7 +366,6 @@ select.entry option {
 @media (forced-colors: active) {
   :root,
   .dark {
-    forced-color-adjust: none;
     --paper: Canvas;
     --ink: CanvasText;
     --grey: CanvasText;
