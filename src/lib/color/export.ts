@@ -123,7 +123,7 @@ export async function toBlob(id: FormatId, sheet: Sheet): Promise<Blob> {
   const { type } = formatOf(id);
   if (id === "png") return toPng(sheet.colors, sheet.title);
   if (id === "ase") return new Blob([toAse(sheet.title, sheet.colors.map(({ label, hex }) => ({ name: label, hex })))], { type });
-  return new Blob([toText(id === "scss" ? "css" : id, sheet)], { type: `${type};charset=utf-8` });
+  return new Blob([toText(id, sheet)], { type: `${type};charset=utf-8` });
 }
 
 /* The swatch sheet: colours from edge to edge, and a white label below, like a chip of paint. */

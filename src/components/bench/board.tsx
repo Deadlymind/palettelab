@@ -70,6 +70,7 @@ export function Board() {
     const stop = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
+      live.current = null;
       setDrag(null);
     };
     window.addEventListener("keydown", stop, true);
@@ -95,15 +96,17 @@ export function Board() {
       const by = (down ? moved.clientY : moved.clientX) - start;
       if (live.current) show({ ...live.current, by, to: Math.min(count - 1, Math.max(0, from + Math.round((way * by) / size))) });
     };
+    const over = new AbortController();
     const drop = (ended: globalThis.PointerEvent) => {
-      handle.removeEventListener("pointermove", follow);
+      over.abort();
       const last = live.current;
       show(null);
       if (last && ended.type === "pointerup") palette.move(last.from, last.to);
     };
-    handle.addEventListener("pointermove", follow);
-    handle.addEventListener("pointerup", drop, { once: true });
-    handle.addEventListener("pointercancel", drop, { once: true });
+    const { signal } = over;
+    handle.addEventListener("pointermove", follow, { signal });
+    handle.addEventListener("pointerup", drop, { signal });
+    handle.addEventListener("pointercancel", drop, { signal });
   };
 
   const nudge = (event: KeyboardEvent, from: number) => {

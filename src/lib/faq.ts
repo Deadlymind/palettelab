@@ -25,7 +25,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How does PaletteLab repair a pair that fails?",
-    a: "It looks for the nearest colour of the same hue that reaches the ratio you ask for, once for the text and once for the background, and shows both beside the original. Nearest means the smallest distance in OKLab, so the change looks as small as it can. One click takes it, and Undo gives the old colour back.",
+    a: "It looks for the nearest colour of the same hue that reaches the ratio you ask for, once for the text and once for the background, and shows both beside the original. Nearest means the smallest distance in OKLab, so the change looks as small as it can. If the new colour could no longer be read with another colour of the palette, that is said beside it. One click takes it, and Undo gives the old colour back.",
   },
   {
     q: "What counts as large text in WCAG?",

@@ -14,7 +14,7 @@ const freshId = (): string => crypto.randomUUID();
 function put(next: Saved[]): { undo: () => void; kept: boolean } {
   const before = shelved.get();
   const kept = shelved.set(next);
-  return { kept, undo: () => void shelved.set(takeBack(before, before, before)) };
+  return { kept, undo: () => void shelved.set(takeBack(shelved.get(), before, next)) };
 }
 
 export const library = {
@@ -26,12 +26,12 @@ export const library = {
     const entry: Saved = { id: freshId(), name: cleanName(name), tags: cleanTags(tags), colors: [...colors], createdAt: Date.now() };
     return { entry, ...put([entry, ...shelved.get()]) };
   },
-  change: (id: string, name: string, tags: string) => put(shelved.get().map((entry) => (entry.id === id ? { ...entry, name: cleanName(name), tags: cleanTags(tags) } : entry))),
+  change: (id: string, name: string, tags: string[]) => put(shelved.get().map((entry) => (entry.id === id ? { ...entry, name: cleanName(name), tags } : entry))),
   remove: (id: string) => put(shelved.get().filter((entry) => entry.id !== id)),
   clear: () => put(EMPTY),
   /** Puts the palettes of a file beside the ones that are there. */
   take({ palettes }: Unpacked) {
-    const { list, added, known } = mergeLibrary(shelved.get(), palettes, freshId, Date.now());
-    return { added, known, ...put(list) };
+    const { list, ...counts } = mergeLibrary(shelved.get(), palettes, freshId, Date.now());
+    return { ...counts, ...put(list) };
   },
 };

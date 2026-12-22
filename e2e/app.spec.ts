@@ -113,12 +113,22 @@ test("the palette can be sorted, extended, cut and copied", async ({ page }) => 
   await page.mouse.up();
   await expect.poll(() => colours(page)).toEqual([b, c, a, d, e]);
   // Escape lets go without a change.
+  await page.evaluate(() => {
+    const log: string[] = [];
+    Object.assign(window, { log });
+    for (const type of ["pointerdown", "pointerup", "pointercancel", "gotpointercapture", "lostpointercapture", "dragstart", "selectstart", "keydown", "click"]) window.addEventListener(type, (event) => log.push(`${type} ${(event.target as Element).className}`), true);
+  });
+  const log = () => page.evaluate(() => JSON.stringify((window as unknown as { log: string[] }).log));
   await page.mouse.move(from.x + 10, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(from.x + 10 + width * 3, from.y + 14, { steps: 4 });
+  const held = page.locator("[data-held]");
+  expect(await held.count(), await log()).toBe(1);
   await page.keyboard.press("Escape");
+  await expect(held).toHaveCount(0);
   await page.mouse.up();
-  expect(await colours(page)).toEqual([b, c, a, d, e]);
+  await page.waitForTimeout(200);
+  expect(await colours(page), await log()).toEqual([b, c, a, d, e]);
   // With the keyboard: the focus goes along.
   await columns(page).nth(2).getByRole("button", { name: /^Reorder/ }).focus();
   await page.keyboard.press("ArrowLeft");
@@ -182,6 +192,10 @@ test("a colour is mixed by number, by slider and by name, and one Undo takes bac
   await chroma.fill("0");
   await expect.poll(second).toMatch(/^#(\w\w)\1\1$/);
   expect(await hue.inputValue()).toBe(before);
+  // More than there is: the field says how far it goes.
+  await hue.fill("400");
+  await expect(mixer.getByText("A number from 0 to 360")).toBeVisible();
+  await hue.fill(before);
   await chroma.fill(strong.replace(".", ","));
   await expect.poll(second).toMatch(/^#0\w(7[EF]|8[0-2]){2}$/);
   await chroma.blur();
@@ -306,6 +320,14 @@ test("repairs a pair that cannot be read, and takes it back", async ({ page }) =
   expect((await colours(page)).slice(0, 4)).toEqual(upper(OWN).slice(0, 4));
   await undoInMessage(page);
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
+  // A colour that was only typed here is repaired as well, and the palette stays as it is.
+  const typed = tool.getByRole("textbox", { name: "Text colour" });
+  await typed.fill("#7a7a7a");
+  await tool.getByRole("button", { name: /Change the text/ }).click();
+  await expect(typed).not.toHaveValue("#7A7A7A");
+  await undoInMessage(page, "is now");
+  await expect(typed).toHaveValue("#7A7A7A");
+  expect(await colours(page)).toEqual(upper(OWN));
   expect(problems).toEqual([]);
 });
 
@@ -317,6 +339,8 @@ test("the home page repairs the weakest pair, keeps it in view, and takes it bac
   const before = await colours(page);
   const weak = await pair.textContent();
   await expect(changes).toHaveCount(2);
+  // What the repair costs stands beside it.
+  await expect(section.getByText("#42979D would no longer pass with Pale Rose.", { exact: false })).toBeVisible();
   // Two clicks repair one pair, not the next one as well.
   await changes.first().dblclick();
   await expect(section.getByText(/^This pair reaches (4\.[5-9]|[5-9]|\d\d)/)).toBeVisible();
@@ -402,6 +426,12 @@ test("the library keeps names and tags, finds them, and travels as one file", as
   await page.keyboard.press("ControlOrMeta+s");
   await expect(tool.getByRole("button", { name: /^Load / })).toHaveCount(2);
   await shoot(page, "palettelab-library");
+  // Saved in a hurry, and named afterwards.
+  await tool.getByLabel("Name", { exact: true }).fill("Low tide");
+  await tool.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(tool.getByRole("button", { name: "Load Low tide (5 colours)" })).toBeVisible();
+  await expect(tool.getByRole("button", { name: /^Load / })).toHaveCount(2);
+  await expect(tool.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 
   await tool.getByRole("searchbox").fill("spring harb");
   await expect(tool.getByRole("button", { name: /^Load / })).toHaveCount(1);
@@ -583,6 +613,18 @@ test("shows the palette to other eyes, and says so", async ({ page }) => {
   await shoot(page, "palettelab-vision");
   await button(page, "Show the real colours").click();
   await expect(note).toBeHidden();
+});
+
+test("in a contrast theme of the system the palette stays what it is, and what is chosen can be seen", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const problems = await start(page, linkTo(OWN, "scale"));
+  const fill = (part: Locator) => part.evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(await fill(drawer(page).locator(".pick-row label").first())).toBe("rgb(16, 24, 32)");
+  const open = page.getByRole("navigation", { name: "Tools" }).getByRole("button", { name: "Scale", exact: true });
+  expect(await fill(open)).not.toBe(await fill(page.locator("body")));
+  expect(await serious(page)).toEqual([]);
+  await shoot(page, "palettelab-contrast-theme");
+  expect(problems).toEqual([]);
 });
 
 test("goes back to one of the last palettes", async ({ page }) => {

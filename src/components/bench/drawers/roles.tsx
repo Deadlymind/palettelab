@@ -33,7 +33,7 @@ export function RolesDrawer() {
     accent: chosen.accent && resolve(chosen.accent, swatches, ""),
     highlight: chosen.highlight && resolve(chosen.highlight, swatches, ""),
   };
-  const themes = makeThemes(colors, { accent: undefined, highlight: lead.highlight || undefined });
+  const themes = makeThemes(colors, { accent: lead.accent || undefined, highlight: lead.highlight || undefined });
   const checks = { light: checkTheme(themes.light), dark: checkTheme(themes.dark) };
   const all = [...checks.light, ...checks.dark];
   const good = all.filter(({ pass }) => pass).length;

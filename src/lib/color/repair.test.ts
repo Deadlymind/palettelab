@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
 import { deltaE, hexToOklch, rgbToHex } from "./convert";
-import { bestPossible, passing, repair, repairPair, weakPair } from "./repair";
+import { bestPossible, lostWith, passing, repair, repairPair, weakPair } from "./repair";
 
 /** The same question answered the slow way: every colour of the screen near the hue, one after another. */
 function bySearch(hex: string, ground: string, target: number, step: number): number {
@@ -88,6 +88,19 @@ describe("repair", () => {
       const other = fix.change === "text" ? "#e8607f" : "#ffd34d";
       expect(contrastRatio(fix.repair.hex, other)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("what a repair costs", () => {
+  // Black passes with white (21) and with #777777 (4.68).
+  const colors = ["#000000", "#ffffff", "#777777"];
+  it("names the colours that can be read with the old colour only", () => {
+    expect(lostWith(colors, 0, "#333333", 4.5)).toEqual(["#777777"]);
+    expect(lostWith(colors, 0, "#999999", 4.5)).toEqual(["#ffffff", "#777777"]);
+  });
+  it("is nothing when every pair still passes, or never did", () => {
+    expect(lostWith(colors, 0, "#000000", 4.5)).toEqual([]);
+    expect(lostWith(colors, 1, "#fafafa", 4.5)).toEqual([]);
   });
 });
 

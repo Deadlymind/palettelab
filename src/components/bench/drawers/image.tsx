@@ -27,6 +27,8 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
   const place = (index: number, x: number, y: number) => {
     if (!shown) return;
     const [nx, ny] = [clamp(x, 0, 1), clamp(y, 0, 1)];
+    // "Undo" in the message about the points belongs to where they were before this.
+    toast.dismiss("tool");
     // Over a hole in the picture the point keeps the colour it had.
     points.set({ ...now, placed: true, list: list.map((point, i) => (i === index ? { x: nx, y: ny, hex: samplePixel(shown.pixels, nx, ny) ?? point.hex } : point)) });
   };

@@ -46,7 +46,13 @@ export function readLibrary(raw: string | null): Saved[] {
 
 /** A name for a palette nobody has named yet: "Deep Teal to Rose". */
 export const suggestName = (colors: readonly string[]): string => t("{first} to {last}", { first: colorName(colors[0]), last: colorName(colors[colors.length - 1]) });
-export const nameOf = (palette: Pick<Saved, "name" | "colors">): string => palette.name || suggestName(palette.colors);
+export const nameOf = (palette: { name: string; colors: readonly string[] }): string => palette.name || suggestName(palette.colors);
+
+/** What a name and tags mean for an entry that is there already. Null when they say nothing new. */
+export function news(entry: Saved, name: string, tags: string): Pick<Saved, "name" | "tags"> | null {
+  const next = { name: cleanName(name) || entry.name, tags: cleanTags([...entry.tags, ...cleanTags(tags)]) };
+  return next.name === entry.name && next.tags.length === entry.tags.length ? null : next;
+}
 
 /** All tags with how many palettes carry them, the most frequent first. */
 export function tagsOf(list: readonly Saved[]): { tag: string; count: number }[] {
@@ -122,7 +128,7 @@ export function takeBack(now: readonly Saved[], before: readonly Saved[], after:
 }
 
 /** Adds palettes from a file. One with the same name and colours stays as it is, and only gains the tags. */
-export function mergeLibrary(mine: readonly Saved[], incoming: readonly Omit<Saved, "id">[], id: () => string, now: number): { list: Saved[]; added: number; known: number } {
+export function mergeLibrary(mine: readonly Saved[], incoming: readonly Omit<Saved, "id">[], id: () => string, now: number): { list: Saved[]; added: number; known: number; tagged: number } {
   const list = [...mine];
   const fresh: Saved[] = [];
   let known = 0;
@@ -135,5 +141,6 @@ export function mergeLibrary(mine: readonly Saved[], incoming: readonly Omit<Sav
     } else if (fresh.some(twin)) known += 1;
     else fresh.push({ ...palette, id: id(), createdAt: palette.createdAt || now });
   }
-  return { list: [...fresh, ...list], added: fresh.length, known };
+  const tagged = list.filter((entry, at) => entry.tags.length > mine[at].tags.length).length;
+  return { list: [...fresh, ...list], added: fresh.length, known, tagged };
 }

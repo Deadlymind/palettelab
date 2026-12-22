@@ -10,9 +10,9 @@ type TypedProps = {
   label: string;
   /** What stands in the field while nobody types. */
   value: string;
-  /** Takes the text. False when it means nothing. */
+  /** Takes the text. False when it means nothing, or more than there is. */
   onType: (text: string) => boolean;
-  /** Said below the field while the text means nothing. */
+  /** Said below the field while that is so. */
   hint: string;
   inputMode?: "decimal" | "text";
   bare?: boolean;
@@ -80,7 +80,7 @@ export function ColourField({ label, hex, notation = "hex", onPick, bare, classN
 
 const readNumber = (text: string): number | null => {
   // Somebody who writes numbers with a comma types one here too.
-  const value = Number(text.trim().replace(/[%°]$/, "").replace("−", "-"));
+  const value = Number(text.trim().replace(/[%°]$/, "").replace(",", ".").replace("−", "-"));
   return text.trim() && Number.isFinite(value) ? value : null;
 };
 
@@ -113,8 +113,9 @@ export function Slide({ label, value, min, max, step, digits, onSlide, track }: 
         hint={t("A number from {min} to {max}", { min, max })}
         onType={(text) => {
           const next = readNumber(text);
-          if (next !== null) take(next);
-          return next !== null;
+          if (next === null) return false;
+          take(next);
+          return next >= min && next <= max;
         }}
       />
     </div>

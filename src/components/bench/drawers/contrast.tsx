@@ -5,12 +5,12 @@ import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { resolve } from "@/lib/bench/refs";
 import { pair, type Ref } from "@/lib/bench/state";
-import { bestPossible, passing, repair, weakPair } from "@/lib/color/repair";
+import { bestPossible, lostWith, passing, repair, weakPair } from "@/lib/color/repair";
 import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { contrastRatio, formatRatio, WCAG, wcag, wcagLevel } from "@/lib/color/contrast";
 import { colorName } from "@/lib/color/names";
 import { palette, usePalette } from "@/lib/palette/store";
-import { written } from "@/lib/words";
+import { cost, written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 import { Drawer } from "../drawer";
 import { PickColour } from "../fields";
@@ -47,7 +47,7 @@ export function ContrastDrawer() {
       <div className="contrast">
         <div className="contrast-all">
           <h3>{t("{pass} of {all} pairs reach {target} to 1", { pass, all, target: now.target.toLocaleString(language) })}</h3>
-          <Matrix now={now} language={language} onPick={() => requestAnimationFrame(() => sample.current)} />
+          <Matrix now={now} language={language} onPick={() => requestAnimationFrame(() => sample.current?.scrollIntoView({ block: "nearest" }))} />
         </div>
         <div className="contrast-pair">
           <div className="contrast-held">
@@ -88,8 +88,13 @@ export function ContrastDrawer() {
 }
 
 function Repair({ text, ground, now, language }: { text: string; ground: string; now: { text: Ref; ground: Ref; target: number }; language: string }) {
+  const { swatches, colors } = usePalette();
   const { target } = now;
   const fine = contrastRatio(text, ground) >= target;
+  const lost = (side: "text" | "ground", hex: string) => {
+    const index = swatches.findIndex(({ id }) => id === now[side]);
+    return index < 0 ? [] : lostWith(colors, index, hex, target);
+  };
   const fixes = [
     { side: "text" as const, fix: repair(text, [ground], target), words: t("Change the text") },
     { side: "ground" as const, fix: repair(ground, [text], target), words: t("Change the background") },
@@ -100,14 +105,12 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
   const take = (side: "text" | "ground", hex: string) => {
     const ref = now[side];
     const old = side === "text" ? text : ground;
+    // A colour that was only typed here is not in the palette.
+    const typed = ref.startsWith("#");
     // A pair that nobody chose yet stays the one on screen, or the next weak one would take its place.
-    if (ref.startsWith("#")) {
-      pair.set({ ...now, [side]: hex });
-      return;
-    }
-    pair.set({ ...now });
-    palette.recolor(ref, old);
-    toast.success(t("{old} is now {new}", { old: written(old), new: written(hex) }), { id: "palette", action: { label: t("Undo"), onClick: palette.undo } });
+    pair.set(typed ? { ...now, [side]: hex } : { ...now });
+    if (!typed) palette.recolor(ref, hex);
+    toast.success(t("{old} is now {new}", { old: written(old), new: written(hex) }), { id: "palette", action: { label: t("Undo"), onClick: typed ? () => pair.set(now) : palette.undo } });
   };
 
   return (
@@ -129,8 +132,10 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
         </p>
       ) : fixes.length ? (
         <ul>
-          {fixes.map(({ side, fix, words }) =>
-            fix ? (
+          {fixes.map(({ side, fix, words }) => {
+            if (!fix) return null;
+            const price = lost(side, fix.hex);
+            return (
               <li key={side}>
                 <button
                   type="button"
@@ -146,11 +151,12 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
                     <strong>{words}</strong>
                     <span>{t("{old} becomes {new}", { old: written(side === "text" ? text : ground), new: written(fix.hex) })}</span>
                     <span className="num">{t("{ratio} to 1", { ratio: formatRatio(fix.ratio, language) })}</span>
+                    {price.length ? <span className="repair-cost">{cost(fix.hex, price)}</span> : null}
                   </span>
                 </button>
               </li>
-            ) : null,
-          )}
+            );
+          })}
         </ul>
       ) : (
         <p>{t("No colour can reach {target} to 1 here: against this background even black or white only gets to {best}.", { target: target.toLocaleString(language), best: formatRatio(bestPossible(ground), language) })}</p>

@@ -6,9 +6,9 @@ import { toast } from "@/kit";
 import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contrast";
 import { colorName } from "@/lib/color/names";
-import { passing, repairPair, weakPair } from "@/lib/color/repair";
+import { lostWith, passing, repairPair, weakPair } from "@/lib/color/repair";
 import { palette, usePalette } from "@/lib/palette/store";
-import { written } from "@/lib/words";
+import { cost, written } from "@/lib/words";
 import { useLocale } from "@/use-locale";
 
 const TARGET = WCAG.aaNormal;
@@ -88,11 +88,13 @@ function Bench({ text, ground, language, onRepair, onNext }: { text: number; gro
     const words = event.currentTarget.closest(".bench-words");
     if (byKeyboard(event)) focusSoon(() => words?.querySelector("button"));
     // The pair stays on the bench, so everybody sees that it passes now.
+    onRepair();
     palette.recolor(swatches[fix.index].id, fix.repair.hex);
     toast.success(t("{old} is now {new}", { old: written(old), new: written(fix.repair.hex) }), { id: "repair", action: { label: t("Undo"), onClick: palette.undo } });
   };
 
   const after = best ? colors.map((hex, at) => (at === best.index ? best.repair.hex : hex)) : colors;
+  const lost = best ? lostWith(colors, best.index, best.repair.hex, TARGET) : [];
   return (
     <div className="bench">
       <Sample title={t("Now")} front={front} behind={behind} language={language} />
@@ -106,6 +108,7 @@ function Bench({ text, ground, language, onRepair, onNext }: { text: number; gro
               {best.change === "text"
                 ? t("The nearest text colour of the same hue that passes is {hex}. {after} of {all} pairs would pass then.", { hex: written(best.repair.hex), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })
                 : t("The nearest background of the same hue that passes is {hex}. {after} of {all} pairs would pass then.", { hex: written(best.repair.hex), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })}
+              {lost.length ? ` ${cost(best.repair.hex, lost)}` : null}
             </p>
             <div className="bench-buttons">
               {fixes.map((fix, order) => (

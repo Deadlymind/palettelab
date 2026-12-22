@@ -48,7 +48,7 @@ export function Dock() {
       const [box, frame] = [open.getBoundingClientRect(), own.getBoundingClientRect()];
       own.scrollBy({ left: box.left + box.width / 2 - frame.left - frame.width / 2 });
     });
-    observer.observe(own);
+    for (const part of [own, ...own.children]) observer.observe(part);
     return () => observer.disconnect();
   }, [tool]);
 

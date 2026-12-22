@@ -690,6 +690,10 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.repair ul .repair-cost {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
 .repair-sample {
   display: grid;
   place-items: center;

@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import { keepPalette, takeColours } from "@/lib/bench/actions";
 import { newTags } from "@/lib/bench/state";
-import { LONGEST_NAME, nameOf, packLibrary, type Saved, searchLibrary, suggestName, tagsOf } from "@/lib/palette/library";
+import { cleanTags, LONGEST_NAME, nameOf, news, packLibrary, type Saved, searchLibrary, suggestName, tagsOf } from "@/lib/palette/library";
 import { byKeyboard, focusSoon, single } from "@/lib/clicks";
 import { library } from "@/lib/palette/saved";
 import { palette, usePalette } from "@/lib/palette/store";
@@ -19,7 +19,7 @@ const today = (): string => {
 };
 
 /** More tags than this wait behind a button. */
-const FIRST_TAGS = 60;
+const FIRST_TAGS = 24;
 
 export function LibraryDrawer({ onPick }: { onPick: () => void }) {
   useLocale();
@@ -113,6 +113,7 @@ function SaveForm({ list }: { list: readonly Saved[] }) {
   const { colors, title } = usePalette();
   const tags = newTags.use();
   const known = library.find(list, colors);
+  const more = known !== undefined && news(known, title, tags) !== null;
   // Tags that nobody sees any more belong to no palette.
   useEffect(() => () => newTags.set(""), []);
 
@@ -131,8 +132,13 @@ function SaveForm({ list }: { list: readonly Saved[] }) {
         <span>Tags, with commas between them</span>
         <input className="entry" dir="auto" translate="no" value={tags} maxLength={200} placeholder={t("client, spring")} autoComplete="off" onChange={(event) => newTags.set(event.target.value)} />
       </label>
-      {known ? <p className="quiet">The palette above is in your library already.</p> : null}
-      <button type="submit" className="btn" disabled={known !== undefined}>
+      {known ? (
+        <>
+          <p className="quiet">The palette above is in your library already.</p>
+          {more ? <p className="quiet">Save gives it the new name or tags.</p> : null}
+        </>
+      ) : null}
+      <button type="submit" className="btn" disabled={known !== undefined && !more}>
         <BookmarkPlus size={20} aria-hidden="true" />
         Save
       </button>
@@ -157,8 +163,8 @@ function Entry({ entry }: { entry: Saved }) {
           <span key={index} style={{ background: hex }} />
         ))}
       </button>
-      <Written label={t("Rename {name}", { name })} value={name} onWrite={(next) => (next ? library.change(entry.id, next, entry.tags.join(",")) : undefined)} className="library-name" />
-      <Written label={t("Tags of {name}", { name })} value={entry.tags.join(", ")} placeholder={t("Add tags")} onWrite={(next) => library.change(entry.id, entry.name, next)} className="library-tags" />
+      <Written label={t("Rename {name}", { name })} value={name} onWrite={(next) => (next ? library.change(entry.id, next, entry.tags) : undefined)} className="library-name" />
+      <Written label={t("Tags of {name}", { name })} value={entry.tags.join(", ")} placeholder={t("Add tags")} onWrite={(next) => library.change(entry.id, entry.name, cleanTags(next))} className="library-tags" />
       <span className="quiet num library-day">{entry.createdAt ? new Date(entry.createdAt).toLocaleDateString(language === "en" ? "en-GB" : language, { day: "numeric", month: "short", year: "numeric" }) : ""}</span>
       <button type="button" className="icon-btn" aria-label={t("Delete {name}", { name })} title={t("Delete {name}", { name })} onClick={single(forget)}>
         <Trash2 size={20} aria-hidden="true" />

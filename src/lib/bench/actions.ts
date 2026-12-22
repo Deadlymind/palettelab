@@ -4,7 +4,7 @@ import { copy, readableSize, toast } from "@/kit";
 import { collectColors, pickDistinct } from "@/lib/color/collect";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
 import { LARGEST_IMAGE, NotForUs, type Opened, openFile } from "@/lib/palette/files";
-import { nameOf, type Unpacked } from "@/lib/palette/library";
+import { cleanName, nameOf, news, type Unpacked } from "@/lib/palette/library";
 import { library } from "@/lib/palette/saved";
 import { palette } from "@/lib/palette/store";
 import { forward, written } from "@/lib/words";
@@ -26,24 +26,26 @@ export function removeColour(id: string, hex: string): void {
 
 const NOT_KEPT = "This browser could not store your library, so what is new in it is gone when you close the page. Save it as a file to be safe.";
 
-/** Puts the palette on screen into the library, once, with its name and the tags that were typed for it. */
+/** Puts the palette on screen into the library, once. A palette that is there already takes a new name, and more tags. */
 export function keepPalette(): void {
   const { colors, title } = palette.get();
   const known = library.find(library.get(), colors);
-  if (known) {
+  const next = known && news(known, title, newTags.get());
+  if (known && !next) {
     toast(t("This palette is already in your library as “{name}”.", { name: nameOf(known) }), { id: "library" });
     return;
   }
-  const { entry, undo: back, kept } = library.add(colors, title, newTags.get());
+  const { undo: back, kept } = known && next ? library.change(known.id, next.name, next.tags) : library.add(colors, title, newTags.get());
   newTags.set("");
-  if (kept) toast.success(t("Saved “{name}” to your library", { name: nameOf(entry) }), { id: "library", action: undo(back) });
+  if (kept) toast.success(t("Saved “{name}” to your library", { name: nameOf({ name: next ? next.name : cleanName(title), colors }) }), { id: "library", action: undo(back) });
   else toast.error(t(NOT_KEPT), { id: "library" });
 }
 
 export function takeLibrary(unpacked: Unpacked): void {
-  const { added, known, undo: back, kept } = library.take(unpacked);
+  const { added, known, tagged, undo: back, kept } = library.take(unpacked);
   const notes = [
     known ? plural(known, "{count} palette was already there", "{count} palettes were already there") : "",
+    tagged ? plural(tagged, "{count} of them got new tags", "{count} of them got new tags") : "",
     unpacked.unread ? plural(unpacked.unread, "{count} colour could not be read and was left out", "{count} colours could not be read and were left out") : "",
     unpacked.cut ? plural(unpacked.cut, "{count} palette was cut to ten colours", "{count} palettes were cut to ten colours") : "",
     unpacked.broken ? plural(unpacked.broken, "{count} entry held no palette and was left out", "{count} entries held no palette and were left out") : "",
@@ -51,6 +53,7 @@ export function takeLibrary(unpacked: Unpacked): void {
   ].filter(Boolean);
   const description = notes.join(". ") || undefined;
   if (added) toast.success(plural(added, "Added {count} palette to your library", "Added {count} palettes to your library"), { id: "library", description, action: undo(back) });
+  else if (tagged) toast.success(t("Only the tags in this file were new."), { id: "library", description, action: undo(back) });
   else toast(t("There is nothing new in this file."), { id: "library", description });
 }
 
@@ -90,7 +93,7 @@ export async function bringPicture(file: Blob, name: string): Promise<boolean> {
 
 export function findPoints(): void {
   const back = resetPoints();
-  toast(t("The points are where they were found."), { id: "tool", action: back ? undefined : undefined });
+  toast(t("The points are where they were found."), { id: "tool", action: back ? undo(back) : undefined });
 }
 
 function takeSwatches({ title, all, colors, estimated }: Extract<Opened, { kind: "swatches" }>): void {

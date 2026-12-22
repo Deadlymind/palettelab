@@ -103,6 +103,10 @@ export function repairPair(colors: readonly string[], text: number, ground: numb
   return fixes.sort((a, b) => a.repair.distance - b.repair.distance);
 }
 
+/** What a repair costs: the colours that this one can be read with now, and no longer once it is `hex`. */
+export const lostWith = (colors: readonly string[], index: number, hex: string, target: number): string[] =>
+  colors.filter((other, at) => at !== index && contrastRatio(colors[index], other) >= target && contrastRatio(hex, other) < target);
+
 /** How many of all pairs in a palette reach the target. */
 export function passing(colors: readonly string[], target: number): { pass: number; all: number } {
   let pass = 0;

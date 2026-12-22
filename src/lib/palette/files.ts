@@ -22,7 +22,7 @@ const swatches = ({ title, swatches: list }: SwatchFile, name: string, estimated
     if (known) known.count += 1;
     else seen.set(hex, { hex, count: 1, from });
   }
-  return { kind: "swatches", title: name, all: list.map(({ hex }) => hex), colors: [...seen.values()], estimated };
+  return { kind: "swatches", title: title || name, all: list.map(({ hex }) => hex), colors: [...seen.values()], estimated };
 };
 
 export class NotForUs extends Error {}

@@ -43,7 +43,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Data we collect",
     body: [
-      "PaletteLab does not collect, store or transmit your palettes, your images, their file names, or any personal information.",
+      "Your palettes, your images and their file names never reach us, and we ask for no personal information.",
       "The site is delivered as static files. Like any website, the hosting provider that serves those files may keep standard technical access logs (such as IP address, browser type and time of request) for security and reliability. These logs never contain your colours or images.",
     ],
   },
@@ -57,7 +57,7 @@ const sections: { title: string; body: string[] }[] = [
   },
   {
     title: "Changes to this policy",
-    body: ["If this policy changes, the updated version will be published on this page with a new revision date.", "Last updated: December 22, 2026"],
+    body: ["If this policy changes, the updated version will be published on this page with a new revision date.", "Last updated: 22 December 2026"],
   },
 ];
 

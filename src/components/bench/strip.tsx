@@ -32,7 +32,7 @@ export function Strip() {
                 type="button"
                 aria-current={samePalette(entry.colors, colors) || undefined}
                 aria-label={t("Go back to {colors}", { colors: together(entry.colors.map(colorName)) })}
-                onClick={palette.undo}
+                onClick={() => palette.replace(entry.colors)}
               >
                 {entry.colors.map((hex, index) => (
                   <span key={index} style={{ background: hex }} />

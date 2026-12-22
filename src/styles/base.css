@@ -361,3 +361,17 @@ select.entry option {
     scroll-behavior: auto !important;
   }
 }
+
+/* A contrast theme of the system: black, white and grey become the reader's own colours, and the palette stays what it is. */
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    forced-color-adjust: none;
+    --paper: Canvas;
+    --ink: CanvasText;
+    --grey: CanvasText;
+  }
+  :is(.btn, .icon-btn):disabled {
+    color: GrayText;
+  }
+}

@@ -10,7 +10,7 @@ Press Space until the colours are right, see which of them can be read on each o
 
 - **Palettes of 2 to 10 colours** in seven harmonies: random, analogous, complementary, split-complementary, triadic, tetradic and monochrome. Lock what you like, drag the columns, add a colour between two others. A locked colour leads the harmony.
 - **A mixer** for each colour in lightness, chroma and hue, with sliders that show where they lead, number fields, HEX, RGB, HSL and OKLCH, CSS colour names, and an eyedropper where the browser has one.
-- **Contrast**: every colour as text on every other one, by WCAG 2. A pair that fails gets the nearest colour that passes, for the text and for the background, and one click takes it.
+- **Contrast**: every colour as text on every other one, by WCAG 2. A pair that fails gets the nearest colour that passes, for the text and for the background, with a word about every other pair that this would break. One click takes it.
 - **Colours from a picture**, with points that can be moved, **and from any text**: paste a style sheet, an SVG or a mail, and the colours in it are collected and counted.
 - **Scales** with eleven steps from one colour, which keeps its exact value on the step that fits.
 - **Interface colours**: twelve roles for a light and a dark theme. All 28 pairs that have to be readable are checked, and moved until they pass.

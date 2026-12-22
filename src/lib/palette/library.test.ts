@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTags, mergeLibrary, nameOf, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, takeBack, unpackLibrary } from "./library";
+import { cleanTags, mergeLibrary, nameOf, news, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, takeBack, unpackLibrary } from "./library";
 
 const saved = (id: string, name: string, colors: string[], tags: string[] = []): Saved => ({ id, name, tags, colors, createdAt: 1_700_000_000_000 });
 const swim = saved("1", "Night swim", ["#3d1145", "#ffd34d"], ["Client", "summer"]);
@@ -41,6 +41,18 @@ describe("search", () => {
     expect(found("night teal")).toEqual([]);
     expect(found("", "CLIENT")).toEqual(["1"]);
     expect(found("teal", "client")).toEqual([]);
+  });
+});
+
+describe("saving a palette that is there already", () => {
+  it("takes another name and more tags", () => {
+    expect(news(swim, " Moon  swim ", "print, SUMMER")).toEqual({ name: "Moon swim", tags: ["Client", "summer", "print"] });
+    expect(news(plain, "", "print")).toEqual({ name: "", tags: ["print"] });
+  });
+  it("says when that is nothing new", () => {
+    expect(news(swim, "", "")).toBeNull();
+    expect(news(swim, "Night swim", "client")).toBeNull();
+    expect(news({ ...swim, tags: Array.from({ length: 12 }, (_, index) => `t${index}`) }, "", "one too many")).toBeNull();
   });
 });
 
@@ -89,15 +101,15 @@ describe("the file", () => {
 
   it("adds only what is new", () => {
     const once = mergeLibrary([swim], unpackLibrary(packLibrary([swim, plain])).palettes, id, 99);
-    expect({ added: once.added, known: once.known }).toEqual({ added: 1, known: 1 });
+    expect({ added: once.added, known: once.known, tagged: once.tagged }).toEqual({ added: 1, known: 1, tagged: 0 });
     expect(once.list.map((one) => one.colors[0])).toEqual([plain.colors[0], swim.colors[0]]);
     const twice = mergeLibrary(once.list, unpackLibrary(packLibrary([swim, plain])).palettes, id, 100);
     expect({ added: twice.added, known: twice.known, total: twice.list.length }).toEqual({ added: 0, known: 2, total: 2 });
   });
 
   it("joins the tags of a palette that is already there", () => {
-    const { list } = mergeLibrary([swim], [{ ...swim, tags: ["summer", "print"] }], id, 1);
-    expect(list).toHaveLength(1);
-    expect(list[0].tags).toEqual(["Client", "summer", "print"]);
+    const { list, added, tagged } = mergeLibrary([plain, swim], [{ ...swim, tags: ["summer", "print"] }], id, 1);
+    expect({ added, tagged, total: list.length }).toEqual({ added: 0, tagged: 1, total: 2 });
+    expect(list[1].tags).toEqual(["Client", "summer", "print"]);
   });
 });

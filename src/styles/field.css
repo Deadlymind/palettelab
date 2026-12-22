@@ -137,16 +137,6 @@
     animation: slide-b 0.36s cubic-bezier(0.3, 0.1, 0.2, 1);
   }
 }
-/* Colours chosen by the reader win over ours. */
-@media (forced-colors: active) {
-  .field {
-    forced-color-adjust: none;
-  }
-  .across {
-    color: CanvasText;
-    background: Canvas;
-  }
-}
 @media print {
   .field,
   .across {

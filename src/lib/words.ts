@@ -1,4 +1,4 @@
-import { locale, rtl } from "@/i18n";
+import { locale, rtl, t } from "@/i18n";
 import { colorName } from "@/lib/color/names";
 
 /** A value such as rgb(61 17 69) inside a sentence: from left to right, also where the sentence runs the other way. */
@@ -14,3 +14,9 @@ export function namedPair(one: string, other: string): string {
 
 /** "teal and rose", the way the language on screen puts it. */
 export const together = (names: readonly string[]): string => new Intl.ListFormat(locale(), { type: "conjunction" }).format(names);
+
+/** What a repair costs: the new colour could not be read any more with the ones in `lost`. */
+export const cost = (hex: string, lost: readonly string[]): string =>
+  lost.length > 3
+    ? t("{hex} would no longer pass with {count} other colours.", { hex: written(hex), count: lost.length })
+    : t("{hex} would no longer pass with {names}.", { hex: written(hex), names: together(lost.map(colorName)) });

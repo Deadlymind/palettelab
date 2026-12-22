@@ -2,8 +2,9 @@
 import { Check, FileUp } from "lucide-react";
 import { useEffect } from "react";
 import { plural, t } from "@/i18n";
+import { toast } from "@/kit";
 import { clearText, leftOutWords, readText, takeColours } from "@/lib/bench/actions";
-import { NO_SOURCE, source } from "@/lib/bench/state";
+import { NO_SOURCE, type Source, source } from "@/lib/bench/state";
 import { single } from "@/lib/clicks";
 import { readableOn } from "@/lib/color/contrast";
 import { pickDistinct } from "@/lib/color/collect";
@@ -32,10 +33,15 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
     return () => clearTimeout(timer);
   }, [text, read]);
 
+  /** Something new here: a message that would take back what was before it goes. */
+  const change = (next: Source) => {
+    toast.dismiss("tool");
+    source.set(next);
+  };
   const toggle = (hex: string) => {
     const next = new Set(chosen);
     if (!next.delete(hex)) next.add(hex);
-    source.set({ ...now, chosen: next });
+    change({ ...now, chosen: next });
   };
   const use = found.filter(({ hex }) => chosen.has(hex)).map(({ hex }) => hex);
   const best = pickDistinct(found, MAX_COLORS);
@@ -51,7 +57,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
             placeholder={t("Paste text here")}
             spellCheck={false}
             value={text}
-            onChange={(event) => source.set(event.target.value ? { ...now, text: event.target.value, title: "" } : NO_SOURCE)}
+            onChange={(event) => change(event.target.value ? { ...now, text: event.target.value, title: "" } : NO_SOURCE)}
           />
           <div className="buttons">
             <button type="button" className="btn line" onClick={onPick}>
@@ -83,7 +89,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
                   ) : null}
                 </p>
                 {best.length !== use.length || best.some((hex) => !chosen.has(hex)) ? (
-                  <button type="button" className="as-link" onClick={() => source.set({ ...now, chosen: new Set(best) })}>
+                  <button type="button" className="as-link" onClick={() => change({ ...now, chosen: new Set(best) })}>
                     Choose the most frequent ones
                   </button>
                 ) : null}

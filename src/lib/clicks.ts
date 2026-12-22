@@ -4,10 +4,10 @@ import type { MouseEvent } from "react";
 export const single =
   (action: (event: MouseEvent) => void) =>
   (event: MouseEvent): void => {
-    if (event.detail < 99) action(event);
+    if (event.detail < 2) action(event);
   };
 
 /** Whether a button was pressed on the keyboard. When it goes away with what it removes, the focus has to go on to a neighbour. */
 export const byKeyboard = (event: MouseEvent): boolean => event.detail === 0;
 /** Moves the focus once the page has been drawn again. */
-export const focusSoon = (find: () => HTMLElement | null | undefined): void => void find;
+export const focusSoon = (find: () => HTMLElement | null | undefined): void => void requestAnimationFrame(() => find()?.focus());
