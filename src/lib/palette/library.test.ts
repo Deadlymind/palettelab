@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTags, mergeLibrary, nameOf, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, unpackLibrary } from "./library";
+import { cleanTags, mergeLibrary, nameOf, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, takeBack, unpackLibrary } from "./library";
 
 const saved = (id: string, name: string, colors: string[], tags: string[] = []): Saved => ({ id, name, tags, colors, createdAt: 1_700_000_000_000 });
 const swim = saved("1", "Night swim", ["#3d1145", "#ffd34d"], ["Client", "summer"]);
@@ -41,6 +41,27 @@ describe("search", () => {
     expect(found("night teal")).toEqual([]);
     expect(found("", "CLIENT")).toEqual(["1"]);
     expect(found("teal", "client")).toEqual([]);
+  });
+});
+
+describe("undo", () => {
+  const [a, b, c, d] = ["a", "b", "c", "d"].map((name) => saved(name, name, ["#000000", "#ffffff"]));
+  const names = (list: Saved[]) => list.map((entry) => entry.name).join("");
+  it("takes back exactly one change, whatever came after it", () => {
+    // d was saved in another tab in the meantime.
+    expect(names(takeBack([d, a, b, c], [b, c], [a, b, c]))).toBe("dbc");
+    expect(names(takeBack([d, a, c], [a, b, c], [a, c]))).toBe("dabc");
+    expect(names(takeBack([b, c], [a, b, c], [b, c]))).toBe("abc");
+    expect(names(takeBack([d], [a, b, c], []))).toBe("abcd");
+  });
+  it("gives an entry its old words back, and leaves the others alone", () => {
+    const renamed = { ...b, name: "B" };
+    const later = { ...c, name: "C" };
+    expect(names(takeBack([a, renamed, later], [a, b, c], [a, renamed, c]))).toBe("abC");
+  });
+  it("does nothing about an entry that has been deleted since", () => {
+    expect(names(takeBack([a], [a, b], [a, { ...b, name: "B" }]))).toBe("a");
+    expect(names(takeBack([b], [b], [a, b]))).toBe("b");
   });
 });
 

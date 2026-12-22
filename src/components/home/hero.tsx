@@ -36,7 +36,8 @@ export function Hero() {
           <span>This page is a palette</span>
         </h1>
         <div className="plate intro">
-          <p className="lead">Press Space and it becomes another one. Lock the colours you like, see which pairs can be read, and take the result away as CSS, design tokens or a swatch file.</p>
+          <p className="lead for-mouse">Press Space and it becomes another one. Lock the colours you like, see which pairs can be read, and take the result away as CSS, design tokens or a swatch file.</p>
+          <p className="lead for-touch">Press the button and it becomes another one. Lock the colours you like, see which pairs can be read, and take the result away as CSS, design tokens or a swatch file.</p>
           <div className="intro-buttons">
             <Generate />
             <Link className="btn line" href="/generator/">

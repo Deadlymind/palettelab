@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeftRight, Check, X } from "lucide-react";
-import { type CSSProperties, useId } from "react";
+import type { CSSProperties } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { resolve } from "@/lib/bench/refs";
@@ -52,11 +52,11 @@ export function ContrastDrawer() {
         </div>
         {/* Only something to look at: the verdicts say the same in words. */}
         <div className="contrast-show" style={{ background: ground, color: text }} aria-hidden="true">
-          <p className="contrast-large">Large text reads like this</p>
-          <p>Running text has to work much harder: on a dim screen, in the sun, and for tired eyes at the end of a long page.</p>
+          <p className="contrast-large" data-sample={t("Large text reads like this")} />
+          <p data-sample={t("Running text has to work much harder: on a dim screen, in the sun, and for tired eyes at the end of a long page.")} />
           <p className="contrast-buttons">
-            <span style={{ background: text, color: ground }}>Filled button</span>
-            <span style={{ boxShadow: "inset 0 0 0 2px currentColor" }}>Outline button</span>
+            <span style={{ background: text, color: ground }} data-sample={t("Filled button")} />
+            <span style={{ boxShadow: "inset 0 0 0 2px currentColor" }} data-sample={t("Outline button")} />
           </p>
         </div>
         <div className="contrast-say">
@@ -86,7 +86,6 @@ export function ContrastDrawer() {
 }
 
 function Repair({ text, ground, now, language }: { text: string; ground: string; now: { text: Ref; ground: Ref; target: number }; language: string }) {
-  const group = useId();
   const { target } = now;
   const fine = contrastRatio(text, ground) >= target;
   const fixes = [
@@ -111,17 +110,16 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
 
   return (
     <div className="repair">
-      <fieldset>
-        <legend>Repair to</legend>
-        <div className="repair-targets">
+      <label className="repair-target">
+        <span>Repair to</span>
+        <select className="entry" value={target} onChange={(event) => pair.set({ ...now, target: Number(event.target.value) })}>
           {TARGETS.map(([value, words]) => (
-            <label key={value}>
-              <input type="radio" name={group} checked={target === value} onChange={() => pair.set({ ...now, target: value })} />
-              <span>{t(words)}</span>
-            </label>
+            <option key={value} value={value}>
+              {t(words)}
+            </option>
           ))}
-        </div>
-      </fieldset>
+        </select>
+      </label>
       {fine ? (
         <p className="repair-fine">
           <Check size={20} strokeWidth={3} aria-hidden="true" />
@@ -133,9 +131,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
             fix ? (
               <li key={side}>
                 <button type="button" onClick={() => take(side, fix.hex)}>
-                  <span className="repair-sample" aria-hidden="true" style={side === "text" ? { background: ground, color: fix.hex } : { background: fix.hex, color: text }}>
-                    Aa
-                  </span>
+                  <span className="repair-sample" aria-hidden="true" data-sample="Aa" style={side === "text" ? { background: ground, color: fix.hex } : { background: fix.hex, color: text }} />
                   <span>
                     <strong>{words}</strong>
                     <span className="hex">{t("{old} becomes {new}", { old: (side === "text" ? text : ground).toUpperCase(), new: fix.hex.toUpperCase() })}</span>
@@ -194,11 +190,11 @@ function Matrix({ now, language }: { now: { text: Ref; ground: Ref; target: numb
                       title={`${colorName(text.hex)}, ${colorName(ground.hex)}`}
                       onClick={() => pair.set({ ...now, text: text.id, ground: ground.id })}
                     >
-                      <span className="matrix-sample" aria-hidden="true" style={{ color: text.hex }}>
-                        Aa
+                      <span className="matrix-sample" aria-hidden="true" data-sample="Aa" style={{ color: text.hex }} />
+                      <span className="num" aria-hidden="true">
+                        {formatRatio(ratio, language)}
                       </span>
-                      <span className="num">{formatRatio(ratio, language)}</span>
-                      <span>{good ? SHORT[level] : <X size={16} strokeWidth={3} aria-hidden="true" />}</span>
+                      <span aria-hidden="true">{good ? SHORT[level] : <X size={16} strokeWidth={3} />}</span>
                     </button>
                   </td>
                 );

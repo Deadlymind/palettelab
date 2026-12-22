@@ -5,8 +5,9 @@ import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { arrow } from "@/lib/arrows";
 import { removeColour } from "@/lib/bench/actions";
+import { paintPlane, widest } from "@/lib/bench/plane";
 import { mixColour, useMixedColour } from "@/lib/bench/tool";
-import { clamp, hexToOklch, hexToRgb, type Notation, type OKLCH, oklchToHex } from "@/lib/color/convert";
+import { clamp, hexToOklch, type Notation, type OKLCH, oklchToHex } from "@/lib/color/convert";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
 import { colorName } from "@/lib/color/names";
 import { maxChroma, parseColor } from "@/lib/color/parse";
@@ -161,27 +162,17 @@ function Mixer({ id, hex }: { id: string; hex: string }) {
   );
 }
 
-const PLANE = { width: 240, height: 150 };
-
 /** All colours of one hue that a screen can show: chroma to the side, lightness upwards. */
 function Plane({ mix, real, onMix }: { mix: OKLCH; real: number; onMix: (next: OKLCH) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { l, h } = mix;
-  const most = useMemo(() => Math.max(...Array.from({ length: 40 }, (_, i) => maxChroma((i + 1) / 41, h))), [h]);
+  const most = useMemo(() => widest(h), [h]);
 
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
     if (!context) return;
-    const { width, height } = PLANE;
-    const image = context.createImageData(width, height);
-    for (let y = 0; y < height; y++) {
-      const light = 1 - y / (height - 1);
-      const end = Math.min(width - 1, Math.round((maxChroma(light, h) / most) * (width - 1)));
-      for (let x = 0; x <= end; x++) {
-        const { r, g, b } = hexToRgb(oklchToHex({ l: light, c: (x / (width - 1)) * most, h }));
-        image.data.set([r, g, b, 255], (y * width + x) * 4);
-      }
-    }
+    const image = context.createImageData(context.canvas.width, context.canvas.height);
+    paintPlane(image, h, most);
     context.putImageData(image, 0, 0);
   }, [h, most]);
 
@@ -217,7 +208,7 @@ function Plane({ mix, real, onMix }: { mix: OKLCH; real: number; onMix: (next: O
         if (event.currentTarget.hasPointerCapture(event.pointerId)) go(event);
       }}
     >
-      <canvas ref={canvas} width={PLANE.width} height={PLANE.height} aria-hidden="true" />
+      <canvas ref={canvas} width={360} height={270} aria-hidden="true" />
       <span className="spot" style={{ left: `${(real / most) * 100}%`, top: `${(1 - l) * 100}%`, background: oklchToHex(mix) }} />
     </div>
   );

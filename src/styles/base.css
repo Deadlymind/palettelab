@@ -135,6 +135,11 @@ summary {
     display: block;
   }
 }
+/* A sample of the visitor's own colours, readable or not. It is a picture of text, so it is not text. */
+[data-sample]::before {
+  content: attr(data-sample);
+  content: attr(data-sample) / "";
+}
 .num {
   font-variant-numeric: tabular-nums;
 }

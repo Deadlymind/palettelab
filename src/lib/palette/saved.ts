@@ -1,6 +1,6 @@
 // The visitor's library in this browser, and what can be done to it. Each step can be taken back.
 import { edited } from "@/kit/edits";
-import { cleanName, cleanTags, mergeLibrary, readLibrary, type Saved, type Unpacked } from "./library";
+import { cleanName, cleanTags, mergeLibrary, readLibrary, type Saved, takeBack, type Unpacked } from "./library";
 import { samePalette } from "./recent";
 import { shelf } from "./shelf";
 
@@ -18,7 +18,7 @@ function put(next: Saved[]): { undo: () => void; kept: boolean } {
   return {
     kept,
     undo: () => {
-      shelved.set(before);
+      shelved.set(takeBack(shelved.get(), before, next));
       edited();
     },
   };

@@ -2,51 +2,57 @@
 import { Copy, Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
-import { copy, fileName, save, toast } from "@/kit";
+import { copy, fileName, save, SendMenu, toast } from "@/kit";
+import { formatOf, type FormatId } from "@/lib/color/export";
 
 type Props = {
+  format: FormatId;
   /** The text of the file, or a picture of what is in it when it has none. */
   text?: string;
   children?: ReactNode;
-  label: string;
   /** Name without its ending. */
   title: string;
-  ending: string;
   make: () => Blob | Promise<Blob>;
-  more?: ReactNode;
+  /** What can be chosen about this file, beside its buttons. */
+  choices?: ReactNode;
 };
 
-/** A file as it will be saved, with the buttons that copy and save exactly this. */
-export function FileView({ text, children, label, title, ending, make, more }: Props) {
+/** A file as it will be saved, below the buttons that copy and save exactly this. */
+export function FileView({ format, text, children, title, make, choices }: Props) {
+  const { label, ending, type } = formatOf(format);
+  const name = fileName(title, ending);
   const download = async () => {
     try {
-      save(await make(), fileName(title, ending));
+      save(await make(), name);
     } catch {
       toast.error(t("This file could not be made in this browser. Try another format."));
     }
   };
   return (
     <div className="file">
+      <div className="file-bar">
+        {choices}
+        <div className="file-buttons">
+          <button type="button" className="btn" onClick={() => void download()}>
+            <Download size={18} aria-hidden="true" />
+            Download
+          </button>
+          {text === undefined ? null : (
+            <button type="button" className="btn line" onClick={() => void copy(text, t("{format} copied", { format: t(label) }))}>
+              <Copy size={18} aria-hidden="true" />
+              Copy
+            </button>
+          )}
+          <SendMenu like={{ name, type }} make={async () => [new File([await make()], name, { type })]} className="btn line" iconSize={18} />
+        </div>
+      </div>
       {text === undefined ? (
-        <div className="file-picture">{children}</div>
+        children
       ) : (
         <pre tabIndex={0} aria-label={t("Preview of the file")}>
           <code>{text}</code>
         </pre>
       )}
-      <div className="file-buttons">
-        {text === undefined ? null : (
-          <button type="button" className="btn line" onClick={() => void copy(text, t("{format} copied", { format: label }))}>
-            <Copy size={18} aria-hidden="true" />
-            Copy
-          </button>
-        )}
-        <button type="button" className="btn" onClick={() => void download()}>
-          <Download size={18} aria-hidden="true" />
-          Download
-        </button>
-        {more}
-      </div>
     </div>
   );
 }

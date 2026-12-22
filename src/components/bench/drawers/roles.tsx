@@ -2,16 +2,16 @@
 import { Check, X } from "lucide-react";
 import { type CSSProperties, useId, useState } from "react";
 import { t } from "@/i18n";
+import { copyColour } from "@/lib/bench/actions";
 import { resolve } from "@/lib/bench/refs";
 import { leads, sheetSettings } from "@/lib/bench/state";
 import { formatRatio } from "@/lib/color/contrast";
 import { formatColor } from "@/lib/color/convert";
-import { themesToTokens } from "@/lib/color/export";
+import { formatOf, themesToTokens } from "@/lib/color/export";
 import { colorName } from "@/lib/color/names";
 import { checkTheme, makeThemes, ROLE_USE, ROLES, type Theme, type ThemeId, themesToCss } from "@/lib/color/roles";
 import { usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
-import { copyColour } from "@/lib/bench/actions";
 import { Drawer } from "../drawer";
 import { FileView } from "../file-view";
 import { NotationChoice } from "../notation-choice";
@@ -37,7 +37,6 @@ export function RolesDrawer() {
   const all = [...checks.light, ...checks.dark];
   const good = all.filter(({ pass }) => pass).length;
   const text = file === "css" ? themesToCss(themes, (hex) => formatColor(hex, settings.notation)) : themesToTokens(themes);
-  const type = file === "css" ? "text/css" : "application/json";
 
   return (
     <Drawer title="Interface colours" about="Twelve roles for a light and a dark theme, taken from this palette. Every pair that has to be read is checked, and moved until it passes." className="roles-drawer">
@@ -45,10 +44,6 @@ export function RolesDrawer() {
         <div className="roles-side">
           <Lead label={t("Accent, for main buttons and links")} chosen={chosen.accent} onPick={(accent) => leads.set({ ...chosen, accent })} />
           <Lead label={t("Highlight, for badges and marks")} chosen={chosen.highlight} onPick={(highlight) => leads.set({ ...chosen, highlight })} />
-          <p className="roles-sum">
-            {good === all.length ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <X size={20} strokeWidth={3} aria-hidden="true" />}
-            <span>{t("{pass} of {all} checks pass", { pass: good, all: all.length })}</span>
-          </p>
         </div>
         <div className="roles-show">
           {THEMES.map(([id, name]) => (
@@ -56,6 +51,10 @@ export function RolesDrawer() {
           ))}
         </div>
         <div className="roles-table">
+          <p className="roles-sum">
+            {good === all.length ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <X size={20} strokeWidth={3} aria-hidden="true" />}
+            <span>{t("{pass} of {all} checks pass", { pass: good, all: all.length })}</span>
+          </p>
           <table>
             <thead>
               <tr>
@@ -99,21 +98,28 @@ export function RolesDrawer() {
           </table>
         </div>
         <div className="roles-file">
-          <div className="file-choices">
-            <fieldset className="notation">
-              <legend>Format</legend>
-              <div className="choices">
-                {(["css", "tokens"] as const).map((id) => (
-                  <label key={id}>
-                    <input type="radio" className="unseen" name="roles-file" checked={file === id} onChange={() => setFile(id)} />
-                    {id === "css" ? t("CSS variables") : t("Design tokens")}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {file === "css" ? <NotationChoice value={settings.notation} onPick={(notation) => sheetSettings.set({ ...settings, notation })} /> : null}
-          </div>
-          <FileView text={text} label={file === "css" ? t("CSS variables") : t("Design tokens")} title={`${title || "palette"} theme`} ending={file === "css" ? "css" : "tokens.json"} make={() => new Blob([text], { type: `${type};charset=utf-8` })} />
+          <FileView
+            format={file}
+            text={text}
+            title={`${title || "palette"} theme`}
+            make={() => new Blob([text], { type: `${formatOf(file).type};charset=utf-8` })}
+            choices={
+              <>
+                <fieldset className="notation">
+                  <legend>Format</legend>
+                  <div className="choices">
+                    {(["css", "tokens"] as const).map((id) => (
+                      <label key={id}>
+                        <input type="radio" className="unseen" name="roles-file" checked={file === id} onChange={() => setFile(id)} />
+                        {t(formatOf(id).label)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {file === "css" ? <NotationChoice value={settings.notation} onPick={(notation) => sheetSettings.set({ ...settings, notation })} /> : null}
+              </>
+            }
+          />
         </div>
       </div>
     </Drawer>

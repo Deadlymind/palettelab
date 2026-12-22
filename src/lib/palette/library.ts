@@ -100,6 +100,25 @@ export function unpackLibrary(text: string): Unpacked {
   return result;
 }
 
+/** Takes one change back, from `after` to `before`, and leaves alone what has happened since, here or in another tab. */
+export function takeBack(now: readonly Saved[], before: readonly Saved[], after: readonly Saved[]): Saved[] {
+  const was = new Map(before.map((entry) => [entry.id, entry]));
+  const became = new Map(after.map((entry) => [entry.id, entry]));
+  // What the change added goes. What it altered is as it was.
+  const list = now.flatMap((entry) => {
+    const old = was.get(entry.id);
+    if (!old) return became.has(entry.id) ? [] : [entry];
+    return became.get(entry.id) === old ? [entry] : [old];
+  });
+  // What it removed stands behind its old neighbour again.
+  before.forEach((entry, at) => {
+    if (became.has(entry.id) || list.some(({ id }) => id === entry.id)) return;
+    const neighbour = before.slice(0, at).findLast(({ id }) => list.some((other) => other.id === id));
+    list.splice(neighbour ? list.findIndex(({ id }) => id === neighbour.id) + 1 : 0, 0, entry);
+  });
+  return list;
+}
+
 /** Adds palettes from a file. One with the same name and colours stays as it is, and only gains the tags. */
 export function mergeLibrary(mine: readonly Saved[], incoming: readonly Omit<Saved, "id">[], id: () => string, now: number): { list: Saved[]; added: number; known: number } {
   const list = [...mine];

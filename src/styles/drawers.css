@@ -96,7 +96,7 @@
 }
 .mix {
   display: grid;
-  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr) minmax(12rem, 16rem);
+  grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr) minmax(20rem, 22rem);
   gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
 }
 .plane {
@@ -352,19 +352,21 @@
 .file code {
   font: inherit;
 }
+.file-bar,
 .file-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-.file-buttons .btn {
-  min-height: 2.75rem;
-}
-.file-choices {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem 1.5rem;
+}
+.file-buttons {
+  gap: 0.6rem;
+}
+.file-bar .btn {
+  min-height: 2.75rem;
+}
+.file-bar .labelled {
+  width: 12rem;
 }
 .notation {
   min-width: 0;
@@ -373,8 +375,7 @@
   border: 0;
 }
 .notation legend,
-.pick legend,
-.repair legend {
+.pick legend {
   padding: 0;
   margin-block-end: 0.35rem;
   font-weight: 600;
@@ -490,21 +491,17 @@
   grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
   gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
 }
-.scale-side,
-.scale-file {
+.scale-side {
   display: grid;
   gap: 1rem;
   align-content: start;
-}
-.scale-file .labelled {
-  width: 13rem;
 }
 
 /* Contrast */
 .contrast {
   display: grid;
-  grid-template: "pick show say" auto "all all repair" auto / minmax(15rem, 20rem) minmax(0, 1fr) minmax(17rem, 21rem);
-  gap: 1.75rem clamp(1.5rem, 3vw, 3rem);
+  grid-template: "pick show say" 1fr "pick repair say" auto "all all all" auto / minmax(15rem, 20rem) minmax(0, 1fr) minmax(17rem, 21rem);
+  gap: 1.1rem clamp(1.5rem, 3vw, 3rem);
 }
 .contrast-pick {
   grid-area: pick;
@@ -519,15 +516,15 @@
 .contrast-show {
   grid-area: show;
   display: grid;
-  gap: 1rem;
+  gap: 0.8rem;
   align-content: center;
-  padding: clamp(1.5rem, 3vw, 3rem);
+  padding: 1.35rem clamp(1.25rem, 2vw, 2rem);
 }
 .contrast-show p {
-  max-width: 34rem;
+  max-width: 38rem;
 }
 .contrast-large {
-  font-size: clamp(2rem, 3.6vw, 3.5rem);
+  font-size: clamp(2rem, 3.4vw, 3.25rem);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.045em;
@@ -539,7 +536,12 @@
   font-weight: 600;
 }
 .contrast-buttons span {
-  padding: 0.7rem 1.1rem;
+  padding: 0.55rem 1rem;
+}
+@media (max-height: 800px) {
+  .contrast-buttons {
+    display: none;
+  }
 }
 .contrast-say {
   grid-area: say;
@@ -572,33 +574,30 @@
 }
 .repair {
   grid-area: repair;
+  display: grid;
+  gap: 0.75rem;
 }
-.repair fieldset {
-  margin: 0 0 1rem;
-  padding: 0;
-  border: 0;
-}
-.repair-targets label {
+.repair-target {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 2.25rem;
-  cursor: pointer;
+  gap: 0.35rem 0.9rem;
+  font-weight: 600;
 }
-.repair input[type="radio"] {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
-  accent-color: var(--ink);
+.repair-target .entry {
+  width: auto;
+  max-width: 100%;
 }
 .repair ul {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.6rem;
 }
 .repair ul button {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
+  grid-template-columns: 4.5rem minmax(0, 1fr);
   width: 100%;
+  height: 100%;
   padding: 0;
   border: 2px solid var(--ink);
   background: transparent;
@@ -762,52 +761,92 @@
 .preview-drawer .drawer-body {
   padding: 0;
 }
+/* All four stand beside each other as high as the drawer allows; the poster keeps its shape. */
 .gallery {
+  --high: clamp(22rem, 51dvh, 34rem);
   display: grid;
-  grid-template-columns: 24rem 20rem 20rem minmax(46rem, 1fr);
-  height: 31rem;
+  grid-template-columns: calc(var(--high) * 0.75) minmax(17rem, 3fr) minmax(17rem, 3fr) minmax(23rem, 5fr);
+  height: var(--high);
   overflow-x: auto;
 }
 .gallery > div {
+  display: grid;
   overflow: hidden;
 }
 .gallery-poster {
   background: var(--dark);
 }
+/* The phone is cut by the lower edge of its field, wherever that is. */
 .gallery-phone {
-  padding: 2rem 3.25rem 0;
+  align-items: safe end;
+  justify-items: center;
+  padding: 1.75rem 1rem 0;
   background: var(--loud);
 }
+.gallery-phone .art {
+  max-width: 15rem;
+}
 .gallery-book {
-  display: grid;
-  align-items: center;
-  padding: 1.75rem;
+  place-items: center;
+  padding: 1.5rem;
   background: var(--mid);
 }
+.gallery-book .art {
+  height: 100%;
+  max-height: 24rem;
+}
 .gallery-chart {
-  padding: 2.25rem 2.5rem;
+  padding: 1.75rem 1.75rem 1.25rem;
   background: var(--light);
+}
+.gallery .chart {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 1.1rem;
+}
+.gallery .chart-title {
+  margin-block-end: 0.4rem;
+  font-size: 2.25rem;
+}
+.gallery .chart-words ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  margin-block-start: 0.8rem;
+  font-size: 0.9375rem;
+}
+.gallery .chart-words li {
+  gap: 0.45rem;
+}
+.gallery .bars {
+  gap: 0.6rem;
+  min-height: 9rem;
 }
 
 /* Interface colours */
 .roles {
   display: grid;
-  grid-template: "side table" auto "show table" auto "file file" auto / minmax(0, 6fr) minmax(0, 6fr);
-  gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
+  grid-template: "side side" auto "show table" auto "file file" auto / minmax(0, 6fr) minmax(0, 6fr);
+  gap: 1.4rem clamp(1.5rem, 3vw, 3rem);
 }
 .roles-side {
   grid-area: side;
   display: grid;
-  gap: 1rem;
+  grid-template-columns: subgrid;
 }
 .roles-sum {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  margin-block-end: 0.75rem;
+  font-size: 1.1875rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .roles-show {
   grid-area: show;
+  align-self: start;
+  position: sticky;
+  inset-block-start: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
@@ -866,8 +905,7 @@
 }
 .roles-file {
   grid-area: file;
-  display: grid;
-  gap: 1rem;
+  min-width: 0;
 }
 .specimen {
   padding: 1.6rem clamp(1rem, 1.8vw, 1.75rem);
@@ -1079,10 +1117,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .contrast {
-    grid-template: "pick show" auto "say show" auto "repair repair" auto "all all" auto / minmax(15rem, 20rem) minmax(0, 1fr);
+    grid-template: "pick show" 1fr "pick repair" auto "say say" auto "all all" auto / minmax(15rem, 20rem) minmax(0, 1fr);
   }
   .roles {
     grid-template: "side" auto "show" auto "table" auto "file" auto / minmax(0, 1fr);
+  }
+  .roles-side {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.5rem;
+  }
+  .roles-show {
+    position: static;
   }
   .vision {
     grid-template: "words colours" auto "words alike" auto / minmax(12rem, 18rem) minmax(0, 1fr);
@@ -1227,11 +1272,17 @@
     height: auto;
     overflow: visible;
   }
-  .gallery-phone {
-    padding: 1.75rem 3rem 0;
+  .gallery-phone .art {
+    max-width: 17rem;
   }
   .gallery-chart {
     padding: 1.75rem 1rem;
+  }
+  .gallery .bars {
+    min-height: 15rem;
+  }
+  .roles-side {
+    grid-template-columns: minmax(0, 1fr);
   }
   .roles-show {
     grid-template-columns: minmax(0, 1fr);

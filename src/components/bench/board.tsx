@@ -4,8 +4,9 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, u
 import { ColumnLabel, CopyColumn, LockColumn, useNearColumn } from "@/components/field/column";
 import { rtl, t } from "@/i18n";
 import { copyColour, removeColour } from "@/lib/bench/actions";
-import { eyes } from "@/lib/bench/state";
-import { mixColour, useMixedColour } from "@/lib/bench/tool";
+import { eyes, pair } from "@/lib/bench/state";
+import { mixColour, openTool, useMixedColour } from "@/lib/bench/tool";
+import { contrastRatio, formatRatio, WCAG, wcagLevel } from "@/lib/color/contrast";
 import { formatColor, type Notation } from "@/lib/color/convert";
 import { simulate } from "@/lib/color/cvd";
 import { MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
@@ -17,6 +18,36 @@ const VALUES: Notation[] = ["rgb", "hsl", "oklch"];
 
 /** Where a column is on its way to: `by` pixels from its place, over the place `to`. */
 type Drag = { from: number; to: number; by: number; size: number; down: boolean };
+
+/** The colours of the palette that can carry text on this one, written on it. */
+function Readable({ ground }: { ground: string }) {
+  const language = useLocale();
+  const { swatches } = usePalette();
+  const under = swatches.find(({ id }) => id === ground);
+  if (!under) return null;
+  const texts = swatches.map(({ id, hex }, index) => ({ id, hex, index, ratio: contrastRatio(hex, under.hex) })).filter(({ ratio }) => ratio >= WCAG.aaNormal);
+  return (
+    <div className="col-pairs">
+      {texts.map(({ id, hex, index, ratio }) => {
+        const words = t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: hex.toUpperCase(), bg: under.hex.toUpperCase(), ratio: formatRatio(ratio, language), level: t(wcagLevel(ratio)) });
+        return (
+          <button
+            key={id}
+            type="button"
+            data-sample="Aa"
+            style={{ color: `var(--c${index})` }}
+            aria-label={words}
+            title={words}
+            onClick={() => {
+              pair.set({ text: id, ground, target: WCAG.aaNormal });
+              openTool("contrast");
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 /** The palette of the workspace: every column with all that can be done to it. */
 export function Board() {
@@ -128,6 +159,7 @@ export function Board() {
               ) : null}
             </div>
             <div className="col-values">
+              <Readable ground={id} />
               {VALUES.map((notation) => {
                 const written = formatColor(hex, notation);
                 return (

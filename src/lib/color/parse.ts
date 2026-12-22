@@ -139,11 +139,13 @@ export function parseAs(input: string, notation: Notation): string | null {
 /** How far a colour of this lightness and hue can go before screens cannot show it. */
 export function maxChroma(l: number, h: number): number {
   if (l <= 0 || l >= 1) return 0;
+  // Close to black every value is tiny, and so has to be what still counts as nothing.
+  const slack = 1e-4 * l ** 3;
   let low = 0;
   let high = 0.4;
   for (let step = 0; step < 18; step++) {
     const c = (low + high) / 2;
-    if (oklabToLinear(oklchToOklab({ l, c, h })).every((value) => value >= -1e-4 && value <= 1.0001)) low = c;
+    if (oklabToLinear(oklchToOklab({ l, c, h })).every((value) => value >= -slack && value <= 1 + slack)) low = c;
     else high = c;
   }
   return low;

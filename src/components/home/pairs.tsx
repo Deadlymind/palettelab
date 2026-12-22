@@ -46,9 +46,7 @@ export function Pairs() {
                   aria-label={t("Text {fg} on background {bg}: {ratio} to 1, {level}", { fg: text.hex.toUpperCase(), bg: ground.hex.toUpperCase(), ratio: number, level: t(wcagLevel(ratio)) })}
                   onClick={() => setPicked([text.id, ground.id])}
                 >
-                  <span className="pair-sample" style={{ color: text.hex }} translate="no" aria-hidden="true">
-                    Aa
-                  </span>
+                  <span className="pair-sample" style={{ color: text.hex }} data-sample="Aa" aria-hidden="true" />
                   <span className="pair-ratio num">
                     {good ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <X size={16} strokeWidth={3} aria-hidden="true" />}
                     {number}
@@ -111,7 +109,6 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
             </button>
           </div>
         ) : null}
-        {!fine && !best ? <p>Neither colour can reach 4.5 to 1 against the other without losing its hue.</p> : null}
       </div>
     </div>
   );
@@ -120,7 +117,7 @@ function Bench({ text, ground, language, onNext }: { text: number; ground: numbe
 function Sample({ title, front, behind, language }: { title: string; front: string; behind: string; language: string }) {
   return (
     <figure className="bench-sample" style={{ background: behind, color: front }}>
-      <p aria-hidden="true">Can you read this from the other side of the pool?</p>
+      <p aria-hidden="true" data-sample={t("Can you read this from the other side of the pool?")} />
       <figcaption>
         <span>{title}</span>
         <span className="num">{t("{ratio} to 1", { ratio: formatRatio(contrastRatio(front, behind), language) })}</span>

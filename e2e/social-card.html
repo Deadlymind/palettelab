@@ -1,0 +1,19 @@
+<style>
+  .card, .card h2 { position: absolute; inset: 0; margin: 0; }
+  /* The same box for the colours and the words, so that the ink changes exactly where the columns do. */
+  .card h2 { display: grid; align-content: safe center; padding: 104px 44px 28px; font-family: var(--font); font-weight: 700; font-size: 164px; line-height: 0.84; letter-spacing: -0.06em; text-align: start; text-wrap: balance; hyphens: manual; }
+  .card h2 span { padding-block-end: 0.14em; }
+  .card p { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: flex; align-items: center; gap: 18px; width: 360px; height: 96px; margin: 0; padding-inline-start: 44px; background: #ffffff; color: #000000; font: 700 40px/1 var(--font); letter-spacing: -0.04em; }
+  .card img { width: 52px; height: 52px; }
+  /* The size follows the longest line of each language. */
+  html:not([lang="en"]) .card h2 { font-size: 126px; line-height: 0.92; letter-spacing: -0.055em; }
+  html[lang="vi"] .card h2 { font-size: 118px; line-height: 1.08; }
+  html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card h2 { font-size: 104px; line-height: 1.32; letter-spacing: 0; }
+  html:is([lang="ja"], [lang="zh"], [lang="ko"]) .card h2 { font-size: 118px; line-height: 1.14; letter-spacing: -0.02em; }
+  html[lang="ko"] .card h2 { word-break: keep-all; }
+  html[lang="ja"] .card h2 { font-size: 104px; word-break: auto-phrase; }
+</style>
+<div class="card field">
+  <h2 class="across" data-fit><span>{{text}}</span></h2>
+  <p><img src="/icon.svg" alt="">{{name}}</p>
+</div>

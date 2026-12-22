@@ -37,6 +37,7 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
     source.set({ ...now, chosen: next });
   };
   const use = found.filter(({ hex }) => chosen.has(hex)).map(({ hex }) => hex);
+  const best = pickDistinct(found, MAX_COLORS);
   const full = use.length >= MAX_COLORS;
 
   return (
@@ -80,8 +81,8 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
                     </span>
                   ) : null}
                 </p>
-                {found.length > MIN_COLORS ? (
-                  <button type="button" className="as-link" onClick={() => source.set({ ...now, chosen: new Set(pickDistinct(found, MAX_COLORS)) })}>
+                {best.length !== use.length || best.some((hex) => !chosen.has(hex)) ? (
+                  <button type="button" className="as-link" onClick={() => source.set({ ...now, chosen: new Set(best) })}>
                     Choose the most frequent ones
                   </button>
                 ) : null}

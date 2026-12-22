@@ -160,10 +160,10 @@
     padding-inline: 0.15rem;
   }
 }
-/* The plates end on the edge or in the middle of a column, never just beside one. */
+/* The plates end on the edge or in the middle of a column, never just beside one. Columns are painted a pixel wider than they are. */
 @supports (width: round(up, 1px, 1px)) {
   .mark {
-    min-width: round(up, 11.5rem, 50cqw / var(--n));
+    min-width: calc(round(up, 11.5rem, 50cqw / var(--n)) + 1px);
   }
   .tools {
     justify-content: flex-end;
@@ -171,7 +171,7 @@
   }
   @media (max-width: 700px) {
     .mark {
-      min-width: round(up, 8.9rem, 50cqw / var(--n));
+      min-width: calc(round(up, 8.9rem, 50cqw / var(--n)) + 1px);
     }
     .tools {
       min-width: round(up, 11.4rem, 50cqw / var(--n));

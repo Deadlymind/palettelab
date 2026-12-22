@@ -111,11 +111,11 @@ function SaveForm({ list }: { list: readonly Saved[] }) {
         <span>Tags, with commas between them</span>
         <input className="entry" dir="auto" translate="no" value={tags} maxLength={200} placeholder={t("client, spring")} autoComplete="off" onChange={(event) => setTags(event.target.value)} />
       </label>
+      {known ? <p className="quiet">The palette above is in your library already.</p> : null}
       <button type="submit" className="btn" disabled={known !== undefined}>
         <BookmarkPlus size={20} aria-hidden="true" />
         Save
       </button>
-      {known ? <p className="quiet">The palette above is in your library already.</p> : null}
     </form>
   );
 }

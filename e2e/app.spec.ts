@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { png } from "./samples";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { covered, overflow, settle, shoot, sizes, watch } from "./site";
 
 /** A palette of the visitor's own, as a link brings it. */
 const OWN = ["#101820", "#f2aa4c", "#e8e4d9", "#2f6690", "#d1495b"];
@@ -132,16 +132,18 @@ test("the palette can be sorted, extended, cut and copied", async ({ page }) => 
   await undoInMessage(page);
   await expect.poll(() => colours(page)).toEqual([a, b, c, d, e]);
 
+  await button(page, `Copy ${a}`).click();
+  await expect.poll(() => clipboard(page)).toBe(a);
+  await button(page, "Copy rgb(16 24 32)").click();
+  await expect.poll(() => clipboard(page)).toBe("rgb(16 24 32)");
+  await button(page, "Share").click();
+  await expect.poll(() => clipboard(page)).toMatch(/\/generator\/#p=101820-f2aa4c-e8e4d9-2f6690-d1495b$/);
+
   await columns(page).nth(1).hover();
   await button(page, "Add a colour between 1 and 2").click();
   await expect(columns(page)).toHaveCount(6);
   const [, added] = await colours(page);
   expect([a, b, c, d, e]).not.toContain(added);
-
-  await button(page, `Copy ${a}`).click();
-  await expect.poll(() => clipboard(page)).toBe(a);
-  await button(page, "Copy rgb(16 24 32)").click();
-  await expect.poll(() => clipboard(page)).toBe("rgb(16 24 32)");
   expect(problems).toEqual([]);
 });
 
@@ -357,8 +359,8 @@ test("the library keeps names and tags, finds them, and travels as one file", as
   await tool.getByRole("button", { name: "Delete Harbour at seven" }).click();
 
   await page.locator("input[type=file]").setInputFiles({ name: "from-a-friend.json", mimeType: "application/json", buffer: file.data });
-  await expect(page.locator(".k-toast")).toContainText("Added 1 palette to your library");
-  await expect(page.locator(".k-toast")).toContainText("1 palette was already there");
+  const told = page.locator(".k-toast").filter({ hasText: "Added 1 palette to your library" });
+  await expect(told).toContainText("1 palette was already there");
   await tool.getByRole("button", { name: "Load Harbour at seven (5 colours)" }).click();
   await expect.poll(() => colours(page)).toEqual(upper(OWN));
 
@@ -404,13 +406,14 @@ test("a scale keeps the colour it is made of", async ({ page }) => {
 test("shows the palette to other eyes, and says so", async ({ page }) => {
   await start(page, linkTo(OWN, "vision"));
   await drawer(page).getByText("Achromatopsia").click();
-  await expect(page.getByText("Shown as with Achromatopsia")).toBeVisible();
+  const note = page.getByText("The columns are shown as with Achromatopsia");
+  await expect(note).toBeVisible();
   const seen = await page.locator(".board").evaluate((board) => getComputedStyle(board).getPropertyValue("--c1").trim());
   expect(seen).toMatch(/^#(\w\w)\1\1$/);
   expect(await colours(page)).toEqual(upper(OWN));
   await shoot(page, "palettelab-vision");
   await button(page, "Show the real colours").click();
-  await expect(page.getByText("Shown as with Achromatopsia")).toBeHidden();
+  await expect(note).toBeHidden();
 });
 
 test("goes back to one of the last palettes", async ({ page }) => {
@@ -471,10 +474,15 @@ for (const size of ["desktop", "phone"] as const)
           await expect(button(page, "Use as palette")).toBeVisible();
         }
         if (tool === "text") await button(page, "Try a sample").click();
-        found.push(...(await overflow(page)).map((one) => `${tool} is too wide: ${one}`), ...(await serious(page)).map((one) => `${tool} ${one}`));
         await page.waitForTimeout(200);
         const picture = await page.screenshot({ type: "jpeg", quality: 82 });
         pictures.push(picture.toString("base64"));
+        found.push(
+          ...(await overflow(page)).map((one) => `${tool} is too wide: ${one}`),
+          // A column goes on below the drawer. It is copied with a click above it.
+          ...(await covered(page)).filter((one) => !one.includes("col-copy")).map((one) => `${tool}: ${one}`),
+          ...(await serious(page)).map((one) => `${tool} ${one}`),
+        );
       }
       // All of them side by side, for people to look at.
       const wide = phone ? 390 : 960;

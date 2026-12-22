@@ -7,8 +7,16 @@
   min-height: 34rem;
   overflow: hidden;
 }
+/* Messages float in the empty middle of the columns, and right above the last rows while a drawer is open. */
 body:has(.ws) {
-  --k-toast-bottom: 8.75rem;
+  --foot: 7.6rem;
+  --k-toast-bottom: calc(var(--foot) + 11.75rem);
+}
+body:has(.seen-as) {
+  --foot: 10.35rem;
+}
+body:has(.ws[data-tool]) {
+  --k-toast-bottom: calc(var(--foot) + 1rem);
 }
 .no-script {
   position: absolute;
@@ -94,6 +102,24 @@ body:has(.ws) {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+/* What can be written on this colour, in the colours themselves */
+.col-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block-end: 0.4rem;
+}
+.col-pairs button {
+  min-height: 2.75rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  cursor: pointer;
+}
+.col-pairs button:hover {
+  text-decoration: none;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
 .ws[data-tool] .col-values,
 .ws[data-tool] .seam {
   visibility: hidden;
@@ -158,32 +184,37 @@ body:has(.ws) {
     display: none;
   }
 }
+/* Two by two where four do not fit beside each other. Under a drawer there is only room for the first two. */
 @container (max-width: 11.5rem) {
   .cols li .col-tools,
   .cols li:not(:first-child) .col-tools {
-    inset-inline-start: 0;
+    inset-inline: 0 auto;
+    width: 5.5rem;
+  }
+  .cols li:first-child .col-tools {
+    inset-inline-start: calc(var(--side) - 0.75rem);
   }
   .board .col-label .hex {
     font-size: 1.125rem;
   }
+  .ws[data-tool] :is(.col-grip, .col-remove) {
+    display: none;
+  }
 }
 
+/* Above everything else that is at hand: these are not the real colours. */
 .seen-as {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 0;
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 1rem;
-  min-height: var(--head);
-  padding: 0.5rem 1.25rem;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  min-height: 2.75rem;
+  padding-inline: var(--side);
+  background: var(--ink);
+  color: var(--paper);
+  --here: var(--paper);
   font-weight: 600;
-  white-space: nowrap;
-}
-[dir="rtl"] .seen-as {
-  transform: translateX(50%);
+  line-height: 1.2;
 }
 .as-link {
   min-height: 2.75rem;
@@ -358,7 +389,10 @@ body:has(.ws) {
     margin-inline-start: auto;
   }
   body:has(.ws) {
-    --k-toast-bottom: 12rem;
+    --foot: 11.1rem;
+  }
+  body:has(.seen-as) {
+    --foot: 13.85rem;
   }
 }
 
@@ -425,8 +459,12 @@ body:has(.ws) {
   .strip-btn {
     padding-inline: 0.7rem;
   }
+  /* The icon alone has to do, the word is still read aloud. */
   .strip-btn span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .strip-empty {
     margin-inline: 0.5rem;
@@ -474,17 +512,16 @@ body:has(.ws) {
     padding-inline: 0.9rem;
   }
   .seen-as {
-    inset-block-start: var(--head);
-    inset-inline: 0;
-    transform: none;
-    justify-content: space-between;
-    min-height: 0;
-    padding: 0 1rem;
+    padding-inline: 0.9rem;
     font-size: 0.9375rem;
-    white-space: normal;
   }
-  body:has(.ws) {
-    --k-toast-bottom: 10.5rem;
+  body:has(.ws),
+  body:has(.ws[data-tool]) {
+    --foot: 9.7rem;
+    --k-toast-bottom: calc(var(--foot) + 0.75rem);
+  }
+  body:has(.seen-as) {
+    --foot: 12.45rem;
   }
 }
 @media (max-width: 700px) {
@@ -498,5 +535,8 @@ body:has(.ws) {
 @media (max-height: 640px) {
   .col-values {
     display: none;
+  }
+  body:has(.ws) {
+    --k-toast-bottom: calc(var(--foot) + 1rem);
   }
 }

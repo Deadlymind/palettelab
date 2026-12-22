@@ -44,11 +44,11 @@ export function Strip() {
         <p className="strip-empty">The last twenty palettes stay here, so nothing you pass by is lost.</p>
       )}
       <div className="strip-end">
-        <button type="button" className="strip-btn" onClick={() => keepPalette()}>
+        <button type="button" className="strip-btn" title={t("Save to the library")} onClick={() => keepPalette()}>
           <BookmarkPlus size={20} aria-hidden="true" />
           <span>Save</span>
         </button>
-        <button type="button" className="strip-btn" aria-label={t("Copy a link to this palette")} title={t("Copy a link to this palette")} onClick={() => void copy(shareUrl(colors, location.origin, language), t("Share link copied"))}>
+        <button type="button" className="strip-btn" title={t("Copy a link to this palette")} onClick={() => void copy(shareUrl(colors, location.origin, language), t("Share link copied"))}>
           <Link2 size={20} aria-hidden="true" />
           <span>Share</span>
         </button>

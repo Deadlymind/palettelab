@@ -322,8 +322,8 @@ body:has(.follow) {
 /* The caption has to be readable where the sample is not: it sits on its own ground. */
 .bench-sample figcaption {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   width: fit-content;
   padding: 0.3rem 0.7rem;
   background: var(--paper);
@@ -547,14 +547,16 @@ body:has(.follow) {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+/* Large, and at the foot of its field, level with the list it was chosen from. */
 .take-file pre {
   flex: 1 1 24rem;
-  max-height: 38rem;
+  align-content: safe end;
+  max-height: 44rem;
   overflow: auto;
   padding: 0.75rem var(--side) 2.5rem clamp(1.25rem, 3vw, 3rem);
   direction: ltr;
   text-align: left;
-  font: 400 clamp(0.875rem, 1.35vw, 1.3125rem)/1.75 var(--mono);
+  font: 400 clamp(0.875rem, 1.7vw, 1.75rem)/1.7 var(--mono);
   letter-spacing: 0;
   tab-size: 2;
 }
@@ -606,5 +608,9 @@ body:has(.follow) {
   }
   .take fieldset {
     margin-inline-start: -0.8rem;
+  }
+  .take-file pre {
+    flex-basis: 16rem;
+    align-content: normal;
   }
 }

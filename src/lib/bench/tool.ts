@@ -8,7 +8,7 @@ export const TOOLS = [
   { id: "contrast", label: "Contrast" },
   { id: "vision", label: "Vision" },
   { id: "preview", label: "Preview" },
-  { id: "roles", label: "Roles" },
+  { id: "roles", label: "Interface" },
   { id: "library", label: "Library" },
 ] as const;
 export type ToolId = (typeof TOOLS)[number]["id"] | "export" | "colour";

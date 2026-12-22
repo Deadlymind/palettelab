@@ -1,5 +1,5 @@
 "use client";
-import { type ComponentType, useCallback, useEffect } from "react";
+import { type ReactNode, useCallback, useEffect } from "react";
 import { Announcer } from "@/components/field/announcer";
 import { t } from "@/i18n";
 import { copy, isWriting, toast, useCommands, useIntake } from "@/kit";
@@ -28,17 +28,18 @@ import { TextDrawer } from "./drawers/text";
 import { VisionDrawer } from "./drawers/vision";
 import { Strip } from "./strip";
 
-const DRAWERS: Record<ToolId, ComponentType<{ onPick: () => void }>> = {
-  colour: ColourDrawer,
-  image: ImageDrawer,
-  text: TextDrawer,
-  scale: ScaleDrawer,
-  contrast: ContrastDrawer,
-  vision: VisionDrawer,
-  preview: PreviewDrawer,
-  roles: RolesDrawer,
-  library: LibraryDrawer,
-  export: ExportDrawer,
+/** `pick` asks for a file, of any kind that the generator opens. */
+const DRAWERS: Record<ToolId, (pick: () => void) => ReactNode> = {
+  colour: () => <ColourDrawer />,
+  image: (pick) => <ImageDrawer onPick={pick} />,
+  text: (pick) => <TextDrawer onPick={pick} />,
+  scale: () => <ScaleDrawer />,
+  contrast: () => <ContrastDrawer />,
+  vision: () => <VisionDrawer />,
+  preview: () => <PreviewDrawer />,
+  roles: () => <RolesDrawer />,
+  library: (pick) => <LibraryDrawer onPick={pick} />,
+  export: () => <ExportDrawer />,
 };
 
 /** Palette on top, tools below. The drawers rise over the palette, so it is always in view. */
@@ -47,7 +48,6 @@ export function Workspace() {
   const { canUndo, canRedo, refused } = usePalette();
   const tool = useTool();
   const vision = eyes.use();
-  const Open = tool && DRAWERS[tool];
   useFreeSpace();
 
   const files = useCallback((list: File[]) => void takeFile(list[0]), []);
@@ -97,16 +97,16 @@ export function Workspace() {
     <main id="main" tabIndex={-1} className="ws" data-tool={tool ?? undefined}>
       <h1 className="unseen">Colour palette generator</h1>
       <Board />
-      {vision === "normal" ? null : (
-        <p className="plate seen-as">
-          <span>{t("Shown as with {vision}", { vision: t(VISIONS.find(({ id }) => id === vision)?.label ?? "") })}</span>
-          <button type="button" className="as-link" onClick={() => eyes.set("normal")}>
-            Show the real colours
-          </button>
-        </p>
-      )}
-      {Open ? <Open onPick={pick} /> : null}
+      {tool ? DRAWERS[tool](pick) : null}
       <div className="ws-foot plate">
+        {vision === "normal" ? null : (
+          <p className="seen-as">
+            <span>{t("The columns are shown as with {vision}", { vision: t(VISIONS.find(({ id }) => id === vision)?.label ?? "") })}</span>
+            <button type="button" className="as-link" onClick={() => eyes.set("normal")}>
+              Show the real colours
+            </button>
+          </p>
+        )}
         <Strip />
         <Dock />
       </div>

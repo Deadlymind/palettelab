@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { removeColour } from "@/lib/bench/actions";
 import { openTool, TOOLS, useTool } from "@/lib/bench/tool";
@@ -14,6 +14,13 @@ export function Dock() {
   const tool = useTool();
   const { swatches, locks, mode } = usePalette();
   const byPointer = useRef(false);
+  const row = useRef<HTMLElement>(null);
+
+  // On a phone the row is wider than the screen: the open tool comes into view.
+  useEffect(() => {
+    const [box, frame] = [row.current?.querySelector("[aria-expanded=true]")?.getBoundingClientRect(), row.current?.getBoundingClientRect()];
+    if (box && frame) row.current?.scrollBy({ left: box.left + box.width / 2 - frame.left - frame.width / 2 });
+  }, [tool]);
 
   /** The last colour that is not locked goes first. */
   const less = () => {
@@ -53,7 +60,7 @@ export function Dock() {
         </select>
         <Stepper label={t("Colours")} value={swatches.length} min={MIN_COLORS} max={MAX_COLORS} less={t("Remove a colour")} more={t("Add a colour")} onLess={less} onMore={() => palette.insert(swatches.length)} />
       </div>
-      <nav className="tools-row" aria-label="Tools">
+      <nav ref={row} className="tools-row" aria-label="Tools">
         {TOOLS.map(({ id, label }) => (
           <button key={id} type="button" aria-expanded={tool === id} onClick={() => openTool(tool === id ? null : id)}>
             {label}

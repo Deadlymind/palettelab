@@ -19,7 +19,7 @@ export function Take() {
 
   const download = async () => {
     try {
-      await save(await toBlob(id, sheet), fileName(name, ending));
+      save(await toBlob(id, sheet), fileName(name, ending));
     } catch {
       toast.error(t("This file could not be made in this browser. Try another format."));
     }
