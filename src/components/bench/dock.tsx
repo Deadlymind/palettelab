@@ -39,7 +39,7 @@ export function Dock() {
   const dock = useRef<HTMLDivElement>(null);
   const two = useTwoRows(dock);
 
-  // On a phone the row is wider than the screen: the open tool comes into view, again when the words change with the language.
+  // In a narrow window the row is wider than the screen: the open tool comes into view, again when the words change with the language.
   useEffect(() => {
     const own = row.current;
     const open = own?.querySelector("[aria-expanded=true]");

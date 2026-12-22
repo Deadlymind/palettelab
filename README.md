@@ -18,7 +18,7 @@ Press Space until the colours are right, see which of them can be read on each o
 - **A preview** on a poster, a phone, a book cover and a chart, all for a made-up pool.
 - **Files**: CSS variables, Tailwind CSS 4, SCSS, JSON, design tokens, Adobe swatches (`.ase`), GIMP palettes (`.gpl`), SVG and PNG. Swatch files, design tokens and library files can be opened again.
 - **A library** with names, tags and search, which travels as one file, and a strip of the last twenty palettes.
-- Undo and redo, links that carry the palette, a command palette, light and dark theme, offline use, 20 languages.
+- Undo and redo, links that carry the palette, a command palette, light and dark theme, the contrast themes of the system, offline use, 20 languages.
 
 ## Privacy
 

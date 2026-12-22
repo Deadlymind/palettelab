@@ -108,7 +108,7 @@ function Bench({ text, ground, language, onRepair, onNext }: { text: number; gro
               {best.change === "text"
                 ? t("The nearest text colour of the same hue that passes is {hex}. {after} of {all} pairs would pass then.", { hex: written(best.repair.hex), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })
                 : t("The nearest background of the same hue that passes is {hex}. {after} of {all} pairs would pass then.", { hex: written(best.repair.hex), after: passing(after, TARGET).pass, all: passing(after, TARGET).all })}
-              {lost.length > 9 ? ` ${cost(best.repair.hex, lost)}` : null}
+              {lost.length ? ` ${cost(best.repair.hex, lost)}` : null}
             </p>
             <div className="bench-buttons">
               {fixes.map((fix, order) => (

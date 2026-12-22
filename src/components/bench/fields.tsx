@@ -115,7 +115,7 @@ export function Slide({ label, value, min, max, step, digits, onSlide, track }: 
           const next = readNumber(text);
           if (next === null) return false;
           take(next);
-          return true;
+          return next >= min && next <= max;
         }}
       />
     </div>

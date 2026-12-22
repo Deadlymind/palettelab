@@ -112,23 +112,19 @@ test("the palette can be sorted, extended, cut and copied", async ({ page }) => 
   await shoot(page, "palettelab-dragging");
   await page.mouse.up();
   await expect.poll(() => colours(page)).toEqual([b, c, a, d, e]);
+  // The others are where they belong at once, so the next press takes what it is on.
+  const places = () => columns(page).evaluateAll((all) => all.map((column) => Math.round(column.getBoundingClientRect().left)));
+  expect(await places()).toEqual([0, 1, 2, 3, 4].map((at) => Math.round(at * width)));
   // Escape lets go without a change.
-  await page.evaluate(() => {
-    const log: string[] = [];
-    Object.assign(window, { log });
-    for (const type of ["pointerdown", "pointerup", "pointercancel", "gotpointercapture", "lostpointercapture", "dragstart", "selectstart", "keydown", "click"]) window.addEventListener(type, (event) => log.push(`${type} ${(event.target as Element).className}`), true);
-  });
-  const log = () => page.evaluate(() => JSON.stringify((window as unknown as { log: string[] }).log));
   await page.mouse.move(from.x + 10, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(from.x + 10 + width * 3, from.y + 14, { steps: 4 });
   const held = page.locator("[data-held]");
-  expect(await held.count(), await log()).toBe(1);
+  await expect(held).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(held).toHaveCount(0);
   await page.mouse.up();
-  await page.waitForTimeout(200);
-  expect(await colours(page), await log()).toEqual([b, c, a, d, e]);
+  expect(await colours(page)).toEqual([b, c, a, d, e]);
   // With the keyboard: the focus goes along.
   await columns(page).nth(2).getByRole("button", { name: /^Reorder/ }).focus();
   await page.keyboard.press("ArrowLeft");
@@ -800,6 +796,7 @@ for (const [lang, width, height] of [
   ["de", 1280, 760],
   ["de", 320, 640],
   ["uk", 320, 640],
+  ["ru", 744, 1133],
   ["ar", 1280, 760],
   ["ar", 320, 640],
 ] as const)
@@ -815,7 +812,7 @@ for (const [lang, width, height] of [
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
       if (place === "mixer") await page.locator(".col-tools button[aria-expanded]").nth(1).click();
       await settle(page, 200);
-      if (lang === "de") await stretch(page, lang);
+      if (lang === "de" || lang === "ru") await stretch(page, lang);
       await page.waitForTimeout(100);
       pictures.push(await picture(page));
       // The tool that is open can be seen among the others, also once its words have become longer.
@@ -827,7 +824,8 @@ for (const [lang, width, height] of [
       const plates = await page.evaluate(() => [...document.querySelectorAll(".head > *")].map((plate) => `${Math.round(plate.getBoundingClientRect().height)} px high`));
       found.push(...[...(await overflow(page)), ...(await outside(page)), ...(await broken(page)), ...hidden, ...(new Set(plates).size > 1 ? plates : [])].map((one) => `${place}: ${one}`));
     }
-    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, width === 320 ? 320 : 960, width === 320 ? 640 : 570, width === 320 ? 6 : 3);
+    const wide = { 320: 320, 744: 480, 1280: 960 }[width];
+    await sheet(browser, pictures, `palettelab-words.${lang}.${width}`, wide, Math.round((wide * height) / width), { 320: 6, 744: 6, 1280: 3 }[width]);
     expect(found).toEqual([]);
   });
 
