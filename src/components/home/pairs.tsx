@@ -88,7 +88,6 @@ function Bench({ text, ground, language, onRepair, onNext }: { text: number; gro
     const words = event.currentTarget.closest(".bench-words");
     if (byKeyboard(event)) focusSoon(() => words?.querySelector("button"));
     // The pair stays on the bench, so everybody sees that it passes now.
-    onRepair();
     palette.recolor(swatches[fix.index].id, fix.repair.hex);
     toast.success(t("{old} is now {new}", { old: written(old), new: written(fix.repair.hex) }), { id: "repair", action: { label: t("Undo"), onClick: palette.undo } });
   };

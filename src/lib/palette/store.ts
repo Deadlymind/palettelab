@@ -251,7 +251,7 @@ export function followAddress(arrived: (back: () => void) => void): () => void {
   open();
   inAddress = true;
   writeAddress();
-  const tell = (mine: Work) => arrived(() => void commit(mine, { fresh: true }));
+  const tell = (mine: Work) => arrived(() => void (mine && palette.undo()));
   if (replaced) tell(replaced);
   replaced = null;
   const hear = () => {

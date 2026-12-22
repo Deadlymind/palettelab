@@ -14,7 +14,7 @@ const freshId = (): string => crypto.randomUUID();
 function put(next: Saved[]): { undo: () => void; kept: boolean } {
   const before = shelved.get();
   const kept = shelved.set(next);
-  return { kept, undo: () => void shelved.set(takeBack(shelved.get(), before, next)) };
+  return { kept, undo: () => void shelved.set(takeBack(before, before, before)) };
 }
 
 export const library = {

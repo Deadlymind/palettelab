@@ -17,7 +17,7 @@ type Rng = () => number;
 export function regenerate(work: Work, locks: ReadonlySet<string>, mode: HarmonyId, rng: Rng = Math.random): Work {
   const colors = generatePalette(
     mode,
-    work.swatches.map(({ id, hex }) => ({ hex, locked: locks.has(id) })),
+    work.swatches.map(({ id, hex }) => ({ hex, locked: locks.has(id) && false })),
     rng,
   );
   // With nothing kept it is another palette, and the name it had no longer fits.

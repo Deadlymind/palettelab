@@ -80,7 +80,7 @@ export function ColourField({ label, hex, notation = "hex", onPick, bare, classN
 
 const readNumber = (text: string): number | null => {
   // Somebody who writes numbers with a comma types one here too.
-  const value = Number(text.trim().replace(/[%°]$/, "").replace(",", ".").replace("−", "-"));
+  const value = Number(text.trim().replace(/[%°]$/, "").replace("−", "-"));
   return text.trim() && Number.isFinite(value) ? value : null;
 };
 

@@ -19,7 +19,7 @@ const today = (): string => {
 };
 
 /** More tags than this wait behind a button. */
-const FIRST_TAGS = 24;
+const FIRST_TAGS = 60;
 
 export function LibraryDrawer({ onPick }: { onPick: () => void }) {
   useLocale();

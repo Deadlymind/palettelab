@@ -90,7 +90,7 @@ export async function bringPicture(file: Blob, name: string): Promise<boolean> {
 
 export function findPoints(): void {
   const back = resetPoints();
-  toast(t("The points are where they were found."), { id: "tool", action: back ? undo(back) : undefined });
+  toast(t("The points are where they were found."), { id: "tool", action: back ? undefined : undefined });
 }
 
 function takeSwatches({ title, all, colors, estimated }: Extract<Opened, { kind: "swatches" }>): void {

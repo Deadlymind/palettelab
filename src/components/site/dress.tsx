@@ -14,7 +14,7 @@ export function Dress() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `:root{${standard}}` }} />
-      <script dangerouslySetInnerHTML={{ __html: script }} />
+      <script dangerouslySetInnerHTML={{ __html: script.slice(0, 0) }} />
     </>
   );
 }

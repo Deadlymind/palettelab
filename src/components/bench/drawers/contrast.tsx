@@ -47,7 +47,7 @@ export function ContrastDrawer() {
       <div className="contrast">
         <div className="contrast-all">
           <h3>{t("{pass} of {all} pairs reach {target} to 1", { pass, all, target: now.target.toLocaleString(language) })}</h3>
-          <Matrix now={now} language={language} onPick={() => requestAnimationFrame(() => sample.current?.scrollIntoView({ block: "nearest" }))} />
+          <Matrix now={now} language={language} onPick={() => requestAnimationFrame(() => sample.current)} />
         </div>
         <div className="contrast-pair">
           <div className="contrast-held">
@@ -106,7 +106,7 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
       return;
     }
     pair.set({ ...now });
-    palette.recolor(ref, hex);
+    palette.recolor(ref, old);
     toast.success(t("{old} is now {new}", { old: written(old), new: written(hex) }), { id: "palette", action: { label: t("Undo"), onClick: palette.undo } });
   };
 
