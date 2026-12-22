@@ -12,7 +12,7 @@ const LANE = 60.8;
 /** A small app on a phone that runs out of the picture at the bottom. */
 export function Phone() {
   return (
-    <svg className="art" viewBox="0 0 360 640" aria-hidden="true" translate="no">
+    <svg className="art" viewBox="0 0 360 640" aria-hidden="true">
       <rect width="360" height="760" rx="54" fill="#000000" />
       <rect x="11" y="11" width="338" height="738" rx="44" fill="var(--light)" />
       <circle cx="180" cy="37" r="9" fill="#000000" />

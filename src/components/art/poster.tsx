@@ -31,7 +31,7 @@ export function Poster() {
     </g>
   );
   return (
-    <svg className="art" viewBox="0 0 600 800" aria-hidden="true" translate="no">
+    <svg className="art" viewBox="0 0 600 800" aria-hidden="true">
       <clipPath id={moon}>
         <circle cx="408" cy="292" r="186" />
       </clipPath>

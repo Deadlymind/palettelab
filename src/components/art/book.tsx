@@ -1,7 +1,7 @@
 /** A cover with something that floats: what lies under water is shifted, as it is in a pool. */
 export function Book() {
   return (
-    <svg className="art" viewBox="0 0 460 600" aria-hidden="true" translate="no">
+    <svg className="art" viewBox="0 0 460 600" aria-hidden="true">
       <path d="M48 44h378v532H60l-20-14z" fill="var(--mid-ink)" />
       <rect x="44" y="38" width="372" height="530" fill="#ffffff" />
       <rect x="34" y="28" width="376" height="532" fill="var(--mid-2)" />
