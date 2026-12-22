@@ -1,0 +1,84 @@
+/* The four works of Moonrise Lido. Every colour in them is a variable of the palette, so a parent can
+   hand them other ones: rotated, or as somebody else sees them. */
+.art {
+  width: 100%;
+  height: auto;
+  font-family: var(--font);
+}
+[dir="rtl"] .art {
+  direction: ltr;
+}
+
+.chart {
+  direction: ltr;
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) 3fr;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  height: 100%;
+  background: var(--light);
+  color: var(--light-ink);
+}
+.chart-title {
+  margin-block-end: 0.75rem;
+  font-size: clamp(2.25rem, 4vw, 3.75rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+.chart-words ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 1.75rem;
+  font-weight: 600;
+}
+.chart-words li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.chart-words li span {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.4vw, 1.25rem);
+  min-height: 21rem;
+}
+.bars li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  text-align: center;
+}
+.bar {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: var(--high);
+}
+.bar b {
+  flex: none;
+  line-height: 1.3;
+}
+.bar i {
+  flex-basis: 0;
+  min-height: 0;
+}
+.bars li > span {
+  padding-block-start: 0.4rem;
+  border-block-start: 2px solid var(--light-ink);
+  font-size: 0.9375rem;
+}
+@media (max-width: 800px) {
+  .chart {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bars {
+    min-height: 17rem;
+  }
+}

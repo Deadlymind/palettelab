@@ -1,4 +1,4 @@
-import { hexToRgb, linearToRgb, rgbToHex, rgbToLinear } from "./convert";
+import { deltaE, hexToRgb, linearToRgb, rgbToHex, rgbToLinear } from "./convert";
 
 export type VisionId = "normal" | "protanopia" | "deuteranopia" | "tritanopia" | "achromatopsia";
 
@@ -35,4 +35,16 @@ export function simulate(hex: string, vision: VisionId): string {
   return rgbToHex(
     linearToRgb([m[0] * r + m[1] * g + m[2] * b, m[3] * r + m[4] * g + m[5] * b, m[6] * r + m[7] * g + m[8] * b]),
   );
+}
+
+/** Colours that differ for most people and hardly for somebody with this kind of vision, as pairs of places. */
+export function lookAlikes(colors: readonly string[], vision: VisionId): [number, number][] {
+  const seen = colors.map((hex) => simulate(hex, vision));
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < colors.length; i++)
+    for (let j = i + 1; j < colors.length; j++) {
+      const left = deltaE(seen[i], seen[j]);
+      if (left < 0.07 && deltaE(colors[i], colors[j]) - left > 0.04) pairs.push([i, j]);
+    }
+  return pairs;
 }

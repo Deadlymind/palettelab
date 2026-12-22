@@ -27,7 +27,7 @@ export function colorName(hex: string): string {
   return t(englishColorName(hex));
 }
 
-function englishColorName(hex: string): string {
+export function englishColorName(hex: string): string {
   const { l, c, h } = hexToOklch(hex);
   if (c < 0.018) {
     if (l > 0.985) return "White";

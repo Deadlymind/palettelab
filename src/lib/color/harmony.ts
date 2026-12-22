@@ -1,4 +1,5 @@
-import { clamp, hexToOklch, mod360, oklchToHex } from "./convert";
+import { clamp, deltaE, hexToOklch, mod360, type OKLCH, oklchToHex } from "./convert";
+import { maxChroma } from "./parse";
 
 export type HarmonyId =
   | "random"
@@ -36,9 +37,8 @@ const between = (rng: Rng, min: number, max: number) => min + rng() * (max - min
 /** Hue offset (degrees from the base hue) for each slot of an `n` colour palette. */
 function hueOffsets(mode: HarmonyId, n: number, rng: Rng): number[] {
   if (mode === "random") {
-    // Golden-angle stepping keeps random hues from clumping together.
-    const start = rng() * 360;
-    return Array.from({ length: n }, (_, i) => start + i * 137.508 + between(rng, -24, 24));
+    // Golden-angle steps keep random hues from clumping together.
+    return Array.from({ length: n }, (_, i) => i * 137.508 + between(rng, -24, 24));
   }
   if (mode === "analogous") {
     const range = Math.min(110, between(rng, 16, 26) * (n - 1));
@@ -56,45 +56,98 @@ function hueOffsets(mode: HarmonyId, n: number, rng: Rng): number[] {
 
 export type Slot = { hex: string; locked: boolean };
 
+/** A whole palette is rolled again while two of its colours are this close in OKLab, up to `TRIES` times. */
+const TOO_CLOSE = 0.09;
+const TRIES = 10;
+
+const shuffled = <T>(list: readonly T[], rng: Rng): T[] => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+/** The distance between the two most similar colours. Pairs of locked colours don't count: they are wanted. */
+function closest(colors: readonly string[], slots: readonly Slot[]): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < colors.length; i++)
+    for (let j = i + 1; j < colors.length; j++) if (!(slots[i].locked && slots[j].locked)) least = Math.min(least, deltaE(colors[i], colors[j]));
+  return least;
+}
+
 /**
- * Generates a palette in OKLCH. Locked slots are returned unchanged, and the
- * first locked colour with a visible hue anchors the harmony so new colours
- * relate to what the user decided to keep.
+ * Lightness for every slot: steps from dark to light at even distances, so a palette always holds
+ * something for text and something for backgrounds. Locked colours take the steps they are closest to.
  */
-export function generatePalette(mode: HarmonyId, slots: Slot[], rng: Rng = Math.random): string[] {
+function lightnesses(slots: readonly Slot[], from: number, to: number, ramp: boolean, rng: Rng): number[] {
+  const n = slots.length;
+  const step = (to - from) / Math.max(1, n - 1);
+  const levels = Array.from({ length: n }, (_, i) => from + step * i + (i > 0 && i < n - 1 ? between(rng, -0.22, 0.22) * step : 0));
+  const locked = slots.map((slot) => (slot.locked ? hexToOklch(slot.hex).l : null));
+  for (const l of locked) if (l !== null) levels.splice(levels.reduce((near, level, i) => (Math.abs(level - l) < Math.abs(levels[near] - l) ? i : near), 0), 1);
+
+  const place = (order: readonly number[]) => {
+    const left = [...order];
+    return locked.map((l) => l ?? (left.shift() as number));
+  };
+  if (ramp) return place(rng() < 0.5 ? levels : [...levels].reverse());
+  // Neighbours of different lightness keep the columns apart: the best of a few random orders.
+  let best = place(levels);
+  let most = -1;
+  for (let i = 0; i < 12; i++) {
+    const row = place(shuffled(levels, rng));
+    const least = Math.min(...row.slice(1).map((l, at) => Math.abs(l - row[at])));
+    if (least > most) [best, most] = [row, least];
+  }
+  return best;
+}
+
+function roll(mode: HarmonyId, slots: readonly Slot[], rng: Rng): string[] {
   const n = slots.length;
   const offsets = hueOffsets(mode, n, rng);
-
-  let baseHue = rng() * 360;
-  const anchorIndex = slots.findIndex((s) => s.locked && hexToOklch(s.hex).c > 0.03);
-  if (anchorIndex >= 0 && mode !== "random") {
-    baseHue = hexToOklch(slots[anchorIndex].hex).h - offsets[anchorIndex];
-  }
+  const kept = slots.map((slot) => (slot.locked ? hexToOklch(slot.hex) : null));
+  const anchor = kept.findIndex((color) => color !== null && color.c > 0.03);
+  const base = anchor >= 0 ? (kept[anchor] as OKLCH).h - offsets[anchor] : rng() * 360;
 
   const mono = mode === "monochrome";
-  const lMin = between(rng, mono ? 0.2 : 0.28, mono ? 0.32 : 0.44);
-  const lMax = between(rng, 0.86, mono ? 0.96 : 0.94);
-  const descending = rng() < 0.5;
-  const baseChroma = between(rng, mono ? 0.05 : 0.1, mono ? 0.17 : 0.21);
-  // Now and then keep the lightest and darkest colours close to neutral: handy for backgrounds and text.
-  const neutralEnds = !mono && mode !== "random" && rng() < 0.35;
+  const from = between(rng, mono ? 0.18 : 0.24, mono ? 0.3 : 0.36);
+  const to = between(rng, 0.9, 0.965);
+  const levels = lightnesses(slots, from, to, rng() < (mono ? 0.6 : 0.25), rng);
+
+  // How much of the colour that a screen can show: soft, rich or full. Locked colours pull towards their own.
+  let strength = between(rng, mono ? 0.4 : 0.5, 0.98);
+  if (anchor >= 0) strength = (strength + clamp((kept[anchor] as OKLCH).c / Math.max(0.01, maxChroma((kept[anchor] as OKLCH).l, (kept[anchor] as OKLCH).h)), 0.2, 1)) / 2;
+  // Now and then the lightest and the darkest colour are nearly neutral: good for paper and text.
+  const quietEnds = !mono && rng() < 0.4;
 
   return slots.map((slot, i) => {
     if (slot.locked) return slot.hex;
-    let l: number;
-    if (mode === "random") {
-      l = between(rng, 0.3, 0.93);
-    } else {
-      const t = n === 1 ? 0.5 : i / (n - 1);
-      l = lMin + (lMax - lMin) * (descending ? 1 - t : t) + (mono ? 0 : between(rng, -0.04, 0.04));
-    }
-    l = clamp(l, 0.14, 0.975);
-    // Chroma tapers towards white and black, where little of it fits in sRGB anyway.
-    const taper = 1 - Math.pow(Math.abs(2 * l - 1), 2.6);
-    let c = baseChroma * between(rng, 0.72, 1.22) * (0.35 + 0.65 * taper);
-    if (neutralEnds && (i === 0 || i === n - 1)) c *= 0.22;
-    return oklchToHex({ l, c, h: mod360(baseHue + offsets[i]) });
+    const h = mod360(base + offsets[i]);
+    const l = levels[i];
+    const end = l > 0.86 || l < 0.32;
+    const part = strength * between(rng, 0.86, 1.06) * (end ? (quietEnds ? 0.25 : 0.75) : 1);
+    return oklchToHex({ l, c: Math.min(0.235, clamp(part, 0, 1) * maxChroma(l, h)), h });
   });
+}
+
+/**
+ * Generates a palette in OKLCH. Locked slots are returned unchanged, and the first locked colour
+ * with a visible hue anchors the harmony, so new colours relate to what somebody decided to keep.
+ */
+export function generatePalette(mode: HarmonyId, slots: readonly Slot[], rng: Rng = Math.random): string[] {
+  let best: string[] = [];
+  let widest = -1;
+  // Ten shades of one hue sit closer together than five free colours.
+  const enough = Math.min(TOO_CLOSE, 0.42 / slots.length);
+  for (let i = 0; i < TRIES; i++) {
+    const colors = roll(mode, slots, rng);
+    const apart = closest(colors, slots);
+    if (apart > widest) [best, widest] = [colors, apart];
+    if (apart >= enough) break;
+  }
+  return best;
 }
 
 /** Deterministic PRNG (mulberry32) for reproducible palettes in tests and static markup. */

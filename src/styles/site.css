@@ -1,0 +1,172 @@
+/* What every page has: two plates in the upper corners, and the last lines of the page. */
+.plate {
+  background: var(--paper);
+  color: var(--ink);
+  --here: var(--ink);
+}
+
+.head {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.head > * {
+  pointer-events: auto;
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: var(--head);
+  padding-inline: var(--side) 1.4rem;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mark img {
+  width: 2rem;
+  height: 2rem;
+}
+.head .tools {
+  display: flex;
+  align-items: center;
+  height: var(--head);
+  padding-inline: 1.4rem calc(var(--side) - 0.6rem);
+}
+.head nav {
+  display: flex;
+  gap: 1.6rem;
+  margin-inline-end: 1.1rem;
+}
+.head nav a {
+  padding-block: 0.6rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.head nav a:hover,
+.head nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+.head .ld-lang,
+.head .k-loadout,
+.head .icon-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0;
+}
+.head .ld-lang {
+  width: auto;
+  min-width: 2.75rem;
+  font: 600 0.9375rem/1 var(--font);
+}
+.menu-btn {
+  display: none;
+}
+.theme-btn .lucide-moon,
+.dark .theme-btn .lucide-sun {
+  display: none;
+}
+.dark .theme-btn .lucide-moon {
+  display: block;
+}
+
+.flyout {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 13rem;
+  max-width: calc(100vw - 1rem);
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  --here: var(--ink);
+}
+.flyout .choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.flyout .choice:hover {
+  background: var(--wash);
+}
+.flyout .choice:has(:checked),
+.flyout .choice[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.flyout .choice:has(:focus-visible) {
+  outline: 3px solid var(--grey);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  padding: 2.25rem var(--side);
+}
+.foot p {
+  max-width: 34rem;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.6rem;
+}
+.foot nav a {
+  display: inline-block;
+  padding-block: 0.6rem;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --head: 3.25rem;
+  }
+  .head nav {
+    display: none;
+  }
+  .head .menu-btn {
+    display: inline-grid;
+  }
+  .mark {
+    gap: 0.5rem;
+    padding-inline: 0.7rem 0.8rem;
+    font-size: 1.1875rem;
+  }
+  .mark img {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .head .tools {
+    padding-inline: 0.15rem;
+  }
+  .head .ld-lang {
+    min-width: 2.75rem;
+  }
+}
+@media (max-width: 350px) {
+  .mark {
+    font-size: 1.0625rem;
+  }
+  .mark img {
+    display: none;
+  }
+}

@@ -1,0 +1,124 @@
+/* The page wears the palette: columns from edge to edge, and text that is set across them.
+   The variables --n, --c0 … and --i0 … come from paint.ts, before the first paint.
+
+   A new palette slides over the old one (--p0 … and --j0 …), one column down and the next one up.
+   One number drives it: --s runs from 0 to 1, and every column takes its own part of that way.
+   Field and text have the same layers in the same box, so the edge runs through the letters. */
+
+@property --s {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.field,
+.across {
+  --s0: calc(clamp(0, var(--s) * 1.5 - 0.5 * 0 / (var(--n) - 1), 1) * 100%);
+  --s1: calc(clamp(0, var(--s) * 1.5 - 0.5 * 1 / (var(--n) - 1), 1) * 100%);
+  --s2: calc(clamp(0, var(--s) * 1.5 - 0.5 * 2 / (var(--n) - 1), 1) * 100%);
+  --s3: calc(clamp(0, var(--s) * 1.5 - 0.5 * 3 / (var(--n) - 1), 1) * 100%);
+  --s4: calc(clamp(0, var(--s) * 1.5 - 0.5 * 4 / (var(--n) - 1), 1) * 100%);
+  --s5: calc(clamp(0, var(--s) * 1.5 - 0.5 * 5 / (var(--n) - 1), 1) * 100%);
+  --s6: calc(clamp(0, var(--s) * 1.5 - 0.5 * 6 / (var(--n) - 1), 1) * 100%);
+  --s7: calc(clamp(0, var(--s) * 1.5 - 0.5 * 7 / (var(--n) - 1), 1) * 100%);
+  --s8: calc(clamp(0, var(--s) * 1.5 - 0.5 * 8 / (var(--n) - 1), 1) * 100%);
+  --s9: calc(clamp(0, var(--s) * 1.5 - 0.5 * 9 / (var(--n) - 1), 1) * 100%);
+  background-repeat: no-repeat;
+  /* One pixel more, so that no gap opens between two columns of a broken width. */
+  background-size: calc(100% / var(--n) + 1px) 100%;
+  background-position-y: 0;
+  background-position-x:
+    calc(100% * 0 / (var(--n) - 1)),
+    calc(100% * 1 / (var(--n) - 1)),
+    calc(100% * 2 / (var(--n) - 1)),
+    calc(100% * 3 / (var(--n) - 1)),
+    calc(100% * 4 / (var(--n) - 1)),
+    calc(100% * 5 / (var(--n) - 1)),
+    calc(100% * 6 / (var(--n) - 1)),
+    calc(100% * 7 / (var(--n) - 1)),
+    calc(100% * 8 / (var(--n) - 1)),
+    calc(100% * 9 / (var(--n) - 1));
+}
+[dir="rtl"] :is(.field, .across) {
+  background-position-x:
+    calc(100% - 100% * 0 / (var(--n) - 1)),
+    calc(100% - 100% * 1 / (var(--n) - 1)),
+    calc(100% - 100% * 2 / (var(--n) - 1)),
+    calc(100% - 100% * 3 / (var(--n) - 1)),
+    calc(100% - 100% * 4 / (var(--n) - 1)),
+    calc(100% - 100% * 5 / (var(--n) - 1)),
+    calc(100% - 100% * 6 / (var(--n) - 1)),
+    calc(100% - 100% * 7 / (var(--n) - 1)),
+    calc(100% - 100% * 8 / (var(--n) - 1)),
+    calc(100% - 100% * 9 / (var(--n) - 1));
+}
+.field {
+  background-image:
+    linear-gradient(to bottom, var(--c0) var(--s0), var(--p0, var(--c0)) var(--s0)),
+    linear-gradient(to top, var(--c1) var(--s1), var(--p1, var(--c1)) var(--s1)),
+    linear-gradient(to bottom, var(--c2) var(--s2), var(--p2, var(--c2)) var(--s2)),
+    linear-gradient(to top, var(--c3) var(--s3), var(--p3, var(--c3)) var(--s3)),
+    linear-gradient(to bottom, var(--c4) var(--s4), var(--p4, var(--c4)) var(--s4)),
+    linear-gradient(to top, var(--c5) var(--s5), var(--p5, var(--c5)) var(--s5)),
+    linear-gradient(to bottom, var(--c6) var(--s6), var(--p6, var(--c6)) var(--s6)),
+    linear-gradient(to top, var(--c7) var(--s7), var(--p7, var(--c7)) var(--s7)),
+    linear-gradient(to bottom, var(--c8) var(--s8), var(--p8, var(--c8)) var(--s8)),
+    linear-gradient(to top, var(--c9) var(--s9), var(--p9, var(--c9)) var(--s9));
+}
+.across {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image:
+    linear-gradient(to bottom, var(--i0) var(--s0), var(--j0, var(--i0)) var(--s0)),
+    linear-gradient(to top, var(--i1) var(--s1), var(--j1, var(--i1)) var(--s1)),
+    linear-gradient(to bottom, var(--i2) var(--s2), var(--j2, var(--i2)) var(--s2)),
+    linear-gradient(to top, var(--i3) var(--s3), var(--j3, var(--i3)) var(--s3)),
+    linear-gradient(to bottom, var(--i4) var(--s4), var(--j4, var(--i4)) var(--s4)),
+    linear-gradient(to top, var(--i5) var(--s5), var(--j5, var(--i5)) var(--s5)),
+    linear-gradient(to bottom, var(--i6) var(--s6), var(--j6, var(--i6)) var(--s6)),
+    linear-gradient(to top, var(--i7) var(--s7), var(--j7, var(--i7)) var(--s7)),
+    linear-gradient(to bottom, var(--i8) var(--s8), var(--j8, var(--i8)) var(--s8)),
+    linear-gradient(to top, var(--i9) var(--s9), var(--j9, var(--i9)) var(--s9));
+}
+.across::selection,
+.across *::selection {
+  color: #ffffff;
+  background: #000000;
+}
+
+@keyframes slide-a {
+  from {
+    --s: 0;
+  }
+}
+@keyframes slide-b {
+  from {
+    --s: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-turn="a"] :is(.field, .across) {
+    animation: slide-a 0.36s cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+  [data-turn="b"] :is(.field, .across) {
+    animation: slide-b 0.36s cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+}
+/* Colours chosen by the reader win over ours. */
+@media (forced-colors: active) {
+  .field {
+    forced-color-adjust: none;
+  }
+  .across {
+    color: CanvasText;
+    background: Canvas;
+  }
+}
+@media print {
+  .field,
+  .across {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

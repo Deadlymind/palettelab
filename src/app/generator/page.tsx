@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
-import { Lab } from "@/components/lab/lab";
+import { Columns } from "@/components/home/columns";
+import { Header, SkipLink } from "@/components/site/header";
+import "@/styles/home.css";
 
 export const metadata: Metadata = {
   title: "Generator — palettes, scales and contrast",
-  description:
-    "Generate a colour palette with the space bar, lock and reorder colours, pull a palette from an image, build a 50–950 scale, check WCAG contrast and export to CSS, Tailwind, SCSS, JSON, SVG or PNG.",
+  description: "Generate, lock and reorder colours, extract palettes from images and CSS, repair contrast, build scales and interface colours, and export to CSS, Tailwind, design tokens and swatch files.",
   alternates: { canonical: "/generator/" },
 };
 
-export default function GeneratorPage() {
-  return <Lab />;
+export default function Generator() {
+  return (
+    <>
+      <SkipLink />
+      <Header />
+      <main id="main" tabIndex={-1} className="hero field">
+        <h1 className="unseen">Colour palette generator</h1>
+        <Columns />
+      </main>
+    </>
+  );
 }

@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { collectColors, pickDistinct } from "./collect";
+
+const hexes = (text: string) => collectColors(text).colors.map(({ hex }) => hex);
+
+describe("collectColors", () => {
+  it("reads a style sheet, the most frequent colour first", () => {
+    const css = `
+      /* old: #ff0000 */
+      :root { --brand: #0f6e74; --paper: hsl(0 0% 100%); }
+      a { color: #0F6E74; background: rgb(61 17 69 / 80%) url(sprite.svg#fade) }
+      #add, #bad .card { border: 1px solid tomato; box-shadow: 0 1px 2px rgba(0,0,0,.2) }
+      .x { fill: url(#abc); animation-name: red; font-family: Tan, serif; grid-area: linen }
+    `;
+    const { colors, seeThrough } = collectColors(css);
+    expect(colors).toEqual([
+      { hex: "#0f6e74", count: 2, from: "--brand" },
+      { hex: "#ffffff", count: 1, from: "--paper" },
+      { hex: "#3d1145", count: 1, from: "background" },
+      { hex: "#ff6347", count: 1, from: "border" },
+      { hex: "#000000", count: 1, from: "box-shadow" },
+    ]);
+    expect(seeThrough).toBe(2);
+  });
+
+  it("reads SVG, also inside a data address", () => {
+    expect(hexes(`<svg><path fill="navy" stroke='#FC0'/><use href="#abc"/><stop stop-color="gold"/></svg>`)).toEqual(["#000080", "#ffcc00", "#ffd700"]);
+    expect(hexes(`url("data:image/svg+xml,%3Cpath fill='%23e8607f'/%3E")`)).toEqual(["#e8607f"]);
+  });
+
+  it("reads JSON and code, but not the names of things", () => {
+    expect(hexes(`{ "name": "Red", "value": "#e53935", "accent": "gold", "label": "teal" }`)).toEqual(["#e53935", "#ffd700"]);
+    expect(hexes(`const theme = { primary: 0x3f51b5, link: "tomato" }`)).toEqual(["#3f51b5", "#ff6347"]);
+  });
+
+  it("reads running text without taking numbers and hashtags for colours", () => {
+    expect(hexes("Our teal is #0f6e74, text is #333. See issue #123 and https://example.com/#abc")).toEqual(["#0f6e74", "#333333"]);
+    expect(hexes("A red car in a tan garage &#169; &#8212;")).toEqual([]);
+  });
+
+  it("reads a plain list of names", () => {
+    expect(hexes("tomato, teal\n#fc0  oklch(0.51975 0.17686 142.495)")).toEqual(["#ff6347", "#008080", "#ffcc00", "#008000"]);
+  });
+
+  it("leaves out what is fully transparent, and never fails", () => {
+    expect(hexes("a{color:rgba(0,0,0,0)} b{color:#ffff}")).toEqual(["#ffffff"]);
+    for (const text of ["", " ", "#", "rgb(", "#12345", "{}{}{}", "🎨"]) expect(hexes(text), text).toEqual([]);
+  });
+
+  it("stays quick with a large file", () => {
+    const large = Array.from({ length: 20_000 }, (_, index) => `.c${index}{color:#${index.toString(16).padStart(6, "0")};background:tomato}`).join("\n");
+    const start = performance.now();
+    expect(collectColors(large).colors).toHaveLength(20_001);
+    expect(performance.now() - start).toBeLessThan(4000);
+  });
+});
+
+describe("pickDistinct", () => {
+  it("skips near doubles and stops in time", () => {
+    const found = ["#fafafa", "#fbfbfb", "#0f6e74", "#106f75", "#ff6347"].map((hex) => ({ hex, count: 1, from: "" }));
+    expect(pickDistinct(found, 10)).toEqual(["#fafafa", "#0f6e74", "#ff6347"]);
+    expect(pickDistinct(found, 2)).toEqual(["#fafafa", "#0f6e74"]);
+  });
+});

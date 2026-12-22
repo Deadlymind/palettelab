@@ -1,40 +1,54 @@
 import { locale, rtl, t } from "@/i18n";
-import { readableOn } from "./contrast";
-import { formatColor, formatHsl, formatOklch, formatRgb, type Notation } from "./convert";
+import { paint } from "@/lib/palette/paint";
+import { formatColor, formatHsl, formatOklch, formatRgb, hexToRgb, type Notation } from "./convert";
 import { colorName, slugify } from "./names";
+import type { Theme, ThemeId, Themes } from "./roles";
+import { toAse, toGpl } from "./swatches";
 
-/** One exported colour: `name` is the variable name (kebab-case), `label` a human description. */
+/** One colour on its way out: `name` is the name of the variable, `label` what a person calls it. */
 export type ExportColor = { name: string; label: string; hex: string };
 
-export type CodeFormat = "css" | "tailwind" | "scss" | "json";
-export type ImageFormat = "svg" | "png";
+export type FormatId = "css" | "tailwind" | "scss" | "json" | "tokens" | "ase" | "gpl" | "svg" | "png";
+export type Format = { id: FormatId; label: string; ending: string; type: string; about: string };
 
-export const CODE_FORMATS: { id: CodeFormat; label: string; ext: string; mime: string }[] = [
-  { id: "css", label: "CSS", ext: "css", mime: "text/css" },
-  { id: "tailwind", label: "Tailwind v4", ext: "css", mime: "text/css" },
-  { id: "scss", label: "SCSS", ext: "scss", mime: "text/x-scss" },
-  { id: "json", label: "JSON", ext: "json", mime: "application/json" },
+/** Everything a palette can become, in the order of the list. */
+export const FORMATS: readonly Format[] = [
+  { id: "css", label: "CSS variables", ending: "css", type: "text/css", about: "Custom properties on :root, ready for any style sheet." },
+  { id: "tailwind", label: "Tailwind CSS", ending: "tailwind.css", type: "text/css", about: "A theme block for Tailwind CSS 4." },
+  { id: "scss", label: "SCSS", ending: "scss", type: "text/x-scss", about: "Variables, and a map to loop over." },
+  { id: "json", label: "JSON", ending: "json", type: "application/json", about: "Every colour in four notations, for scripts." },
+  { id: "tokens", label: "Design tokens", ending: "tokens.json", type: "application/json", about: "The format of the Design Tokens Community Group, for Figma, Style Dictionary and others." },
+  { id: "ase", label: "Adobe swatches", ending: "ase", type: "application/octet-stream", about: "For Photoshop, Illustrator, InDesign and Affinity." },
+  { id: "gpl", label: "GIMP palette", ending: "gpl", type: "text/plain", about: "For GIMP, Inkscape, Krita and Aseprite." },
+  { id: "svg", label: "SVG sheet", ending: "svg", type: "image/svg+xml", about: "A swatch sheet that stays sharp at any size." },
+  { id: "png", label: "PNG sheet", ending: "png", type: "image/png", about: "The same sheet as a picture, 2400 × 1260 pixels." },
 ];
+export const formatOf = (id: FormatId): Format => FORMATS.find((format) => format.id === id) as Format;
 
-/** Names palette colours `prefix-1`, `prefix-2`, … */
-export function paletteToExport(colors: string[], prefix: string): ExportColor[] {
-  const p = slugify(prefix, "palette");
-  return colors.map((hex, i) => ({ name: `${p}-${i + 1}`, label: colorName(hex), hex }));
+/** Formats in which the notation of a colour can be chosen. */
+export const hasNotation = (id: FormatId): boolean => id === "css" || id === "tailwind" || id === "scss";
+/** Formats that are text, to be shown and copied. */
+export const isCode = (id: FormatId): boolean => id !== "ase" && id !== "svg" && id !== "png";
+
+/** Names the colours of a palette `prefix-1`, `prefix-2`, … */
+export function paletteToExport(colors: readonly string[], prefix: string): ExportColor[] {
+  const name = slugify(prefix, "palette");
+  return colors.map((hex, i) => ({ name: `${name}-${i + 1}`, label: colorName(hex), hex }));
 }
 
-/** Names scale colours `name-50` … `name-950`. */
-export function scaleToExport(steps: { step: number; hex: string }[], name: string): ExportColor[] {
-  const p = slugify(name, "brand");
-  return steps.map((s) => ({ name: `${p}-${s.step}`, label: `${s.step}`, hex: s.hex }));
+/** Names the steps of a scale `name-50` … `name-950`. */
+export function scaleToExport(steps: readonly { step: number; hex: string }[], name: string): ExportColor[] {
+  const base = slugify(name, "brand");
+  return steps.map(({ step, hex }) => ({ name: `${base}-${step}`, label: String(step), hex }));
 }
 
-export function toCss(colors: ExportColor[], notation: Notation): string {
-  const lines = colors.map((c) => `  --${c.name}: ${formatColor(c.hex, notation)}; /* ${c.label} */`);
+export function toCss(colors: readonly ExportColor[], notation: Notation): string {
+  const lines = colors.map(({ name, hex, label }) => `  --${name}: ${formatColor(hex, notation)}; /* ${label} */`);
   return `:root {\n${lines.join("\n")}\n}\n`;
 }
 
-export function toTailwind(colors: ExportColor[], notation: Notation): string {
-  const lines = colors.map((c) => `  --color-${c.name}: ${formatColor(c.hex, notation)};`);
+export function toTailwind(colors: readonly ExportColor[], notation: Notation): string {
+  const lines = colors.map(({ name, hex }) => `  --color-${name}: ${formatColor(hex, notation)};`);
   const example = colors[0]?.name ?? "palette-1";
   const hint = t("Tailwind CSS v4: paste below {statement} then use {background}, {text}, …", {
     statement: '@import "tailwindcss";',
@@ -44,37 +58,48 @@ export function toTailwind(colors: ExportColor[], notation: Notation): string {
   return `/* ${hint} */\n@theme {\n${lines.join("\n")}\n}\n`;
 }
 
-export function toScss(colors: ExportColor[], notation: Notation, mapName: string): string {
-  const vars = colors.map((c) => `$${c.name}: ${formatColor(c.hex, notation)}; // ${c.label}`);
-  const map = colors.map((c) => `  "${c.name}": $${c.name},`);
+export function toScss(colors: readonly ExportColor[], notation: Notation, title: string): string {
+  const vars = colors.map(({ name, hex, label }) => `$${name}: ${formatColor(hex, notation)}; // ${label}`);
+  const map = colors.map(({ name }) => `  "${name}": $${name},`);
   // The map must not take the name of one of the colours (a palette called "Palette 1" did).
-  let mapVar = slugify(mapName, "palette");
-  if (colors.some((c) => c.name === mapVar)) mapVar += "-map";
-  return `${vars.join("\n")}\n\n$${mapVar}: (\n${map.join("\n")}\n);\n`;
+  let mapName = slugify(title, "palette");
+  if (colors.some(({ name }) => name === mapName)) mapName += "-map";
+  return `${vars.join("\n")}\n\n$${mapName}: (\n${map.join("\n")}\n);\n`;
 }
 
-export function toJson(colors: ExportColor[], title: string): string {
-  return (
-    JSON.stringify(
-      {
-        name: title,
-        colors: colors.map((c) => ({
-          name: c.name,
-          label: c.label,
-          hex: c.hex.toUpperCase(),
-          rgb: formatRgb(c.hex),
-          hsl: formatHsl(c.hex),
-          oklch: formatOklch(c.hex),
-        })),
-      },
-      null,
-      2,
-    ) + "\n"
-  );
+export function toJson(colors: readonly ExportColor[], title: string): string {
+  const list = colors.map(({ name, label, hex }) => ({ name, label, hex: hex.toUpperCase(), rgb: formatRgb(hex), hsl: formatHsl(hex), oklch: formatOklch(hex) }));
+  return `${JSON.stringify({ name: title, colors: list }, null, 2)}\n`;
 }
 
-export function toCode(format: CodeFormat, colors: ExportColor[], notation: Notation, title: string): string {
-  switch (format) {
+/** A colour as the Design Tokens format of 2025 wants it: a colour space and its parts, with hex for older readers. */
+function token(hex: string, description?: string) {
+  const { r, g, b } = hexToRgb(hex);
+  const components = [r, g, b].map((value) => Number((value / 255).toFixed(4)));
+  return { $value: { colorSpace: "srgb", components, alpha: 1, hex }, ...(description ? { $description: description } : {}) };
+}
+
+/** Numbers and names in lists that people read should stay on one line. */
+const compact = (json: string): string => json.replace(/\[\s+([\d.,\s]+?)\s+\]/g, (_, list: string) => `[${list.replace(/\s+/g, " ")}]`);
+
+export function toTokens(colors: readonly ExportColor[], group: string): string {
+  const name = slugify(group, "palette");
+  const entries = colors.map((color) => [color.name, token(color.hex, color.label)]);
+  return `${compact(JSON.stringify({ [name]: { $type: "color", ...Object.fromEntries(entries) } }, null, 2))}\n`;
+}
+
+/** Both themes of an interface as design tokens, one group for each. */
+export function themesToTokens(themes: Themes): string {
+  const group = (theme: Theme) => ({ $type: "color", ...Object.fromEntries(Object.entries(theme).map(([role, hex]) => [role, token(hex)])) });
+  const groups = Object.fromEntries((["light", "dark"] as ThemeId[]).map((id) => [id, group(themes[id])]));
+  return `${compact(JSON.stringify(groups, null, 2))}\n`;
+}
+
+export type Sheet = { colors: readonly ExportColor[]; title: string; notation: Notation; prefix: string };
+
+/** The text of a format, exactly as it is copied and saved. Only for formats that are text. */
+export function toText(id: FormatId, { colors, title, notation, prefix }: Sheet): string {
+  switch (id) {
     case "css":
       return toCss(colors, notation);
     case "tailwind":
@@ -83,129 +108,112 @@ export function toCode(format: CodeFormat, colors: ExportColor[], notation: Nota
       return toScss(colors, notation, title);
     case "json":
       return toJson(colors, title);
+    case "tokens":
+      return toTokens(colors, prefix);
+    case "gpl":
+      return toGpl(title, colors.map(({ label, hex }) => ({ name: label, hex })));
+    case "svg":
+      return toSvg(colors, title);
+    default:
+      throw new Error(`${id} is not text`);
   }
 }
 
-const SHEET = { width: 1200, height: 630, pad: 48, header: 92, gap: 0, radius: 20 };
-
-const escapeXml = (s: string) =>
-  // A truncated surrogate pair or an invalid XML character must not break the preview URL.
-  s.replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, "\ufffd")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const sheetCaption = (count: number) => t("{count} colours · made with PaletteLab", { count });
-
-// Keep long names within their swatch in standalone SVG, including non-Latin scripts.
-function fitText(value: string, size: number, maxWidth: number) {
-  const units = Array.from(value).reduce((n, ch) => n + (ch.charCodeAt(0) >= 0x2e80 ? 1 : 0.62), 0);
-  return units * size > maxWidth ? ` textLength="${maxWidth.toFixed(2)}" lengthAdjust="spacingAndGlyphs"` : "";
+export async function toBlob(id: FormatId, sheet: Sheet): Promise<Blob> {
+  const { type } = formatOf(id);
+  if (id === "png") return toPng(sheet.colors, sheet.title);
+  if (id === "ase") return new Blob([toAse(sheet.title, sheet.colors.map(({ label, hex }) => ({ name: label, hex })))], { type });
+  return new Blob([toText(id, sheet)], { type: `${type};charset=utf-8` });
 }
 
-/** A 1200×630 swatch sheet as a standalone SVG document. */
-export function toSvg(colors: ExportColor[], title: string): string {
-  const { width, height, pad, header, radius } = SHEET;
-  const innerW = width - pad * 2;
-  const top = pad + header;
-  const swatchH = height - top - pad;
-  const w = innerW / colors.length;
-  const fontMono = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
-  const fontSans = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  const small = colors.length > 7;
-  const reverse = rtl();
-  const headX = reverse ? width - pad : pad;
-  const caption = sheetCaption(colors.length);
-  const labelSize = small ? 11 : 14;
-  const rects = colors
-    .map((c, i) => {
-      const x = pad + (reverse ? colors.length - 1 - i : i) * w;
-      const nameX = reverse ? x + w - 16 : x + 16;
-      const fg = readableOn(c.hex);
-      return [
-        `    <rect x="${x.toFixed(2)}" y="${top}" width="${(w + 0.5).toFixed(2)}" height="${swatchH}" fill="${c.hex}"/>`,
-        `    <text direction="ltr" x="${(x + 16).toFixed(2)}" y="${top + swatchH - 44}" fill="${fg}" font-family="${fontMono}" font-size="${small ? 15 : 20}" font-weight="600">${c.hex.toUpperCase()}</text>`,
-        `    <text x="${nameX.toFixed(2)}" y="${top + swatchH - 20}" fill="${fg}" fill-opacity="0.75" font-family="${fontSans}" font-size="${labelSize}"${fitText(c.label, labelSize, w - 24)}>${escapeXml(c.label)}</text>`,
-      ].join("\n");
-    })
-    .join("\n");
-  return `<svg xmlns="http://www.w3.org/2000/svg" xml:lang="${escapeXml(locale())}" direction="${reverse ? "rtl" : "ltr"}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+/* The swatch sheet: colours from edge to edge, and a white label below, like a chip of paint. */
+const SHEET = { width: 1200, height: 630, label: 112, pad: 28 };
+const FONT = "'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+type Mark = { text: string; x: number; y: number; size: number; weight: number; fill: string; max: number; code: boolean };
+/** One description of the sheet for both the drawing and the picture. */
+function layout(colors: readonly ExportColor[], title: string): { bars: { x: number; width: number; fill: string }[]; marks: Mark[] } {
+  const { width, height, label, pad } = SHEET;
+  const values = paint(colors.map(({ hex }) => hex));
+  const back = rtl();
+  const step = width / colors.length;
+  const inset = Math.min(pad, step * 0.12);
+  const size = Math.min(30, step * 0.17);
+  const bars = colors.map(({ hex }, i) => ({ x: Math.round((back ? colors.length - 1 - i : i) * step), width: Math.ceil(step), fill: hex }));
+  const marks = colors.flatMap(({ hex, label: name }, i): Mark[] => {
+    const x = bars[i].x + (back ? step - inset : inset);
+    const fill = values[`--i${i}`];
+    const bottom = height - label - pad;
+    const small = Math.max(11, size * 0.6);
+    return [
+      { text: hex.toUpperCase(), x, y: bottom - small * 1.35, size, weight: 700, fill, max: step - inset * 2, code: true },
+      { text: name, x, y: bottom, size: small, weight: 500, fill, max: step - inset * 2, code: false },
+    ];
+  });
+  marks.push({ text: title, x: back ? width - pad : pad, y: height - label / 2 + 13, size: 38, weight: 700, fill: "#000000", max: width - pad * 2, code: false });
+  return { bars, marks };
+}
+
+const escapeXml = (text: string) =>
+  // Half of a pair of code units, or a sign that XML forbids, must not break the file.
+  text
+    .replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, "\ufffd")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/** Keeps a long name inside its column, also in scripts with wide letters. */
+function squeeze(text: string, size: number, max: number): string {
+  const units = Array.from(text).reduce((sum, sign) => sum + (sign.charCodeAt(0) >= 0x2e80 ? 1 : 0.6), 0);
+  return units * size > max ? ` textLength="${max.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : "";
+}
+
+export function toSvg(colors: readonly ExportColor[], title: string): string {
+  const { width, height, label } = SHEET;
+  const { bars, marks } = layout(colors, title);
+  const direction = rtl() ? "rtl" : "ltr";
+  const rects = bars.map(({ x, width: wide, fill }) => `  <rect x="${x}" width="${wide}" height="${height - label}" fill="${fill}"/>`);
+  const texts = marks.map(
+    ({ text, x, y, size, weight, fill, max, code }) =>
+      // The start of a line is on the right in Arabic and Urdu; a hex value is still written from left to right.
+      `  <text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${fill}" font-size="${size.toFixed(1)}" font-weight="${weight}"${code && direction === "rtl" ? ' direction="ltr" text-anchor="end"' : ""}${squeeze(text, size, max)}>${escapeXml(text)}</text>`,
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" xml:lang="${escapeXml(locale())}" direction="${direction}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">
   <rect width="${width}" height="${height}" fill="#ffffff"/>
-  <text x="${headX}" y="${pad + 34}" fill="#111114" font-family="${fontSans}" font-size="34" font-weight="700"${fitText(title, 34, innerW)}>${escapeXml(title)}</text>
-  <text x="${headX}" y="${pad + 64}" fill="#6b6b76" font-family="${fontSans}" font-size="16">${escapeXml(caption)}</text>
-  <clipPath id="sheet"><rect x="${pad}" y="${top}" width="${innerW}" height="${swatchH}" rx="${radius}"/></clipPath>
-  <g clip-path="url(#sheet)">
-${rects}
-  </g>
+${rects.join("\n")}
+${texts.join("\n")}
 </svg>
 `;
 }
 
-/** Draws the same swatch sheet on a canvas (2× for sharp output) and returns it as a PNG blob. */
-export function toPng(colors: ExportColor[], title: string, scale = 2): Promise<Blob> {
-  const { width, height, pad, header, radius } = SHEET;
+/** The same sheet as a picture, twice as large so that it stays sharp. */
+export async function toPng(colors: readonly ExportColor[], title: string, scale = 2): Promise<Blob> {
+  const { width, height, label } = SHEET;
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
   canvas.height = height * scale;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return Promise.reject(new Error(t("Canvas is not available in this browser.")));
-  ctx.scale(scale, scale);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, width, height);
-  const fontMono = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
-  const fontSans = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  const reverse = rtl();
-  const headX = reverse ? width - pad : pad;
-  ctx.direction = reverse ? "rtl" : "ltr";
-  ctx.textAlign = "start";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#111114";
-  ctx.font = `700 34px ${fontSans}`;
-  ctx.fillText(title, headX, pad + 34, width - pad * 2);
-  ctx.fillStyle = "#6b6b76";
-  ctx.font = `16px ${fontSans}`;
-  ctx.fillText(sheetCaption(colors.length), headX, pad + 64, width - pad * 2);
-
-  const innerW = width - pad * 2;
-  const top = pad + header;
-  const swatchH = height - top - pad;
-  const w = innerW / colors.length;
-  const small = colors.length > 7;
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(pad, top, innerW, swatchH, radius);
-  ctx.clip();
-  colors.forEach((c, i) => {
-    const x = pad + (reverse ? colors.length - 1 - i : i) * w;
-    ctx.fillStyle = c.hex;
-    ctx.fillRect(x, top, w + 0.5, swatchH);
-    const fg = readableOn(c.hex);
-    ctx.fillStyle = fg;
-    ctx.font = `600 ${small ? 15 : 20}px ${fontMono}`;
-    ctx.direction = "ltr";
-    ctx.fillText(c.hex.toUpperCase(), x + 16, top + swatchH - 44);
-    ctx.globalAlpha = 0.75;
-    ctx.font = `${small ? 11 : 14}px ${fontSans}`;
-    ctx.direction = reverse ? "rtl" : "ltr";
-    ctx.fillText(c.label, reverse ? x + w - 16 : x + 16, top + swatchH - 20, w - 24);
-    ctx.globalAlpha = 1;
-  });
-  ctx.restore();
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t("Could not create the PNG.")))), "image/png");
-  });
-}
-
-export function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function downloadText(text: string, filename: string, mime: string) {
-  downloadBlob(new Blob([text], { type: `${mime};charset=utf-8` }), filename);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser has no canvas");
+  const family = getComputedStyle(document.body).fontFamily || FONT;
+  // A font that no text on the page uses yet would be missing in the picture.
+  await Promise.allSettled([500, 700].map((weight) => document.fonts.load(`${weight} 30px ${family}`)));
+  const { bars, marks } = layout(colors, title);
+  context.scale(scale, scale);
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, width, height);
+  for (const { x, width: wide, fill } of bars) {
+    context.fillStyle = fill;
+    context.fillRect(x, 0, wide, height - label);
+  }
+  const back = rtl();
+  for (const { text, x, y, size, weight, fill, max, code } of marks) {
+    context.fillStyle = fill;
+    context.font = `${weight} ${size}px ${family}`;
+    context.direction = back && !code ? "rtl" : "ltr";
+    context.textAlign = back ? "right" : "left";
+    context.fillText(text, x, y, max);
+  }
+  const { picture } = await import("@/kit/picture");
+  return picture(canvas);
 }

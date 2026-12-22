@@ -9,7 +9,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How do I generate a palette?",
-    a: "Open the generator and press the space bar, or use the Generate button. Lock the colours you like so they stay put, choose a harmony mode such as analogous or triadic, and generate again until the rest fits. You can keep between 2 and 10 colours.",
+    a: "Open the generator and press the space bar, or use the New palette button. Lock the colours you like so they stay put, choose a harmony mode such as analogous or triadic, and go on until the rest fits. A palette can hold between 2 and 10 colours, and the strip above the tools keeps the last twenty to go back to.",
   },
   {
     q: "What are the harmony modes?",
@@ -24,6 +24,10 @@ export const faqs: { q: string; a: string }[] = [
     a: "It calculates the WCAG 2 contrast ratio between a text colour and a background colour, from 1:1 to 21:1, and shows whether the pair passes AA (4.5:1 for normal text, 3:1 for large text) and AAA (7:1 for normal text, 4.5:1 for large text). The contrast matrix runs the same check for every pair in your palette at once. Ratios are truncated rather than rounded, so a pair is never shown as passing when it is just below the threshold.",
   },
   {
+    q: "How does PaletteLab repair a pair that fails?",
+    a: "It looks for the nearest colour of the same hue that reaches the ratio you ask for, once for the text and once for the background, and shows both beside the original. Nearest means the smallest distance in OKLab, so the change is as small as the eye allows. One click takes it, and Undo gives the old colour back.",
+  },
+  {
     q: "What counts as large text in WCAG?",
     a: "Large text is at least 18 point (24 CSS pixels) at regular weight, or at least 14 point (about 18.66 CSS pixels) in bold. Anything smaller needs the higher ratio for normal text.",
   },
@@ -32,19 +36,23 @@ export const faqs: { q: string; a: string }[] = [
     a: "The simulation uses the Machado, Oliveira and Fernandes (2009) model for protanopia, deuteranopia and tritanopia, and luminance for achromatopsia. It is a well-established approximation of full colour vision deficiency, good for spotting colours that become hard to tell apart, but it is not a medical tool and individual vision varies.",
   },
   {
-    q: "How do I extract a palette from an image?",
-    a: "Open the Image tab, then choose, drop or paste a picture. PaletteLab finds the dominant colours with median-cut quantisation and marks where each one was sampled. Drag a sample point (or move it with the arrow keys) to pick a different colour, then press “Use as palette”.",
+    q: "How do I get colours out of a picture or a style sheet?",
+    a: "Drop a picture on the generator, or paste it, and PaletteLab finds its main colours and marks where each one was sampled. Drag a sample point, or move it with the arrow keys, to pick a different colour. For CSS, SVG, JSON or any other text, open Text and paste it: every colour in it is collected and counted, and you choose which ones to use.",
+  },
+  {
+    q: "What does the Roles tool make?",
+    a: "A light and a dark set of interface colours from your palette: background, surface, text, borders, accent, links and more. Every pair that has to be readable is checked against WCAG and moved until it passes. The result is a CSS file with variables for both themes, or a design tokens file.",
   },
   {
     q: "Which export formats are supported?",
-    a: "Choose HEX, RGB, HSL or OKLCH for CSS custom properties, a Tailwind CSS v4 @theme block or SCSS variables with a map. JSON includes all four notations. The Scale tab exports 50–950 scales in the same code formats. You can also copy or download your palette as an SVG or PNG swatch sheet.",
+    a: "CSS custom properties, a theme block for Tailwind CSS 4 and SCSS variables, each in HEX, RGB, HSL or OKLCH. JSON with all four notations, and design tokens in the format of the Design Tokens Community Group. Swatch files for Adobe programs (.ase) and for GIMP, Inkscape and Krita (.gpl). And a swatch sheet as SVG or PNG. Swatch files and design tokens can also be opened again.",
   },
   {
     q: "How do I share or save a palette?",
-    a: "The address bar always contains the current palette, so copying the URL (or pressing Share) gives you a link that opens the same colours. Saved palettes are stored in your browser's local storage on this device. Clearing site data removes them, so export anything you want to keep long term.",
+    a: "The address bar of the generator always contains the current palette, so copying the address, or pressing Share, gives you a link that opens the same colours. Save puts a palette into your library with a name and tags. The library lives in this browser on this device, and one file takes all of it to another one.",
   },
   {
     q: "Can I undo a change?",
-    a: "Yes. Every generation, edit, reorder, addition and removal is recorded. Use the Undo and Redo buttons or Ctrl+Z and Ctrl+Y (Cmd+Z and Cmd+Shift+Z on a Mac). The last 100 steps are kept.",
+    a: "Yes. Every new palette, edit, move, addition and removal is recorded. Use the Undo and Redo buttons or Ctrl+Z and Ctrl+Y (Cmd+Z and Cmd+Shift+Z on a Mac). The last 100 steps are kept while the page is open.",
   },
 ];

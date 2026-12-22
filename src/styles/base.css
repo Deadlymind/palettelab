@@ -1,0 +1,321 @@
+/* Chrome is white, black and one grey. Every other colour on the site belongs to the palette. */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #000000;
+  --grey: #63656a;
+  --line: color-mix(in srgb, var(--grey) 30%, var(--paper));
+  --wash: color-mix(in srgb, var(--grey) 11%, var(--paper));
+
+  --font: var(--font-familjen), "Loadout Script", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --side: clamp(1rem, 2.5vw, 2.5rem);
+  --head: 3.75rem;
+
+  --k-paper: var(--paper);
+  --k-ink: var(--ink);
+  --k-muted: var(--grey);
+  --k-line: var(--line);
+  --k-accent: var(--ink);
+  --k-on-accent: var(--paper);
+  --k-radius: 0px;
+  --k-font: var(--font);
+  --k-display: var(--font);
+}
+.dark {
+  color-scheme: dark;
+  --paper: #17181a;
+  --ink: #ffffff;
+  --grey: #a3a5ab;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 var(--font);
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+pre {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+}
+img,
+svg {
+  display: block;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button,
+select,
+label,
+summary {
+  touch-action: manipulation;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Seen on white, on black and on any colour: a ring in the ink of the place with its opposite around it. */
+:focus-visible {
+  outline: 3px solid var(--here, var(--ink));
+  outline-offset: 2px;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.quiet {
+  color: var(--grey);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/* Values such as #3D1145 keep their direction and never break. */
+.hex {
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  background: color-mix(in srgb, var(--ink) 80%, var(--paper));
+}
+.btn.line {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.btn.line:hover {
+  background: var(--wash);
+}
+.btn:is(:disabled, [aria-disabled="true"]) {
+  background: var(--wash);
+  color: var(--grey);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.btn svg {
+  flex: none;
+}
+.btn kbd {
+  padding: 0.2rem 0.5rem 0.15rem;
+  background: color-mix(in srgb, var(--paper) 22%, transparent);
+  font: 500 0.8125rem/1.2 var(--font);
+}
+.btn.line kbd {
+  background: var(--wash);
+}
+@media (hover: none) {
+  .btn kbd {
+    display: none;
+  }
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.icon-btn:is(:disabled, [aria-disabled="true"]) {
+  color: color-mix(in srgb, var(--grey) 62%, var(--paper));
+  background: transparent;
+  cursor: default;
+}
+
+/* Fields and lists to choose from */
+.entry {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--grey);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+textarea.entry {
+  height: auto;
+  padding: 0.7rem 0.75rem;
+  resize: vertical;
+}
+.entry::placeholder {
+  color: var(--grey);
+  opacity: 1;
+}
+.entry:focus-visible {
+  outline-offset: -1.5px;
+}
+.entry[aria-invalid="true"] {
+  border: 2.5px solid var(--ink);
+}
+select.entry {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  background-position:
+    right 1.05rem center,
+    right 0.72rem center;
+  cursor: pointer;
+}
+[dir="rtl"] select.entry {
+  background-position:
+    left 0.72rem center,
+    left 1.05rem center;
+}
+select.entry option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.labelled {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  min-width: 0;
+  font-weight: 600;
+}
+.labelled > :is(input, select, textarea) {
+  font-weight: 400;
+}
+
+/* One choice out of a few: the chosen one is filled. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1.5px solid var(--grey);
+  width: fit-content;
+  max-width: 100%;
+}
+.choices label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(2.75rem - 3px);
+  padding: 0.25rem 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.choices label:hover {
+  background: var(--wash);
+}
+.choices label:has(:checked) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.skip {
+  position: absolute;
+  z-index: 100;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 1rem 1.25rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  transform: translateY(-110%);
+}
+.skip:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

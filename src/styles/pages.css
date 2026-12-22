@@ -1,0 +1,117 @@
+/* Pages for reading: the palette as a band, then question and answer side by side. */
+.band {
+  display: grid;
+  min-height: max(20rem, 48svh);
+}
+.band h1 {
+  display: flex;
+  align-items: flex-end;
+  font-size: min(12vw, 24svh);
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+.band h1 span {
+  padding: calc(var(--head) + 2rem) var(--side) 0.16em;
+}
+html:not([lang="en"]) :is(.band, .lost) h1 {
+  font-size: min(9vw, 17svh);
+  line-height: 0.95;
+}
+html:is([dir="rtl"], [lang="hi"], [lang="bn"]) :is(.band, .lost) h1 {
+  line-height: 1.35;
+}
+
+.reading {
+  padding: clamp(2.5rem, 6vw, 5.5rem) var(--side) clamp(2rem, 5vw, 5rem);
+}
+.qa {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0.9rem clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(1.4rem, 2.6vw, 2.4rem);
+}
+.qa h2 {
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.qa > :is(p, div) {
+  max-width: 42rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+.qa p + p,
+.qa ul + p {
+  margin-block-start: 0.9rem;
+}
+.qa .btn {
+  margin-block-start: 1.25rem;
+}
+.saved-work {
+  align-items: start;
+  margin-inline: calc(-1 * var(--side));
+  padding: clamp(1.75rem, 3vw, 2.75rem) var(--side);
+  background: var(--wash);
+}
+.saved-work ul {
+  display: grid;
+  gap: 0.35rem;
+  padding-inline-start: 1.2rem;
+  list-style: square;
+}
+.saved-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.saved-work .btn.line:hover {
+  background: var(--paper);
+}
+.saved-work .btn:disabled {
+  background: color-mix(in srgb, var(--grey) 22%, var(--paper));
+  color: color-mix(in srgb, var(--grey) 55%, var(--ink));
+}
+@media (max-width: 800px) {
+  .qa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lost {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+}
+.lost .field {
+  display: grid;
+}
+.grey {
+  filter: grayscale(1);
+}
+.lost h1 {
+  display: flex;
+  align-items: center;
+  font-size: min(13.5vw, 24svh);
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+.lost h1 span {
+  padding: calc(var(--head) + 1rem) var(--side) 13rem;
+}
+.lost-words {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: min(100%, 32rem);
+  padding: 1.6rem var(--side) 1.5rem;
+}
+.lost-words p {
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+.lost-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block-start: 1.25rem;
+}
