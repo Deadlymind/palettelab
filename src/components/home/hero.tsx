@@ -7,6 +7,7 @@ import { Columns } from "@/components/field/columns";
 import { t } from "@/i18n";
 import { copy, useCommands } from "@/kit";
 import { useFreeSpace, useOnScreen } from "@/lib/hooks";
+import { newPalette } from "@/lib/palette/generate";
 import { shareUrl } from "@/lib/palette/share";
 import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
@@ -21,7 +22,7 @@ export function Hero() {
   useFreeSpace();
 
   useCommands([
-    { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: palette.generate, also: "generate random harmony" },
+    { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: newPalette, also: "generate random harmony" },
     { id: "undo", title: t("Undo"), group: t("Palette"), keys: "mod+z", run: palette.undo, when: canUndo },
     { id: "redo", title: t("Redo"), group: t("Palette"), keys: ["mod+shift+z", "mod+y"], run: palette.redo, when: canRedo },
     { id: "open", title: t("Open in the generator"), group: t("Palette"), run: () => router.push("/generator/") },
@@ -69,7 +70,7 @@ export function Hero() {
 
 function Generate() {
   return (
-    <button type="button" className="btn" onClick={palette.generate}>
+    <button type="button" className="btn" onClick={newPalette}>
       <span>New palette</span>
       <kbd>Space</kbd>
     </button>

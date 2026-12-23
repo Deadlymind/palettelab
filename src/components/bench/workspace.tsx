@@ -4,12 +4,14 @@ import { Announcer } from "@/components/field/announcer";
 import { t } from "@/i18n";
 import { copy, isWriting, toast, useCommands, useIntake } from "@/kit";
 import { bringText, keepPalette, takeFile } from "@/lib/bench/actions";
+import { useClassicPalette } from "@/lib/bench/classic";
 import { forgetPicture } from "@/lib/bench/picture";
 import { eyes } from "@/lib/bench/state";
 import { openTool, TOOLS, type ToolId, useTool } from "@/lib/bench/tool";
 import { VISIONS } from "@/lib/color/cvd";
 import { useFreeSpace } from "@/lib/hooks";
 import { ACCEPTED } from "@/lib/palette/files";
+import { newPalette } from "@/lib/palette/generate";
 import { shareUrl } from "@/lib/palette/share";
 import { followAddress, palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
@@ -52,10 +54,12 @@ export function Workspace() {
   const files = useCallback((list: File[]) => void takeFile(list[0]), []);
   const { pick, field } = useIntake({ accept: ACCEPTED, onFiles: files, dropText: t("Drop it to find its colours") });
 
+  useClassicPalette();
+
   useEffect(
     () =>
-      followAddress((back) => {
-        toast(t("This palette came with the link."), { id: "palette", action: { label: t("Back to mine"), onClick: back } });
+      followAddress((back, by) => {
+        toast(by === "classic" ? t("This palette comes from the classic design.") : t("This palette came with the link."), { id: "palette", action: { label: t("Back to mine"), onClick: back } });
       }),
     [],
   );
@@ -87,7 +91,7 @@ export function Workspace() {
   }, []);
 
   useCommands([
-    { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: palette.generate, also: "generate random harmony" },
+    { id: "generate", title: t("New palette"), group: t("Palette"), keys: "space", run: newPalette, also: "generate random harmony" },
     { id: "undo", title: t("Undo"), group: t("Palette"), keys: "mod+z", run: palette.undo, when: canUndo, whileWriting: false },
     { id: "redo", title: t("Redo"), group: t("Palette"), keys: ["mod+shift+z", "mod+y"], run: palette.redo, when: canRedo, whileWriting: false },
     { id: "save", title: t("Save to the library"), group: t("Palette"), keys: "mod+s", run: keepPalette },

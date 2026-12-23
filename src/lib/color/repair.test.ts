@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
-import { deltaE, hexToOklch, rgbToHex } from "./convert";
+import { deltaE, hexToOklab, hexToOklch, rgbToHex } from "./convert";
 import { bestPossible, lostWith, passing, repair, repairPair, weakPair } from "./repair";
+
+/** How far a colour strays from the hue of another one: the part of its tint that points elsewhere. */
+function strays(hex: string, from: string): number {
+  const { a, b } = hexToOklab(hex);
+  const { c, h } = hexToOklch(from);
+  const own = Math.hypot(a, b);
+  if (c < 0.002) return own;
+  const turn = Math.abs(((hexToOklch(hex).h - h + 540) % 360) - 180);
+  return own * Math.sin((Math.min(90, turn) * Math.PI) / 180);
+}
 
 /** The same question answered the slow way: every colour of the screen near the hue, one after another. */
 function bySearch(hex: string, ground: string, target: number, step: number): number {
@@ -54,8 +64,33 @@ describe("repair", () => {
     ] as const) {
       const mine = repair(text, [ground], target);
       const searched = bySearch(text, ground, target, 3);
-      expect(mine?.distance ?? 9, `${text} on ${ground}`).toBeLessThanOrEqual(searched + 0.0015);
+      // The search may stray a little further from the hue, and gain as much.
+      expect(mine?.distance ?? 9, `${text} on ${ground}`).toBeLessThanOrEqual(searched + 0.004);
     }
+  });
+
+  it("keeps a grey a grey, and takes the nearest one that passes", () => {
+    // By hand, with the formula of WCAG 2: on white, #767676 has 4.54 and the next lighter grey 4.48.
+    for (const [text, ground, target, nearest] of [
+      ["#999999", "#ffffff", 4.5, "#767676"],
+      ["#ffffff", "#ffffff", 4.5, "#767676"],
+      ["#ffffff", "#ffffff", 7, "#595959"],
+      ["#e0e0e0", "#ffffff", 3, "#949494"],
+      ["#333333", "#000000", 4.5, "#757575"],
+      ["#777777", "#777777", 4.5, "#060606"],
+      ["#ffffff", "#ffd34d", 4.5, "#5e5e5e"],
+      ["#a1a1a1", "#d5d5d5", 4.5, "#5c5c5c"],
+    ] as const)
+      expect(repair(text, [ground], target)?.hex, `${text} on ${ground}, ${target}`).toBe(nearest);
+  });
+
+  it("does not give a pale colour another tint", () => {
+    // The greys of style sheets carry a little blue or brown. A repair turned the brown ones red and green.
+    for (const text of ["#a8a29e", "#e7e5e4", "#1c1917", "#94a3b8", "#6b7280", "#e4e4e7", "#f6f1e7"])
+      for (const ground of ["#ffffff", "#e8607f", "#ffd34d", "#57534e", "#2563eb"]) {
+        const result = repair(text, [ground], 4.5);
+        if (result && result.hex !== text) expect(strays(result.hex, text), `${text} on ${ground} is ${result.hex}`).toBeLessThan(0.0025);
+      }
   });
 
   it("keeps the hue, as far as whole steps of 1/255 allow", () => {
@@ -113,5 +148,19 @@ describe("pairs of a palette", () => {
     // White on #777777 misses by a hair (4.48), #888888 on #777777 is hopeless (1.26), white on #999999 has 2.85.
     expect(weakPair(["#ffffff", "#777777", "#999999"], 4.5)).toEqual([0, 2]);
     expect(weakPair(["#ffffff", "#000000"], 4.5)).toBeNull();
+    expect(weakPair(["#ffffff"], 4.5)).toBeNull();
+  });
+  it("prefers a pair whose repair leaves more readable pairs than before", () => {
+    // The palette everybody sees first: 4 of its 10 pairs pass. The repair of #0f6e74 on #3d1145 (2.57) wins
+    // that pair and loses the one with #ffe9f0. The one of #ffd34d on #e8607f (2.29) wins two and loses one.
+    const colors = ["#0f6e74", "#ffe9f0", "#3d1145", "#ffd34d", "#e8607f"];
+    const pair = weakPair(colors, 4.5) as [number, number];
+    expect(pair).toEqual([3, 4]);
+    const [fix] = repairPair(colors, ...pair, 4.5);
+    expect(passing(colors, 4.5).pass).toBe(4);
+    expect(passing(colors.map((hex, at) => (at === fix.index ? fix.repair.hex : hex)), 4.5).pass).toBe(5);
+  });
+  it("still names a pair when no repair helps", () => {
+    expect(weakPair(["#777777", "#787878"], 21)).toEqual([0, 1]);
   });
 });

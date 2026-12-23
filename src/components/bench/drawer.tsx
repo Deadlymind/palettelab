@@ -26,6 +26,8 @@ export function Drawer({ title, about, controls, className = "", children }: Pro
     const own = drawer.current;
     // Somebody on the keyboard goes along with what they opened, and back again afterwards.
     if (opener instanceof HTMLElement && opener.matches(":focus-visible")) own?.focus({ preventScroll: true });
+    // In a low window it does not lie over the palette but below it, and the page scrolls: see workspace.css.
+    if (window.matchMedia("(max-height: 500px)").matches) own?.scrollIntoView({ block: "start" });
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected && own?.contains(document.activeElement)) opener.focus({ preventScroll: true });
     };

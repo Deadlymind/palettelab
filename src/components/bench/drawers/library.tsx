@@ -3,7 +3,7 @@ import { BookmarkPlus, FileDown, FileUp, Trash2 } from "lucide-react";
 import { type FormEvent, type MouseEvent, useEffect, useState } from "react";
 import { t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
-import { keepPalette, takeColours } from "@/lib/bench/actions";
+import { changeSaved, keepPalette, takeColours } from "@/lib/bench/actions";
 import { newTags } from "@/lib/bench/state";
 import { cleanTags, LONGEST_NAME, nameOf, news, packLibrary, type Saved, searchLibrary, suggestName, tagsOf } from "@/lib/palette/library";
 import { byKeyboard, focusSoon, single } from "@/lib/clicks";
@@ -163,8 +163,8 @@ function Entry({ entry }: { entry: Saved }) {
           <span key={index} style={{ background: hex }} />
         ))}
       </button>
-      <Written label={t("Rename {name}", { name })} value={name} onWrite={(next) => (next ? library.change(entry.id, next, entry.tags) : undefined)} className="library-name" />
-      <Written label={t("Tags of {name}", { name })} value={entry.tags.join(", ")} placeholder={t("Add tags")} onWrite={(next) => library.change(entry.id, entry.name, cleanTags(next))} className="library-tags" />
+      <Written label={t("Rename {name}", { name })} value={name} onWrite={(next) => (next ? changeSaved(entry, next, entry.tags) : undefined)} className="library-name" />
+      <Written label={t("Tags of {name}", { name })} value={entry.tags.join(", ")} placeholder={t("Add tags")} onWrite={(next) => changeSaved(entry, entry.name, cleanTags(next))} className="library-tags" />
       <span className="quiet num library-day">{entry.createdAt ? new Date(entry.createdAt).toLocaleDateString(language === "en" ? "en-GB" : language, { day: "numeric", month: "short", year: "numeric" }) : ""}</span>
       <button type="button" className="icon-btn" aria-label={t("Delete {name}", { name })} title={t("Delete {name}", { name })} onClick={single(forget)}>
         <Trash2 size={20} aria-hidden="true" />

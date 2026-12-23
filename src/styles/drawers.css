@@ -219,7 +219,7 @@
 /* As large as the drawer allows, whatever the size of the file. --shape is width by height. */
 .image-work {
   display: grid;
-  grid-template-columns: min(52vw, min(27rem, 45dvh) * var(--shape)) minmax(11rem, 1fr) minmax(13rem, 17rem);
+  grid-template-columns: min(52vw, min(27rem, var(--tall, 45dvh)) * var(--shape)) minmax(11rem, 1fr) minmax(13rem, 17rem);
   gap: 1.5rem clamp(1.25rem, 2.5vw, 2.5rem);
   padding-block-start: 1.25rem;
 }
@@ -305,6 +305,7 @@
   direction: ltr;
   text-align: left;
   font: 400 0.9375rem/1.55 var(--mono);
+  font-variant-ligatures: none;
   letter-spacing: 0;
 }
 .collect-out {
@@ -371,6 +372,8 @@
   direction: ltr;
   text-align: left;
   font: 400 0.9375rem/1.6 var(--mono);
+  /* Cascadia Code draws "--" and "*" with "/" as one sign each, and between Arabic lines they land in the wrong place. */
+  font-variant-ligatures: none;
   letter-spacing: 0;
   tab-size: 2;
 }
@@ -1222,7 +1225,7 @@ html[lang] .contrast-large {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .image-work {
-    grid-template-columns: min(100% - 13rem, min(27rem, 45dvh) * var(--shape)) minmax(0, 1fr);
+    grid-template-columns: min(100% - 13rem, min(27rem, var(--tall, 45dvh)) * var(--shape)) minmax(0, 1fr);
   }
   .image-side {
     grid-column: 1 / -1;
@@ -1388,7 +1391,7 @@ html[lang] .contrast-large {
     padding-inline: 0.4rem;
   }
   .image-stage > div {
-    width: min(100%, 38dvh * var(--shape));
+    width: min(100%, var(--tall, 38dvh) * var(--shape));
   }
   .image-side {
     display: grid;

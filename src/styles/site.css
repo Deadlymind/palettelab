@@ -160,12 +160,16 @@
   .head .tools {
     padding-inline: 0.15rem;
   }
+  /* On a phone the design is changed in the menu. */
+  .head .tools > .ld-design {
+    display: none;
+  }
 }
 /* The plates end on the edge or in the middle of a column, never just beside one. Columns are painted a pixel wider than they are. */
 @supports (width: round(up, 1px, 1px)) {
   .head {
     --mark: 11.5rem;
-    --tools: 21.2rem;
+    --tools: 24rem;
     --mark-wide: min(100cqw - var(--tools), round(up, var(--mark), 50cqw / var(--n)) + 1px);
   }
   .mark {
@@ -174,6 +178,12 @@
   .tools {
     justify-content: flex-end;
     min-width: min(100cqw - var(--mark-wide), round(up, var(--tools), 50cqw / var(--n)));
+  }
+  /* From here on the button for the other design has its words: see design.css. */
+  @media (min-width: 1400px) {
+    .head {
+      --tools: 31.6rem;
+    }
   }
   @media (max-width: 700px) {
     .head {

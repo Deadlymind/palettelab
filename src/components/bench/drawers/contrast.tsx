@@ -3,7 +3,7 @@ import { ArrowLeftRight, Check, X } from "lucide-react";
 import { type CSSProperties, useRef } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
-import { resolve } from "@/lib/bench/refs";
+import { isThere, resolve } from "@/lib/bench/refs";
 import { pair, type Ref } from "@/lib/bench/state";
 import { bestPossible, lostWith, passing, repair, weakPair } from "@/lib/color/repair";
 import { byKeyboard, focusSoon, single } from "@/lib/clicks";
@@ -26,8 +26,13 @@ export function ContrastDrawer() {
   const { swatches, colors } = usePalette();
   const stored = pair.use();
   const sample = useRef<HTMLElement>(null);
-  const suggested = weakPair(colors, WCAG.aaNormal) ?? [0, 1];
-  const now = stored ?? { text: swatches[suggested[0]].id, ground: swatches[suggested[1]].id, target: WCAG.aaNormal };
+  const target = stored?.target ?? WCAG.aaNormal;
+  const suggest = () => {
+    const [text, ground] = weakPair(colors, target) ?? [0, 1];
+    return { text: swatches[text].id, ground: swatches[ground].id, target };
+  };
+  // Another palette may have come since a pair was chosen, and with it other colours.
+  const now = stored && isThere(stored.text, swatches) && isThere(stored.ground, swatches) ? stored : suggest();
   const text = resolve(now.text, swatches, colors[0]);
   const ground = resolve(now.ground, swatches, colors[colors.length - 1]);
   const result = wcag(text, ground);
@@ -165,8 +170,6 @@ function Repair({ text, ground, now, language }: { text: string; ground: string;
   );
 }
 
-const SHORT = { AAA: "AAA", AA: "AA", "AA Large": "AA18", Fail: "" } as const;
-
 /** Rows are backgrounds, columns are texts. */
 function Matrix({ now, language, onPick }: { now: { text: Ref; ground: Ref; target: number }; language: string; onPick: () => void }) {
   const { swatches } = usePalette();
@@ -213,12 +216,14 @@ function Matrix({ now, language, onPick }: { now: { text: Ref; ground: Ref; targ
                       <span className="num" aria-hidden="true">
                         {formatRatio(ratio, language)}
                       </span>
-                      {good ? (
+                      {!good ? (
+                        <X size={16} strokeWidth={3} aria-hidden="true" />
+                      ) : level === "AA" || level === "AAA" ? (
                         <span className="matrix-level" aria-hidden="true">
-                          {SHORT[level]}
+                          {level}
                         </span>
                       ) : (
-                        <X size={16} strokeWidth={3} aria-hidden="true" />
+                        <Check size={16} strokeWidth={3} aria-hidden="true" />
                       )}
                     </button>
                   </td>

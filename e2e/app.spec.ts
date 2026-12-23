@@ -257,7 +257,7 @@ test("finds the colours of a picture, and lets go of nothing", async ({ page }) 
   await page.locator("input[type=file]").setInputFiles(png(40, 40, (x) => (x < 20 ? [10, 90, 60, 255] : [250, 240, 200, 255]), "Moss.png"));
   await expect(found).toHaveCount(2);
   await undoInMessage(page, "This took the place of the picture before.");
-  await expect(page.getByAltText("Kite over the lido.png")).toBeVisible();
+  await expect(page.getByAltText("Kite over the lido.png", { exact: true })).toBeVisible();
   await expect.poll(yellows).toBe(2);
   await button(page, "Reset points").click();
   await expect.poll(async () => (await found.locator(".hex").allTextContents()).sort()).toEqual(upper(areas).sort());

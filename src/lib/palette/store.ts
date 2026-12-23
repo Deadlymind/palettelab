@@ -5,14 +5,13 @@ import { edited } from "@/kit/edits";
 import { back, begin, change, forward, type Timeline } from "@/kit/history";
 import { HARMONIES, type HarmonyId } from "@/lib/color/harmony";
 import { DEFAULT_PALETTE } from "@/lib/site";
-import { DEVICE_KEY, opening, paint, TAB_KEY } from "./paint";
+import { classicPalette } from "./classic";
+import { CLASSIC_PALETTE, DEVICE_KEY, opening, paint, TAB_KEY } from "./paint";
 import { cleanColors, noteRecent, readRecent, type Recent, samePalette } from "./recent";
 import { encodePalette } from "./share";
 import { shelf } from "./shelf";
 import { colorsOf, insert, move, newId, recolor, regenerate, remove, type Swatch, type Work, workOf } from "./work";
 
-/** Name and locks of the last palette, and the harmony that was chosen. */
-const DETAILS_KEY = "palettelab:details:v1";
 const RECENT_KEY = "palettelab:recent:v1";
 
 const STEPS = 100;
@@ -38,8 +37,8 @@ let refused = false;
 let opened = false;
 let turns = 0;
 let inAddress = false;
-/** The palette whose place a link took, until somebody has been told. */
-let replaced: Work | null = null;
+/** The palette whose place another one took, until somebody has been told. */
+let replaced: { mine: Work; by: Arrival } | null = null;
 /** The place in the strip that this tab is working on. */
 let own: string | null = null;
 let addressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -60,6 +59,8 @@ let shown = STANDARD;
 const listeners = new Set<() => void>();
 export const recent = shelf(RECENT_KEY, readRecent, NO_RECENT);
 
+/** Where a palette in the address comes from: somebody's link, or the classic design, which writes its palette there as well. */
+export type Arrival = "link" | "classic";
 type Details = { colors: string[]; title: string; locks: number[]; mode?: HarmonyId };
 function readDetails(raw: string | null): Details | null {
   try {
@@ -91,7 +92,8 @@ function open(): void {
   opened = true;
   const tab = stored(() => sessionStorage, TAB_KEY);
   const device = stored(() => localStorage, DEVICE_KEY);
-  const details = [readDetails(tab), readDetails(stored(() => localStorage, DETAILS_KEY))];
+  const classic = stored(() => localStorage, CLASSIC_PALETTE);
+  const details = [readDetails(tab), readDetails(device)];
   mode = details.map((entry) => entry?.mode).find(Boolean) ?? "random";
   const dressed = (colors: readonly string[]): Work => {
     const known = details.find((entry) => entry && samePalette(entry.colors, colors));
@@ -100,13 +102,13 @@ function open(): void {
     if (held.length) locks = new Set([...locks, ...held]);
     return work;
   };
-  const colors = opening(window.location.hash, tab, device);
+  const colors = opening(window.location.hash, tab, device, classic);
   if (colors) line = begin(dressed(colors));
   // A link takes the place of the palette somebody was working on. That one is a single Undo away.
-  const before = opening("", tab, device);
+  const before = opening("", tab, device, classic);
   if (colors && before && !samePalette(before, colors)) {
-    replaced = dressed(before);
-    line = { ...line, past: [replaced] };
+    replaced = { mine: dressed(before), by: samePalette(classicPalette() ?? [], colors) ? "classic" : "link" };
+    line = { ...line, past: [replaced.mine] };
   }
   shown = snapshot();
 }
@@ -149,8 +151,7 @@ function publish(from?: readonly string[]): void {
   shown = snapshot();
   try {
     keepTab();
-    localStorage.setItem(DEVICE_KEY, JSON.stringify(shown.colors));
-    localStorage.setItem(DETAILS_KEY, JSON.stringify(details()));
+    localStorage.setItem(DEVICE_KEY, JSON.stringify(details()));
     refused = false;
   } catch {
     refused = true;
@@ -198,11 +199,15 @@ export const palette = {
     return shown;
   },
   /** New colours for every place that is not locked. */
-  generate: () => commit(regenerate(work(), locks, mode), { fresh: true }),
-  /** Another palette in place of this one: from the library, a picture, a file. */
+  generate() {
+    const now = work();
+    return now.swatches.every(({ id }) => locks.has(id)) ? false : commit(regenerate(now, locks, mode), { fresh: true });
+  },
+  /** Another palette in place of this one: from the library, a picture, a file. The same colours once more keep their locks, and their name unless they bring one. */
   replace(colors: readonly string[], title = "") {
     const now = work();
-    return commit(samePalette(colorsOf(now), colors) && now.title === title ? now : workOf(colors, title), { fresh: true });
+    if (!samePalette(colorsOf(now), colors)) return commit(workOf(colors, title), { fresh: true });
+    return commit(!title || title === now.title ? now : { ...now, title });
   },
   recolor: (id: string, hex: string, label?: string) => commit(recolor(work(), id, hex), { label }),
   insert: (at: number) => commit(insert(work(), at, mode)),
@@ -227,6 +232,11 @@ export const palette = {
     locks = next;
     publish();
   },
+  unlockAll() {
+    open();
+    locks = new Set();
+    publish();
+  },
   setMode(next: HarmonyId) {
     open();
     mode = next;
@@ -245,21 +255,22 @@ export const usePalette = (): Palette => useSyncExternalStore(listen, palette.ge
 
 /**
  * While the workspace is open, its address is always a link to the palette on screen. `arrived` hears
- * of palettes that came with a link, and gets the way back to the one before.
+ * of palettes that came with an address, and gets the way back to the one before.
  */
-export function followAddress(arrived: (back: () => void) => void): () => void {
+export function followAddress(arrived: (back: () => void, by: Arrival) => void): () => void {
   open();
   inAddress = true;
-  writeAddress();
-  const tell = (mine: Work) => arrived(() => void commit(mine, { fresh: true }));
-  if (replaced) tell(replaced);
+  // An address that ends in something else, such as "#main", waits for the first change.
+  if (!window.location.hash || /[#&]p=/.test(window.location.hash)) writeAddress();
+  const tell = (mine: Work, by: Arrival) => arrived(() => void commit(mine, { fresh: true }), by);
+  if (replaced) tell(replaced.mine, replaced.by);
   replaced = null;
   const hear = () => {
-    const linked = opening(window.location.hash, null, null);
+    const linked = opening(window.location.hash, null, null, null);
     if (!linked || samePalette(linked, shown.colors)) return;
     const mine = line.now;
     palette.replace(linked);
-    tell(mine);
+    tell(mine, "link");
   };
   window.addEventListener("hashchange", hear);
   return () => {
@@ -267,6 +278,19 @@ export function followAddress(arrived: (back: () => void) => void): () => void {
     clearTimeout(addressTimer);
     window.removeEventListener("hashchange", hear);
   };
+}
+
+/**
+ * On the way to the classic design, which opens the palette in the address and keeps it as its own. One that
+ * is open there already would be lost like that, so then the address goes without. `stays` is true when the
+ * classic design opens in a tab beside this one.
+ */
+export function leaveForClassic(stays: boolean): void {
+  const there = classicPalette();
+  if (!inAddress || !there || samePalette(there, shown.colors)) return;
+  clearTimeout(addressTimer);
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+  if (stays) writeAddress();
 }
 
 /** Once the page is awake: the colours are put on again, for browsers that held the first script back. */
@@ -289,7 +313,7 @@ export function forgetWork(): () => void {
   recent.set(NO_RECENT);
   // Written by the step above, and not wanted here: the browser keeps nothing until the next change.
   try {
-    for (const key of [DEVICE_KEY, DETAILS_KEY, RECENT_KEY]) localStorage.removeItem(key);
+    for (const key of [DEVICE_KEY, RECENT_KEY]) localStorage.removeItem(key);
     sessionStorage.removeItem(TAB_KEY);
   } catch {
     // A browser that keeps nothing has nothing to forget.

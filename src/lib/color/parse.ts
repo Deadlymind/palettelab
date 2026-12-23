@@ -30,6 +30,10 @@ const XYZ_TO_RGB = [3.2409699419045213, -1.5373831775700935, -0.4986107602930033
 /** Bradford adaptation from the D50 white of print to the D65 white of screens. */
 const D50_TO_D65 = [0.955473421488075, -0.02309845494876471, 0.06325924320057072, -0.0283697093338637, 1.0099953980813041, 0.021041441191917323, 0.012314014864481998, -0.020507649298898964, 1.330365926242124];
 const P3_TO_XYZ = [0.4865709486482162, 0.26566769316909306, 0.1982172852343625, 0.2289745640697488, 0.6917385218365064, 0.079286914093745, 0, 0.04511338185890264, 1.043944368900976];
+const A98_TO_XYZ = [0.5766690429101305, 0.1855582379065463, 0.1882286462349947, 0.29734497525053605, 0.6273635662554661, 0.07529145849399788, 0.02703136138641234, 0.07068885253582723, 0.9913375368376388];
+const REC2020_TO_XYZ = [0.6369580483012914, 0.14461690358620832, 0.1688809751641721, 0.2627002120112671, 0.6779980715188708, 0.05930171646986196, 0, 0.028072693049087428, 1.060985057710791];
+/** Measured under D50, unlike the other three. */
+const PROPHOTO_TO_XYZ = [0.7977666449006423, 0.13518129740053308, 0.0313477341283922, 0.2880748288194013, 0.711835234241873, 0.00008993693872564, 0, 0, 0.8251046025104602];
 
 /** CIE Lab, measured under D50 as in CSS and print, to linear sRGB. */
 export function labToLinear(l: number, a: number, b: number): Triple {
@@ -54,10 +58,13 @@ function fromFunction(name: string, parts: string[]): string | Triple | null {
     if (parts.length !== 3) return null;
     const values = parts.map((part) => amount(part, 1)) as Triple;
     if (!values.every(Number.isFinite)) return null;
-    const light = values.map((value) => Math.sign(value) * srgbToLinear(Math.abs(value))) as Triple;
-    if (space === "srgb") return light;
+    const curved = (curve: (value: number) => number) => values.map((value) => Math.sign(value) * curve(Math.abs(value))) as Triple;
+    if (space === "srgb") return curved(srgbToLinear);
     if (space === "srgb-linear") return values;
-    if (space === "display-p3") return times(XYZ_TO_RGB, times(P3_TO_XYZ, light));
+    if (space === "display-p3") return times(XYZ_TO_RGB, times(P3_TO_XYZ, curved(srgbToLinear)));
+    if (space === "a98-rgb") return times(XYZ_TO_RGB, times(A98_TO_XYZ, curved((value) => value ** (563 / 256))));
+    if (space === "rec2020") return times(XYZ_TO_RGB, times(REC2020_TO_XYZ, curved((value) => (value < 0.081242858298635 ? value / 4.5 : ((value + 0.09929682680944) / 1.09929682680944) ** (1 / 0.45)))));
+    if (space === "prophoto-rgb") return times(XYZ_TO_RGB, times(D50_TO_D65, times(PROPHOTO_TO_XYZ, curved((value) => (value < 1 / 32 ? value / 16 : value ** 1.8)))));
     if (space === "xyz" || space === "xyz-d65") return times(XYZ_TO_RGB, values);
     if (space === "xyz-d50") return times(XYZ_TO_RGB, times(D50_TO_D65, values));
     return null;

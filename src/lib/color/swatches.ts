@@ -3,14 +3,14 @@ import { clamp, hexToRgb, rgbToHex } from "./convert";
 import { fit, labToLinear } from "./parse";
 
 export type Swatch = { name: string; hex: string };
-export type SwatchFile = { title: string; swatches: Swatch[] };
+export type SwatchFile = { title: string; swatches: Swatch[]; /** Swatches that hold no colour anybody can read. */ unread: number };
 
 const GROUP = 0xc001;
 const GROUP_END = 0xc002;
 const COLOR = 0x0001;
 
-/** Names inside these files are one line without control characters. */
-const oneLine = (text: string): string => text.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+/** Names inside these files are one line without control characters, cut between two signs and never inside an emoji. */
+const oneLine = (text: string): string => [...text.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim()].slice(0, 120).join("");
 
 /** Adobe Swatch Exchange: one group with the palette, every colour as global RGB. */
 export function toAse(title: string, swatches: readonly Swatch[]): Uint8Array<ArrayBuffer> {
@@ -58,15 +58,18 @@ export function toAse(title: string, swatches: readonly Swatch[]): Uint8Array<Ar
 }
 
 /** Reads a .ase file. RGB, greyscale, Lab and CMYK are understood; CMYK without a print profile is an estimate, and so is a Lab colour that no screen can show. */
-export function readAse(bytes: Uint8Array): SwatchFile & { estimated: number } {
+export function readAse(bytes: Uint8Array): SwatchFile & { estimated: number; /** The file ends before its last block does. */ cutShort: boolean } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length < 12 || view.getUint32(0) !== 0x41534546) throw new Error("Not a swatch exchange file");
-  const file = { title: "", swatches: [] as Swatch[], estimated: 0 };
+  const file = { title: "", swatches: [] as Swatch[], unread: 0, estimated: 0, cutShort: false };
   let at = 12;
-  while (at + 6 <= bytes.length) {
+  while (at < bytes.length) {
+    const end = at + 6 <= bytes.length ? at + 6 + view.getUint32(at + 2) : Number.POSITIVE_INFINITY;
+    if (end > bytes.length) {
+      file.cutShort = true;
+      break;
+    }
     const type = view.getUint16(at);
-    const end = at + 6 + view.getUint32(at + 2);
-    if (end > bytes.length) break;
     if (type === GROUP || type === COLOR) {
       const letters = view.getUint16(at + 6);
       let name = "";
@@ -80,6 +83,7 @@ export function readAse(bytes: Uint8Array): SwatchFile & { estimated: number } {
         for (let i = from + 4; i + 4 <= end && values.length < 4; i += 4) values.push(view.getFloat32(i));
         const found = fromModel(model, values);
         if (found) file.swatches.push({ name, hex: found.hex });
+        else file.unread += 1;
         if (found?.rough) file.estimated += 1;
       }
     }
@@ -92,11 +96,13 @@ function fromModel(model: string, values: number[]): { hex: string; rough: boole
   const part = (value: number) => clamp(value, 0, 1);
   const screen = (r: number, g: number, b: number) => rgbToHex({ r: r * 255, g: g * 255, b: b * 255 });
   const [a, b, c, k] = values;
-  if (model === "RGB" && values.length >= 3) return { hex: screen(part(a), part(b), part(c)), rough: false };
-  if (model === "GRAY" && values.length >= 1) return { hex: screen(part(a), part(a), part(a)), rough: false };
-  if (model === "CMYK" && values.length >= 4) return { hex: screen((1 - part(a)) * (1 - part(k)), (1 - part(b)) * (1 - part(k)), (1 - part(c)) * (1 - part(k))), rough: true };
+  // A damaged file can hold four bytes that are no number.
+  const has = (count: number) => values.length >= count && values.slice(0, count).every(Number.isFinite);
+  if (model === "RGB" && has(3)) return { hex: screen(part(a), part(b), part(c)), rough: false };
+  if (model === "GRAY" && has(1)) return { hex: screen(part(a), part(a), part(a)), rough: false };
+  if (model === "CMYK" && has(4)) return { hex: screen((1 - part(a)) * (1 - part(k)), (1 - part(b)) * (1 - part(k)), (1 - part(c)) * (1 - part(k))), rough: true };
   // Lightness is written as 0 to 1, by some programs as 0 to 100.
-  if (model === "LAB" && values.length >= 3) {
+  if (model === "LAB" && has(3)) {
     const { hex, toned } = fit(labToLinear(a <= 1 ? a * 100 : a, b, c));
     return { hex, rough: toned };
   }
@@ -116,11 +122,20 @@ export function readGpl(text: string): SwatchFile {
   const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
   if (!/^GIMP Palette\s*$/.test(lines[0] ?? "")) throw new Error("Not a GIMP palette");
   const title = oneLine(lines.find((line) => /^Name:/.test(line))?.slice(5) ?? "");
+  // Aseprite writes a fourth number between the colour and its name: how opaque it is.
+  const four = lines.some((line) => /^Channels:\s*RGBA\s*$/i.test(line));
+  let unread = 0;
   const swatches = lines.slice(1).flatMap((line) => {
     const row = /^\s*(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})(?:\s+(.*))?$/.exec(line);
     if (!row) return [];
     const [r, g, b] = row.slice(1, 4).map(Number);
-    return Math.max(r, g, b) > 255 ? [] : [{ name: oneLine(row[4] ?? ""), hex: rgbToHex({ r, g, b }) }];
+    if (Math.max(r, g, b) > 255) {
+      unread += 1;
+      return [];
+    }
+    const [, opaque, rest] = (four && /^(\d{1,3})(?:\s+(.*))?$/.exec(row[4] ?? "")) || [null, "255", row[4]];
+    // The first place of a sprite's palette is often nothing at all, written as see-through black.
+    return Number(opaque) === 0 ? [] : [{ name: oneLine(rest ?? ""), hex: rgbToHex({ r, g, b }) }];
   });
-  return { title, swatches };
+  return { title, swatches, unread };
 }

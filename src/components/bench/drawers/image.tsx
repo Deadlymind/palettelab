@@ -76,7 +76,7 @@ export function ImageDrawer({ onPick }: { onPick: () => void }) {
         <div className="image-stage">
           <div ref={stage}>
             {/* eslint-disable-next-line @next/next/no-img-element -- an address inside this tab, nothing to optimise */}
-            <img src={shown.url} alt={t("Uploaded image: {name}", { name: shown.name })} translate="no" draggable={false} data-tiny={Math.max(shown.width, shown.height) <= 96 || undefined} />
+            <img src={shown.url} alt={shown.name} translate="no" draggable={false} data-tiny={Math.max(shown.width, shown.height) <= 96 || undefined} />
             {list.map((point, index) => (
               <button
                 key={index}

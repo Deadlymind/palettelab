@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTags, mergeLibrary, nameOf, news, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, takeBack, unpackLibrary } from "./library";
+import { addClassic, cleanTags, mergeLibrary, nameOf, news, packLibrary, readLibrary, type Saved, searchLibrary, tagsOf, takeBack, unpackLibrary } from "./library";
 
 const saved = (id: string, name: string, colors: string[], tags: string[] = []): Saved => ({ id, name, tags, colors, createdAt: 1_700_000_000_000 });
 const swim = saved("1", "Night swim", ["#3d1145", "#ffd34d"], ["Client", "summer"]);
@@ -74,6 +74,27 @@ describe("undo", () => {
   it("does nothing about an entry that has been deleted since", () => {
     expect(names(takeBack([a], [a, b], [a, { ...b, name: "B" }]))).toBe("a");
     expect(names(takeBack([b], [b], [a, b]))).toBe("b");
+  });
+});
+
+describe("palettes from the classic design", () => {
+  const [a, b] = [saved("a", "Lido", ["#000000", "#ffffff"]), saved("b", "Harbour", ["#112233", "#445566"])];
+  const none = new Set<string>();
+  const brief = (list: Saved[]) => list.map((entry) => `${entry.name}${entry.tags.length ? ` (${entry.tags})` : ""}`);
+  it("come on top, in their order", () => {
+    expect(brief(addClassic([swim], [a, b], none, id))).toEqual(["Lido", "Harbour", "Night swim (Client,summer)"]);
+  });
+  it("take their new name and keep the tags they got here", () => {
+    const mine = [swim, { ...a, tags: ["print"] }, b];
+    expect(brief(addClassic(mine, [{ ...a, name: "Pool" }], none, id))).toEqual(["Night swim (Client,summer)", "Pool (print)", "Harbour"]);
+  });
+  it("stand beside the ones that were renamed here as well", () => {
+    const list = addClassic([{ ...a, name: "Mine" }], [{ ...a, name: "Pool" }], new Set(["a"]), id);
+    expect(brief(list)).toEqual(["Pool", "Mine"]);
+    expect(new Set(list.map((entry) => entry.id)).size).toBe(2);
+  });
+  it("are left out when the same palette is here under the same name", () => {
+    expect(addClassic([swim], [{ ...swim, id: "other", tags: [] }], none, id)).toEqual([swim]);
   });
 });
 

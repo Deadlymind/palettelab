@@ -55,28 +55,42 @@ describe("paint", () => {
 
 describe("opening", () => {
   const tab = (colors: string[], hash = "") => JSON.stringify({ colors, hash });
-  const DEVICE = '["#010203","#040506"]';
+  const DEVICE = '{"colors":["#010203","#040506"],"title":"Mine"}';
+  const CLASSIC = '["#0a0b0c","#0d0e0f"]';
+  /** What the classic design stores and writes into its address when somebody only looks at it. */
+  const [UNTOUCHED, UNTOUCHED_LINK] = ['["#1f2a44","#5b4fe9","#ff6b5a","#ffc145","#f6f1e7"]', "#p=1f2a44-5b4fe9-ff6b5a-ffc145-f6f1e7"];
 
-  it("takes a link first, then this tab, then the last visit", () => {
-    expect(opening("#p=112233-445566", tab(["#aabbcc", "#ddeeff"]), DEVICE)).toEqual(["#112233", "#445566"]);
-    expect(opening("", tab(["#aabbcc", "#ddeeff"]), DEVICE)).toEqual(["#aabbcc", "#ddeeff"]);
-    expect(opening("", null, DEVICE)).toEqual(["#010203", "#040506"]);
+  it("takes a link first, then this tab, then the last visit, then the classic design", () => {
+    expect(opening("#p=112233-445566", tab(["#aabbcc", "#ddeeff"]), DEVICE, CLASSIC)).toEqual(["#112233", "#445566"]);
+    expect(opening("", tab(["#aabbcc", "#ddeeff"]), DEVICE, CLASSIC)).toEqual(["#aabbcc", "#ddeeff"]);
+    expect(opening("", null, DEVICE, CLASSIC)).toEqual(["#010203", "#040506"]);
+    expect(opening("", null, null, CLASSIC)).toEqual(["#0a0b0c", "#0d0e0f"]);
+  });
+
+  it("does not take the palette the classic design begins with for somebody's work", () => {
+    expect(opening("", null, null, UNTOUCHED)).toBeNull();
+    expect(opening(UNTOUCHED_LINK, null, null, UNTOUCHED)).toBeNull();
+    expect(opening(UNTOUCHED_LINK, null, DEVICE, UNTOUCHED)).toEqual(["#010203", "#040506"]);
+    // Somebody sent it, or went back to it: then it is one like any other.
+    expect(opening(UNTOUCHED_LINK, null, DEVICE, null)).toHaveLength(5);
+    expect(opening(UNTOUCHED_LINK, null, DEVICE, CLASSIC)).toHaveLength(5);
+    expect(opening("", null, `{"colors":${UNTOUCHED}}`, UNTOUCHED)).toHaveLength(5);
   });
 
   it("knows that the note of a tab is newer than the address it was written under", () => {
     // Reloaded before the address caught up with the last change.
-    expect(opening("#p=112233-445566", tab(["#aabbcc", "#ddeeff"], "#p=112233-445566"), DEVICE)).toEqual(["#aabbcc", "#ddeeff"]);
+    expect(opening("#p=112233-445566", tab(["#aabbcc", "#ddeeff"], "#p=112233-445566"), DEVICE, null)).toEqual(["#aabbcc", "#ddeeff"]);
     // Somebody opened another link in the same tab.
-    expect(opening("#p=000000-ffffff", tab(["#aabbcc", "#ddeeff"], "#p=112233-445566"), DEVICE)).toEqual(["#000000", "#ffffff"]);
+    expect(opening("#p=000000-ffffff", tab(["#aabbcc", "#ddeeff"], "#p=112233-445566"), DEVICE, null)).toEqual(["#000000", "#ffffff"]);
   });
 
   it("finds nothing in what is not a palette", () => {
-    for (const bad of [null, "", "{}", "not json", '["#aabbcc"]', '["red","blue"]', "[1,2,3]", "7"]) expect(opening("#p=zz-1", bad, bad), String(bad)).toBeNull();
+    for (const bad of [null, "", "{}", "not json", '["#aabbcc"]', '["red","blue"]', "[1,2,3]", "7", '{"colors":["#aabbcc"]}', '{"colors":7}']) expect(opening("#p=zz-1", bad, bad, bad), String(bad)).toBeNull();
   });
 
   it("reads short colours and stops at ten", () => {
-    expect(opening("#p=fa0-000", null, null)).toEqual(["#ffaa00", "#000000"]);
-    expect(opening(`#p=${Array.from({ length: 14 }, (_, index) => `0000${10 + index}`).join("-")}`, null, null)).toHaveLength(10);
+    expect(opening("#p=fa0-000", null, null, null)).toEqual(["#ffaa00", "#000000"]);
+    expect(opening(`#p=${Array.from({ length: 14 }, (_, index) => `0000${10 + index}`).join("-")}`, null, null, null)).toHaveLength(10);
   });
 });
 
@@ -90,12 +104,16 @@ describe("dress", () => {
         throw new Error("Storage is not allowed here");
       },
     };
-    const run = new Function("location", "sessionStorage", "localStorage", "document", `(${dress.toString()})(${paint.toString()}, ${opening.toString()}, "a", "b")`);
+    const run = new Function("location", "sessionStorage", "localStorage", "document", `(${dress.toString()})(${paint.toString()}, ${opening.toString()}, "a", "b", "c")`);
+    const holding = (key: string, value: string) => ({ getItem: (asked: string) => (asked === key ? value : null) });
     run({ hash: "" }, locked, locked, { documentElement: root });
     expect(marks).toEqual([]);
-    run({ hash: "" }, locked, { getItem: () => '["#010203","#fefefe"]' }, { documentElement: root });
+    run({ hash: "" }, locked, holding("b", '{"colors":["#010203","#fefefe"]}'), { documentElement: root });
     expect(marks).toEqual(["data-own"]);
     expect(style.get("--c0")).toBe("#010203");
     expect(style.get("--n")).toBe("2");
+    // The first visit of somebody who worked in the classic design.
+    run({ hash: "" }, holding("d", "[]"), holding("c", '["#040506","#fdfdfd"]'), { documentElement: root });
+    expect(style.get("--c0")).toBe("#040506");
   });
 });

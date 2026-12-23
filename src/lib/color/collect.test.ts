@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { collectColors, pickDistinct } from "./collect";
+import { FORMATS, isCode, paletteToExport, toText } from "./export";
 
 const hexes = (text: string) => collectColors(text).colors.map(({ hex }) => hex);
 
@@ -33,6 +34,21 @@ describe("collectColors", () => {
     expect(hexes(`const theme = { primary: 0x3f51b5, link: "tomato" }`)).toEqual(["#3f51b5", "#ff6347"]);
   });
 
+  it("finds in the files of this app just the colours that went in, whatever they are called there", () => {
+    // Two of these are described as "Teal" and "Magenta", which are colours of CSS as well.
+    const colors = ["#0f6e74", "#ffe9f0", "#3d1145", "#ffd34d", "#e8607f"];
+    const sheet = { colors: paletteToExport(colors, "palette"), title: "Tomato", notation: "hex" as const, prefix: "palette" };
+    expect(sheet.colors.map(({ label }) => label).join()).toMatch(/Teal.*Magenta/);
+    for (const { id } of FORMATS) if (isCode(id) && id !== "gpl") expect(hexes(toText(id, sheet)), id).toEqual(colors);
+    expect(hexes(`{ "a": { "$value": "#0f6e74", "$description": "Teal and gold", "comment": "red" } }`)).toEqual(["#0f6e74"]);
+  });
+
+  it("leaves out what stands behind two strokes, but not in a list or an address", () => {
+    expect(collectColors("$a: #0f6e74; // was #ff0000\n  // $b: rgb(1 2 3);\nconst theme = { ink: '#3d1145', // not #000000\n}")).toMatchObject({ colors: [{ hex: "#0f6e74" }, { hex: "#3d1145" }], leftOut: 3 });
+    expect(hexes("#0f6e74 // #ffd34d // #e8607f")).toEqual(["#0f6e74", "#ffd34d", "#e8607f"]);
+    expect(hexes("a { background: url(//example.com/a.png) #0f6e74 } b { background: url(https://example.com) #ffd34d }")).toEqual(["#0f6e74", "#ffd34d"]);
+  });
+
   it("reads running text without taking numbers and hashtags for colours", () => {
     expect(hexes("Our teal is #0f6e74, text is #333. See issue #123 and https://example.com/#abc")).toEqual(["#0f6e74", "#333333"]);
     expect(hexes("A red car in a tan garage &#169; &#8212;")).toEqual([]);
@@ -59,6 +75,21 @@ describe("collectColors", () => {
     const start = performance.now();
     expect(collectColors(large).colors).toHaveLength(20_001);
     expect(performance.now() - start).toBeLessThan(4000);
+  });
+
+  it("stays quick with one endless word or line", () => {
+    // A picture written as text took 19 seconds at a third of this size, a line of dashes 26.
+    const long = 200_000;
+    for (const [name, text] of [
+      ["a word", "iVBORw0KGgo".repeat(long / 11)],
+      ["dashes", "-".repeat(long)],
+      ["remarks without an end", "/*<!--".repeat(long / 6)],
+      ["colours in one line", "#0f6e74 ".repeat(long / 8)],
+    ]) {
+      const start = performance.now();
+      collectColors(text);
+      expect(performance.now() - start, name).toBeLessThan(2000);
+    }
   });
 });
 

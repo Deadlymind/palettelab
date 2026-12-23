@@ -5,6 +5,7 @@ import { removeColour } from "@/lib/bench/actions";
 import { openTool, TOOLS, useTool } from "@/lib/bench/tool";
 import { HARMONIES, type HarmonyId, MAX_COLORS, MIN_COLORS } from "@/lib/color/harmony";
 import { single } from "@/lib/clicks";
+import { newPalette } from "@/lib/palette/generate";
 import { palette, usePalette } from "@/lib/palette/store";
 import { useLocale } from "@/use-locale";
 import { Stepper } from "./fields";
@@ -61,7 +62,7 @@ export function Dock() {
   return (
     <div ref={dock} className="dock" data-two={two ? "" : undefined}>
       <div className="dock-make">
-        <button type="button" className="btn" onClick={palette.generate}>
+        <button type="button" className="btn" onClick={newPalette}>
           <span>New palette</span>
           <kbd>Space</kbd>
         </button>

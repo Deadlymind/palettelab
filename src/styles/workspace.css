@@ -488,8 +488,8 @@ body:has(.ws[data-tool]) {
   }
 }
 
-/* On a phone the columns lie down, and become a strip while a drawer is open. */
-@media (max-width: 700px) {
+/* On a phone the columns lie down, as long as it is upright. The condition stands in field.css as well. */
+@media (max-width: 700px) and (min-height: 501px), (max-width: 480px) {
   .ws {
     min-height: 30rem;
   }
@@ -509,7 +509,7 @@ body:has(.ws[data-tool]) {
     flex: 1;
     padding-inline: 1rem 0.5rem;
   }
-  .board .col-label .hex {
+  .ws:not([data-tool]) .board .col-label .hex {
     font-size: 1.5rem;
   }
   .ws:not([data-tool]) .board li .col-tools,
@@ -519,6 +519,14 @@ body:has(.ws[data-tool]) {
     flex-wrap: nowrap;
     padding-inline-end: 0.35rem;
   }
+  /* In the middle of the line between two rows */
+  .ws:not([data-tool]) .seam {
+    inset-block-start: -1.375rem;
+    inset-inline-start: calc(50% - 1.375rem);
+  }
+}
+/* On a phone, upright or turned, they become a strip while a drawer is open. */
+@media (max-width: 700px), (max-height: 500px) {
   .board .col-remove,
   .col-values {
     display: none;
@@ -547,7 +555,13 @@ body:has(.ws[data-tool]) {
     inset: calc(var(--head) + 3px) 3px 3px;
     border: 3px solid var(--here);
   }
-
+  @container (max-width: 4.1rem) {
+    .ws[data-tool] .board .col-label {
+      display: none;
+    }
+  }
+}
+@media (max-width: 700px) {
   .strip {
     min-height: 3rem;
     padding-inline: 0.25rem;
@@ -615,13 +629,6 @@ body:has(.ws[data-tool]) {
     --k-toast-bottom: calc(var(--foot) + 0.75rem);
   }
 }
-@media (max-width: 700px) {
-  @container (max-width: 4.1rem) {
-    .ws[data-tool] .board .col-label {
-      display: none;
-    }
-  }
-}
 /* Low windows: the palette keeps its labels, the drawer scrolls. */
 @media (max-height: 640px) {
   .col-values {
@@ -629,5 +636,83 @@ body:has(.ws[data-tool]) {
   }
   body:has(.ws) {
     --k-toast-bottom: calc(var(--foot) + 1rem);
+  }
+}
+/* A phone that is turned, or a page that is enlarged: between the palette and the rows below nothing is left for a
+   drawer, so the whole page scrolls. The tools stay at hand, the way back stands at its end. */
+@media (max-height: 500px) {
+  body:has(.ws) {
+    --head: 3.25rem;
+  }
+  .ws {
+    min-height: calc(11rem + var(--foot));
+  }
+  .ws[data-tool] {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .ws[data-tool] .drawer {
+    grid-area: 2 / 1;
+    align-self: start;
+    max-height: none;
+    /* The strip above it stays in view when it opens: see drawer.tsx. */
+    scroll-margin-block-start: 4.25rem;
+    animation: none;
+  }
+  .ws[data-tool] .drawer-body {
+    overflow: visible;
+    /* A picture may be nearly as high as the window. */
+    --tall: 70dvh;
+  }
+  .ws[data-tool] .ws-foot {
+    grid-area: 3 / 1;
+    align-self: end;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .ws[data-tool] .strip {
+    min-height: 3.25rem;
+    border: 0;
+  }
+  /* There is room for the first two, but not for more of them below each other. */
+  @container (max-width: 11.5rem) {
+    .board .col-grip {
+      display: none;
+    }
+  }
+}
+@media (max-height: 500px) and (max-width: 480px) {
+  .ws:not([data-tool]) {
+    min-height: calc(var(--head) + var(--n) * 2.75rem + var(--foot));
+  }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+  .ws[data-tool] .ws-foot {
+    position: sticky;
+    inset-block-end: -3.25rem;
+  }
+  .ws[data-tool] .dock {
+    display: grid;
+    grid-template: "make tools out" auto / auto minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding-block: 0.35rem;
+    border-block-start: 1px solid var(--line);
+  }
+  .ws[data-tool] .dock-make {
+    display: block;
+  }
+  .ws[data-tool] .dock-make :is(.entry, .stepper, kbd) {
+    display: none;
+  }
+  .ws[data-tool] .tools-row {
+    margin: 0;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  body:has(.ws[data-tool]) {
+    --rows: 3.5rem;
+    --k-toast-bottom: calc(var(--foot) + 0.75rem);
   }
 }

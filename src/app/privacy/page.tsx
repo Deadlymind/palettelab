@@ -3,6 +3,7 @@ import { Band } from "@/components/site/band";
 import { Footer } from "@/components/site/footer";
 import { Header, SkipLink } from "@/components/site/header";
 import { SavedWork } from "@/components/site/saved-work";
+import { DesignNote } from "@/design/DesignSwitch";
 import "@/styles/pages.css";
 
 export const metadata: Metadata = {
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy/" },
 };
 
-const sections: { title: string; body: string[] }[] = [
+/** `design` for the note about the button that changes the design: it belongs to what the browser keeps. */
+const sections: { title: string; body: string[]; design?: boolean }[] = [
   {
     title: "The short version",
     body: ["PaletteLab never receives your palettes or your images. Every colour is calculated, and every image is analysed, by code running inside your own browser tab. We have no servers that process data, no database and no user accounts."],
@@ -20,8 +22,9 @@ const sections: { title: string; body: string[] }[] = [
     title: "What this browser keeps",
     body: [
       "So that your work is still there tomorrow, this browser stores the palette on screen with its name and locks, the last twenty palettes, and the library you save yourself. It also remembers your language, your theme and which harmony you chose last. All of it stays on this device.",
-      "The buttons above delete the palette, the last twenty and the library. Clearing the data of this site in your browser settings removes everything.",
+      "The buttons above delete the palette, the last twenty and the library, in both designs of this app. Clearing the data of this site in your browser settings removes everything.",
     ],
+    design: true,
   },
   {
     title: "What happens to your images and files",
@@ -49,7 +52,7 @@ const sections: { title: string; body: string[] }[] = [
   },
   {
     title: "Third parties",
-    body: ["No third-party analytics, advertising or tracking scripts are loaded by the application, and it sets no cookies. Fonts are bundled with the site at build time rather than requested from a font service while you browse."],
+    body: ["No third-party analytics, advertising or tracking scripts are loaded by the application. Fonts are bundled with the site at build time rather than requested from a font service while you browse."],
   },
   {
     title: "Working offline",
@@ -57,7 +60,7 @@ const sections: { title: string; body: string[] }[] = [
   },
   {
     title: "Changes to this policy",
-    body: ["If this policy changes, the updated version will be published on this page with a new revision date.", "Last updated: 22 December 2026"],
+    body: ["If this policy changes, the updated version will be published on this page with a new revision date.", "Last updated: 23 December 2026"],
   },
 ];
 
@@ -70,13 +73,14 @@ export default function Privacy() {
         <Band>Your colours stay yours</Band>
         <div className="reading">
           <SavedWork />
-          {sections.map(({ title, body }) => (
+          {sections.map(({ title, body, design }) => (
             <section className="qa" key={title}>
               <h2>{title}</h2>
               <div>
                 {body.map((text) => (
                   <p key={text}>{text}</p>
                 ))}
+                {design ? <DesignNote /> : null}
               </div>
             </section>
           ))}

@@ -3,7 +3,7 @@ import { Check, FileUp } from "lucide-react";
 import { useEffect } from "react";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
-import { clearText, leftOutWords, readText, takeColours } from "@/lib/bench/actions";
+import { clearText, CUT_SHORT, estimatedWords, leftOutWords, readText, takeColours, unreadWords } from "@/lib/bench/actions";
 import { NO_SOURCE, type Source, source } from "@/lib/bench/state";
 import { single } from "@/lib/clicks";
 import { readableOn } from "@/lib/color/contrast";
@@ -25,7 +25,7 @@ const SAMPLE = `/* The night shift at Moonrise Lido */
 export function TextDrawer({ onPick }: { onPick: () => void }) {
   useLocale();
   const now = source.use();
-  const { text, read, found, chosen, seeThrough, toned, leftOut, estimated, title } = now;
+  const { text, read, found, chosen, seeThrough, toned, leftOut, estimated, unread, cutShort, title } = now;
   // The text is read once somebody stops typing in it.
   useEffect(() => {
     if (text === read) return;
@@ -96,8 +96,10 @@ export function TextDrawer({ onPick }: { onPick: () => void }) {
               </div>
               {seeThrough ? <p className="quiet">{plural(seeThrough, "{count} place was see-through. The colour is taken without it.", "{count} places were see-through. The colours are taken without it.")}</p> : null}
               {toned ? <p className="quiet">{plural(toned, "{count} place asks for a colour that ordinary screens cannot show. It is toned down until it fits.", "{count} places ask for colours that ordinary screens cannot show. They are toned down until they fit.")}</p> : null}
-              {estimated ? <p className="quiet">{plural(estimated, "{count} colour was mixed for print, so it is an estimate here.", "{count} colours were mixed for print, so they are estimates here.")}</p> : null}
+              {estimated ? <p className="quiet">{estimatedWords(estimated)}</p> : null}
               {leftOut ? <p className="quiet">{leftOutWords(leftOut)}</p> : null}
+              {unread ? <p className="quiet">{unreadWords(unread)}</p> : null}
+              {cutShort ? <p className="quiet">{t(CUT_SHORT)}</p> : null}
               <ul className="collect-list">
                 {found.slice(0, 200).map(({ hex, count, from }) => {
                   const on = chosen.has(hex);

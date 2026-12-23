@@ -127,6 +127,21 @@ export function takeBack(now: readonly Saved[], before: readonly Saved[], after:
   return list;
 }
 
+/**
+ * Puts in what was saved or renamed in the classic design. An entry that was taken over before gets its new
+ * name and keeps its tags. When it was renamed here as well, both stand side by side.
+ */
+export function addClassic(mine: readonly Saved[], fromThere: readonly Saved[], changedHere: ReadonlySet<string>, id: () => string): Saved[] {
+  const list = [...mine];
+  const fresh: Saved[] = [];
+  for (const entry of fromThere) {
+    const at = list.findIndex((own) => own.id === entry.id);
+    if (at >= 0 && !changedHere.has(entry.id)) list[at] = { ...entry, tags: list[at].tags };
+    else if (!list.some((own) => nameOf(own) === nameOf(entry) && samePalette(own.colors, entry.colors))) fresh.push(at >= 0 ? { ...entry, id: id() } : entry);
+  }
+  return [...fresh, ...list];
+}
+
 /** Adds palettes from a file. One with the same name and colours stays as it is, and only gains the tags. */
 export function mergeLibrary(mine: readonly Saved[], incoming: readonly Omit<Saved, "id">[], id: () => string, now: number): { list: Saved[]; added: number; known: number; tagged: number } {
   const list = [...mine];

@@ -1,5 +1,5 @@
 import { contrastRatio } from "./contrast";
-import { deltaE, hexToOklch, hexToRgb, oklabToLinear, oklchToHex, oklchToOklab, rgbToHex } from "./convert";
+import { deltaE, hexToOklab, hexToOklch, hexToRgb, oklabToLinear, oklchToHex, oklchToOklab, rgbToHex } from "./convert";
 
 export type Repair = {
   hex: string;
@@ -21,6 +21,28 @@ function luminance(l: number, c: number, h: number): number | null {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** How far the tint of a colour points away from this hue, in OKLab. One step of 1/255 is enough to turn a pale colour. */
+function aside(hex: string, h: number): number {
+  const { a, b } = hexToOklab(hex);
+  const turn = (h * Math.PI) / 180;
+  const along = a * Math.cos(turn) + b * Math.sin(turn);
+  return Math.hypot(b * Math.cos(turn) - a * Math.sin(turn), Math.min(0, along));
+}
+
+/** White, black and the greys between them have no hue to keep, and must not get one. */
+function repairGrey(hex: string, grounds: readonly string[], target: number): Repair | null {
+  const own = hexToRgb(hex).r;
+  let found: Repair | null = null;
+  for (let value = 0; value < 256; value++) {
+    const candidate = rgbToHex({ r: value, g: value, b: value });
+    const ratio = lowest(candidate, grounds);
+    if (ratio < target) continue;
+    const distance = deltaE(hex, candidate);
+    if (!found || distance < found.distance) found = { hex: candidate, ratio, distance, way: value > own ? "lighter" : "darker" };
+  }
+  return found;
+}
+
 /**
  * The colour closest to `hex` that has at least `target` contrast against every ground.
  * It keeps its hue: only lightness and chroma move, by the shortest way in OKLab. Null when no
@@ -31,6 +53,7 @@ export function repair(hex: string, grounds: readonly string[], target: number):
   if (now >= target) return { hex, ratio: now, distance: 0, way: "none" };
 
   const { l, c, h } = hexToOklch(hex);
+  if (c < 0.002) return repairGrey(hex, grounds, target);
   // The contrast formula, solved for the luminance that is just enough on either side.
   const levels = grounds.map((ground) => contrastRatio(ground, "#000000") * 0.05);
   const above = Math.max(...levels) * target - 0.05;
@@ -64,20 +87,22 @@ export function repair(hex: string, grounds: readonly string[], target: number):
       return lowest(end, grounds) >= target ? { hex: end, ratio: lowest(end, grounds), distance: deltaE(hex, end), way } : null;
     }
     for (let round = 0, reach = 0.02; round < 5; round++, reach /= 5) best = look(best, best, reach, reach, 12) ?? best;
-    // Files hold whole steps of 1/255. Of all colours around the exact one, the closest that passes is taken.
+    // Files hold whole steps of 1/255. Of all colours around the exact one, the closest that passes is
+    // taken, where straying from the hue counts as much as going further.
     const exact = hexToRgb(oklchToHex({ l: best.l, c: best.c, h }));
-    const grey = c < 0.002;
     let found: Repair | null = null;
+    let least = Number.POSITIVE_INFINITY;
     for (let r = -2; r <= 2; r++)
       for (let g = -2; g <= 2; g++)
         for (let b = -2; b <= 2; b++) {
-          // A grey stays a grey.
-          if (grey && (r !== g || g !== b)) continue;
           const candidate = rgbToHex({ r: exact.r + r, g: exact.g + g, b: exact.b + b });
           const ratio = lowest(candidate, grounds);
           if (ratio < target) continue;
           const distance = deltaE(hex, candidate);
-          if (!found || distance < found.distance) found = { hex: candidate, ratio, distance, way };
+          const cost = distance < least ? distance + aside(candidate, h) : distance;
+          if (cost >= least) continue;
+          least = cost;
+          found = { hex: candidate, ratio, distance, way };
         }
     return found;
   };
@@ -119,21 +144,26 @@ export function passing(colors: readonly string[], target: number): { pass: numb
   return { pass, all };
 }
 
+/** A look at one pair costs about a millisecond, and nearly always the first one is right. */
+const MOST_LOOKS = 12;
+
 /**
- * The failing pair that is most worth a repair, as [text, ground]: clearly too weak, but within reach.
- * Null when every pair passes.
+ * The failing pair that is most worth a repair, as [text, ground]: clearly too weak but within reach, and
+ * after its repair more pairs of the palette pass than before, if there is such a pair. Null when all pass.
  */
 export function weakPair(colors: readonly string[], target: number): [number, number] | null {
-  let found: [number, number] | null = null;
-  let best = Number.POSITIVE_INFINITY;
+  const weak: { pair: [number, number]; off: number }[] = [];
   for (let i = 0; i < colors.length; i++)
-    for (let j = 0; j < colors.length; j++) {
+    for (let j = i + 1; j < colors.length; j++) {
       const ratio = contrastRatio(colors[i], colors[j]);
-      const off = Math.abs(ratio - target * 0.6);
-      if (i !== j && ratio < target && off < best) {
-        best = off;
-        found = [i, j];
-      }
+      if (ratio < target) weak.push({ pair: [i, j], off: Math.abs(ratio - target * 0.6) });
     }
-  return found;
+  if (!weak.length) return null;
+  weak.sort((a, b) => a.off - b.off);
+  const { pass } = passing(colors, target);
+  const helps = ({ pair: [text, ground] }: (typeof weak)[number]): boolean => {
+    const fix = repairPair(colors, text, ground, target)[0];
+    return fix !== undefined && passing(colors.map((hex, at) => (at === fix.index ? fix.repair.hex : hex)), target).pass > pass;
+  };
+  return (weak.slice(0, MOST_LOOKS).find(helps) ?? weak[0]).pair;
 }

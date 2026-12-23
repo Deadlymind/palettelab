@@ -46,19 +46,29 @@ const release = (old: Held | null): void => {
   if (old) URL.revokeObjectURL(old.picture.url);
 };
 
-/** Shows this picture and finds its main colours. False when there are none in it. */
-export async function showPicture(file: Blob, name: string, count: number): Promise<boolean> {
-  const next = await read(file, name);
-  const list = extractPalette(next.pixels, count);
+let asked = 0;
+/**
+ * Shows this picture and finds its main colours. "empty" when there are none in it, and "late" when another
+ * picture was asked for before this one was read: a large photo must not push the next one aside.
+ */
+export async function showPicture(file: Blob, name: string, count: number): Promise<"shown" | "empty" | "late"> {
+  asked += 1;
+  const turn = asked;
+  const next = await read(file, name).catch((error) => {
+    if (turn === asked) throw error;
+    return null;
+  });
+  if (!next) return "late";
+  const list = turn === asked ? extractPalette(next.pixels, count) : [];
   if (!list.length) {
     URL.revokeObjectURL(next.url);
-    return false;
+    return turn === asked ? "empty" : "late";
   }
   release(former);
   former = held();
   picture.set(next);
   points.set({ list, asked: count, placed: false });
-  return true;
+  return "shown";
 }
 
 /** The way back to the picture before this one, with its points where they were. Null when there was none. */

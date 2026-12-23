@@ -22,12 +22,12 @@ export type Collected = {
 
 const FUNCTIONS = "rgba?|hsla?|hwb|lab|lch|oklab|oklch|color";
 const TOKEN = new RegExp(`#[0-9a-f]{3,8}(?![\\w-])|(?<![\\w-])(?:${FUNCTIONS})\\([^()]{3,80}\\)|(?<![\\w-])0x[0-9a-f]{6}(?![0-9a-f])`, "gi");
-/** "color: tomato", "--brand = teal", "fill='navy'", "primary": "gold". */
-const ASSIGNED = /(["']?)([\w$@-]+)\1\s*[:=]\s*("[^"\n]*"|'[^'\n]*'|(?:(?!,\s*["']?[\w$-]+["']?\s*:)[^;{}\n])+)/g;
+/** "color: tomato", "--brand = teal", "fill='navy'", "primary": "gold". A name is only looked for where a word begins, or a word of 60 000 letters would be read 60 000 times. */
+const ASSIGNED = /(["']?)(?<![\w$@-])([\w$@-]+)\1\s*[:=]\s*("[^"\n]*"|'[^'\n]*'|(?:(?!,\s*["']?[\w$-]+["']?\s*:)[^;{}\n])+)/g;
 /** Values that can mix a colour with other words. Elsewhere a name counts only when it stands alone. */
 const PAINTS = /^(--|\$|@)|colou?r|background|border|outline|fill|stroke|shadow|gradient|decoration|accent|caret/i;
 /** What stands here is a name for something else, even when it is called "red". */
-const NAMES_THINGS = /^(name|title|label|id|class|className|key|family|description|content|alt|href|src)$|-name$|font|animation|grid|transition|counter/i;
+const NAMES_THINGS = /^(name|title|label|id|class|className|key|family|\$?description|\$deprecated|comment|content|alt|href|src)$|-name$|font|animation|grid|transition|counter/i;
 
 const nameOf = (raw: string): string => raw.replace(/^["']|["']$/g, "");
 
@@ -35,8 +35,36 @@ const nameOf = (raw: string): string => raw.replace(/^["']|["']$/g, "");
 function ownerAt(text: string, at: number): string {
   const before = text.slice(Math.max(0, at - 160), at);
   const line = before.slice(Math.max(before.lastIndexOf(";"), before.lastIndexOf("{"), before.lastIndexOf("}"), before.lastIndexOf("\n")) + 1);
-  const match = /(["']?)([\w$@-]+)\1\s*[:=][^:=]*$/.exec(line);
-  return match ? match[2] : "";
+  const sign = Math.max(line.lastIndexOf(":"), line.lastIndexOf("="));
+  return /(["']?)(?<![\w$@-])([\w$@-]+)\1\s*$/.exec(line.slice(0, Math.max(0, sign)))?.[2] ?? "";
+}
+
+/** Where the remarks of a style sheet, a page or a script stand, as [from, to]. One that never ends is none. */
+function remarksIn(text: string): [number, number][] {
+  const list: [number, number][] = [];
+  const endless = new Set<string>();
+  const begin = /\/\*|<!--|\/\//g;
+  for (let match = begin.exec(text); match; match = begin.exec(text)) {
+    const [from, mark] = [match.index, match[0]];
+    let to = 0;
+    if (mark === "//") {
+      // Behind a finished line or on one of its own. In "#0f6e74 // #ffd34d" the strokes only separate, in "https://" they mean nothing.
+      if (!/(^|[\n;{},])[ \t]*$/.test(text.slice(Math.max(0, from - 40), from))) continue;
+      to = text.indexOf("\n", from);
+      if (to < 0) to = text.length;
+    } else {
+      const end = mark === "/*" ? "*/" : "-->";
+      const at = endless.has(end) ? -1 : text.indexOf(end, from + mark.length);
+      if (at < 0) {
+        endless.add(end);
+        continue;
+      }
+      to = at + end.length;
+    }
+    list.push([from, to]);
+    begin.lastIndex = to;
+  }
+  return list;
 }
 
 /** Whether "#abc" at this place is an address or a selector rather than a colour. */
@@ -56,12 +84,15 @@ export function collectColors(source: string): Collected {
   let toned = 0;
   let leftOut = 0;
   // Remarks are blanked out in place, so that positions stay true. "%23" is how a "#" is written inside a data address.
-  const text = source
-    .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, (remark) => {
-      for (const { 0: token, index } of remark.matchAll(TOKEN)) if (!(token.startsWith("#") && isAddress(remark, index, token)) && readColor(token)) leftOut += 1;
-      return remark.replace(/[^\n]/g, " ");
-    })
-    .replace(/%23(?=[0-9a-f]{3,8}\b)/gi, "  #");
+  let plain = "";
+  let read = 0;
+  for (const [from, to] of remarksIn(source)) {
+    const remark = source.slice(from, to);
+    for (const { 0: token, index } of remark.matchAll(TOKEN)) if (!(token.startsWith("#") && isAddress(remark, index, token)) && readColor(token)) leftOut += 1;
+    plain += source.slice(read, from) + remark.replace(/[^\n]/g, " ");
+    read = to;
+  }
+  const text = (plain + source.slice(read)).replace(/%23(?=[0-9a-f]{3,8}\b)/gi, "  #");
   const found = new Map<string, Found & { at: number }>();
   const add = (token: string, at: number, from: string) => {
     const color = readColor(token);

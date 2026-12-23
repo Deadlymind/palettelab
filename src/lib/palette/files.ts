@@ -6,23 +6,23 @@ import { type Unpacked, unpackLibrary } from "./library";
 export type Opened =
   | { kind: "image"; file: File }
   | { kind: "library"; library: Unpacked }
-  /** `all` holds every swatch in its order, `colors` each colour once. `estimated` counts those that were mixed for print and are only roughly right on a screen. */
-  | { kind: "swatches"; title: string; all: string[]; colors: Found[]; estimated: number }
+  /** `all` holds every swatch in its order, `colors` each colour once. `estimated` counts those that were mixed for print and are only roughly right on a screen, `unread` those that hold no colour. */
+  | { kind: "swatches"; title: string; all: string[]; colors: Found[]; estimated: number; unread: number; cutShort: boolean }
   | { kind: "text"; text: string };
 
 /** Everything the generator opens, for file fields. */
-export const ACCEPTED = "image/*,.ase,.gpl,.json,.css,.scss,.sass,.less,.txt,.html,.xml,.svg,text/*,application/json";
+export const ACCEPTED = "image/*,.png,.jpg,.jpeg,.webp,.gif,.avif,.bmp,.svg,.ase,.gpl,.json,.css,.scss,.sass,.less,.txt,.html,.xml,text/*,application/json";
 export const LARGEST_IMAGE = 40 * 1024 * 1024;
 const LARGEST_TEXT = 8 * 1024 * 1024;
 
-const swatches = ({ title, swatches: list }: SwatchFile, name: string, estimated = 0): Opened => {
+const swatches = ({ title, swatches: list, unread }: SwatchFile, name: string, { estimated = 0, cutShort = false } = {}): Opened => {
   const seen = new Map<string, Found>();
   for (const { name: from, hex } of list) {
     const known = seen.get(hex);
     if (known) known.count += 1;
     else seen.set(hex, { hex, count: 1, from });
   }
-  return { kind: "swatches", title: title || name, all: list.map(({ hex }) => hex), colors: [...seen.values()], estimated };
+  return { kind: "swatches", title: title || name, all: list.map(({ hex }) => hex), colors: [...seen.values()], estimated, unread, cutShort };
 };
 
 export class NotForUs extends Error {}
@@ -32,8 +32,8 @@ export async function openFile(file: File): Promise<Opened> {
   const name = file.name.replace(/\.(tokens\.json|tailwind\.css|\w+)$/i, "");
   const start = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   if (String.fromCharCode(...start.subarray(0, 4)) === "ASEF") {
-    const { estimated, ...found } = readAse(new Uint8Array(await file.arrayBuffer()));
-    return swatches(found, name, estimated);
+    const found = readAse(new Uint8Array(await file.arrayBuffer()));
+    return swatches(found, name, found);
   }
   const vector = /svg/.test(file.type) || /\.svg$/i.test(file.name);
   if (!vector && (file.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(file.name))) return { kind: "image", file };

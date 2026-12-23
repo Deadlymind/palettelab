@@ -4,8 +4,8 @@
  */
 export const encodePalette = (colors: readonly string[]): string => `#p=${colors.map((hex) => hex.slice(1)).join("-")}`;
 
-/** The address of the generator with this palette. The language goes along, so the other person reads the same words. */
+/** The address of the generator with this palette. Design and language go along, so the other person sees the same page and reads the same words. */
 export function shareUrl(colors: readonly string[], origin: string, language = "en"): string {
-  const query = language === "en" ? "" : `?lang=${encodeURIComponent(language)}`;
-  return `${origin}/generator/${query}${encodePalette(colors)}`;
+  const words = language === "en" ? "" : `&lang=${encodeURIComponent(language)}`;
+  return `${origin}/generator/?look=new${words}${encodePalette(colors)}`;
 }

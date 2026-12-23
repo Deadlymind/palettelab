@@ -4,8 +4,10 @@
 
 /** The palette of this tab, with the address it was written under. Survives a reload, and two tabs don't disturb each other. */
 export const TAB_KEY = "palettelab:tab:v1";
-/** The palette of the last visit: only its colours, as in the first version of the app. */
-export const DEVICE_KEY = "palettelab:current:v1";
+/** The palette of the last visit, with its name, its locks and the harmony that was chosen. */
+export const DEVICE_KEY = "palettelab:palette:v1";
+/** The palette that is open in the classic design. It belongs to that one, and is only read here: see classic.ts. */
+export const CLASSIC_PALETTE = "palettelab:current:v1";
 
 /**
  * Every colour of the palette with the ink that can be read on it, and five fields for pictures made
@@ -67,11 +69,11 @@ export function paint(colors: readonly string[]): Record<string, string> {
 }
 
 /**
- * The palette to start with: the one of a link, of this tab, or of the last visit. Null for none.
- * A tab writes its own palette into its address a moment after each change, so its own note is newer
- * than the address it was written under.
+ * The palette to start with: the one of a link, of this tab, of the last visit, or the one that is open
+ * in the classic design. Null for none. A tab writes its own palette into its address a moment after each
+ * change, so its own note is newer than the address it was written under.
  */
-export function opening(hash: string, tab: string | null, device: string | null): string[] | null {
+export function opening(hash: string, tab: string | null, device: string | null, classic: string | null): string[] | null {
   const clean = (list: unknown): string[] =>
     (Array.isArray(list) ? list : [])
       .map((entry) => /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(entry)))
@@ -86,15 +88,21 @@ export function opening(hash: string, tab: string | null, device: string | null)
       return null;
     }
   };
+  // The palette the classic design begins with. It keeps that, and writes it into its address, as soon as
+  // somebody looks at its generator, so it counts for nothing when it comes from there.
+  const untouched = (colors: string[]) => colors.join() === "#1f2a44,#5b4fe9,#ff6b5a,#ffc145,#f6f1e7";
+  const there = clean(parse(classic));
   const own = (parse(tab) || {}) as { colors?: unknown; hash?: unknown };
+  const last = (parse(device) || {}) as { colors?: unknown };
   const link = /[#&]p=([^&]+)/.exec(hash);
-  const linked = link ? clean(link[1].split(/[-,]/)) : [];
-  const lists = [own.hash === hash ? clean(own.colors) : linked, linked, clean(own.colors), clean(parse(device))];
+  const read = link ? clean(link[1].split(/[-,]/)) : [];
+  const linked = untouched(read) && untouched(there) ? [] : read;
+  const lists = [own.hash === hash ? clean(own.colors) : linked, linked, clean(own.colors), clean(last.colors), untouched(there) ? [] : there];
   return lists.find((list) => list.length > 1) || null;
 }
 
 /** Dresses the page in that palette. `data-own` on <html> says that the markup still speaks of the standard one. */
-export function dress(painted: typeof paint, open: typeof opening, tabKey: string, deviceKey: string): void {
+export function dress(painted: typeof paint, open: typeof opening, tabKey: string, deviceKey: string, classicKey: string): void {
   const read = (get: () => string | null) => {
     try {
       return get();
@@ -106,6 +114,7 @@ export function dress(painted: typeof paint, open: typeof opening, tabKey: strin
     location.hash,
     read(() => sessionStorage.getItem(tabKey)),
     read(() => localStorage.getItem(deviceKey)),
+    read(() => localStorage.getItem(classicKey)),
   );
   if (!colors) return;
   const root = document.documentElement;

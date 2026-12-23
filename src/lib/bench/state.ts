@@ -32,6 +32,6 @@ export const NO_POINTS: Points = { list: [], asked: 0, placed: false };
 export const points = cell<Points>(NO_POINTS);
 
 /** Colours from a text or a swatch file, and which of them are chosen. */
-export type Source = { text: string; /** The text that `found` belongs to. It lags behind while somebody types. */ read: string; title: string; found: readonly Found[]; chosen: ReadonlySet<string>; seeThrough: number; toned: number; leftOut: number; estimated: number };
-export const NO_SOURCE: Source = { text: "", read: "", title: "", found: [], chosen: new Set(), seeThrough: 0, toned: 0, leftOut: 0, estimated: 0 };
+export type Source = { text: string; /** The text that `found` belongs to. It lags behind while somebody types. */ read: string; title: string; found: readonly Found[]; chosen: ReadonlySet<string>; seeThrough: number; toned: number; leftOut: number; estimated: number; unread: number; cutShort: boolean };
+export const NO_SOURCE: Source = { text: "", read: "", title: "", found: [], chosen: new Set(), seeThrough: 0, toned: 0, leftOut: 0, estimated: 0, unread: 0, cutShort: false };
 export const source = cell<Source>(NO_SOURCE);

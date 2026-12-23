@@ -589,6 +589,7 @@ html:not([lang="en"]) :is(.wall-words, .pairs-head, .eyes-head, .take) h2 {
   direction: ltr;
   text-align: left;
   font: 400 clamp(0.875rem, 1.7vw, 1.75rem)/1.7 var(--mono);
+  font-variant-ligatures: none;
   letter-spacing: 0;
   tab-size: 2;
 }

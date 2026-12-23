@@ -1,4 +1,4 @@
-import { DEVICE_KEY, dress, opening, paint, TAB_KEY } from "@/lib/palette/paint";
+import { CLASSIC_PALETTE, DEVICE_KEY, dress, opening, paint, TAB_KEY } from "@/lib/palette/paint";
 import { DEFAULT_PALETTE } from "@/lib/site";
 
 const standard = Object.entries(paint(DEFAULT_PALETTE))
@@ -10,7 +10,7 @@ const standard = Object.entries(paint(DEFAULT_PALETTE))
  * script that puts on the visitor's own one. The three functions are printed as text and need nothing else.
  */
 export function Dress() {
-  const script = `(${dress.toString()})(${paint.toString()},${opening.toString()},${JSON.stringify(TAB_KEY)},${JSON.stringify(DEVICE_KEY)})`;
+  const script = `(${dress.toString()})(${paint.toString()},${opening.toString()},${[TAB_KEY, DEVICE_KEY, CLASSIC_PALETTE].map((key) => JSON.stringify(key)).join()})`;
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `:root{${standard}}` }} />
