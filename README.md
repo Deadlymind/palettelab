@@ -4,6 +4,10 @@
 
 A free colour palette generator and contrast checker that runs entirely in the browser. There is no backend, database, authentication or paid API: palettes are generated, images are analysed and files are exported on the user's device.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and the new one. The button in the header changes between them, and a cookie remembers the choice. This branch holds the classic design; the new one is in the branch [`new-design`](https://github.com/Deadlymind/palettelab/tree/new-design). `.github/workflows/publish.yml` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Features
 
 - **Palette generator**: full-height colour columns. Press <kbd>Space</kbd> (or the Generate button) for a new palette, lock the colours you want to keep, drag columns to reorder them (or use the arrow keys on the grip handle), and add or remove colours to keep between 2 and 10.
