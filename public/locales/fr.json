@@ -304,7 +304,7 @@
   "Lightness": "Clarté",
   "Chroma": "Chroma",
   "Lightness and chroma": "Clarté et chroma",
-  "Lightness {lightness} %, chroma {chroma}": "Clarté {lightness} %, chroma {chroma}",
+  "Lightness {lightness} %, chroma {chroma}": "Clarté {lightness} %, chroma {chroma}",
   "Not a colour yet. Try #0F6E74, teal or rgb(15 110 116).": "Pas encore une couleur. Essayez #0F6E74, teal ou rgb(15 110 116).",
   "A number from {min} to {max}": "Un nombre de {min} à {max}",
   "Every colour as text on every other one. Choose a pair to see it at work, and repair it when it fails.": "Chaque couleur en texte sur toutes les autres. Choisissez une paire pour la voir à l’œuvre et corrigez-la si elle n’est pas conforme.",
