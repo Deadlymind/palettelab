@@ -1000,10 +1000,13 @@ for (const [width, height] of [
       await shoot(page, `palettelab-turned.${width}`);
       const found = [...(await overflow(page)), ...(await crowded(page)), ...(await covered(page))];
       for (const name of ["Contrast", "Scale", "Image", "Export"]) {
-        await tools.getByRole("button", { name, exact: true }).tap();
-        await expect(drawer(page)).toBeVisible();
+        const press = name === "Export" ? button(page, name) : tools.getByRole("button", { name, exact: true });
+        // The look for covered buttons has just scrolled everywhere.
+        await settle(page, 200);
+        await press.tap();
+        await expect(press).toHaveAttribute("aria-expanded", "true");
         await expect.poll(() => seen(drawer(page)), name).toBeGreaterThan(200);
-        await expect(tools.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(press).toBeInViewport({ ratio: 1 });
         await settle(page, 200);
         await shoot(page, `palettelab-turned-${name.toLowerCase()}.${width}`);
         found.push(...[...(await overflow(page)), ...(await crowded(page)), ...(await covered(page)).filter((one) => !one.includes("col-copy"))].map((one) => `${name}: ${one}`));

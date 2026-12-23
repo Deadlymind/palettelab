@@ -68,8 +68,8 @@ describe("files", () => {
   });
 
   it("swatch files hold the same colours and names", async () => {
-    const wanted = { title: "Night swim", swatches: [{ name: "Deep Magenta", hex: "#3d1145" }, { name: "Light Amber", hex: "#ffd34d" }] };
-    expect(readAse(new Uint8Array(await (await toBlob("ase", sheet)).arrayBuffer()))).toEqual({ ...wanted, estimated: 0 });
+    const wanted = { title: "Night swim", swatches: [{ name: "Deep Magenta", hex: "#3d1145" }, { name: "Light Amber", hex: "#ffd34d" }], unread: 0 };
+    expect(readAse(new Uint8Array(await (await toBlob("ase", sheet)).arrayBuffer()))).toEqual({ ...wanted, estimated: 0, cutShort: false });
     expect(readGpl(toText("gpl", sheet))).toEqual(wanted);
   });
 

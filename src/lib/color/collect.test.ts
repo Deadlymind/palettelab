@@ -56,6 +56,10 @@ describe("collectColors", () => {
 
   it("reads a plain list of names", () => {
     expect(hexes("tomato, teal\n#fc0  oklch(0.51975 0.17686 142.495)")).toEqual(["#ff6347", "#008080", "#ffcc00", "#008000"]);
+    expect(hexes("Teal and #FFE9F0")).toEqual(["#008080", "#ffe9f0"]);
+    expect(hexes("- tomato\n- teal & navy\n• red/blue")).toEqual(["#ff6347", "#008080", "#000080", "#ff0000", "#0000ff"]);
+    expect(hexes("Paint it red and wait for the tan")).toEqual([]);
+    expect(hexes("and, or, with")).toEqual([]);
   });
 
   it("leaves out what is fully transparent, and never fails", () => {

@@ -128,9 +128,9 @@ export function collectColors(source: string): Collected {
     if (PAINTS.test(property)) words(raw.replace(/url\([^)]*\)/gi, (address) => " ".repeat(address.length)), at, property);
     else if (CSS_NAMES.has(value.toLowerCase())) add(value, at, property);
   }
-  // A plain list, such as "tomato, teal, #fc0": here every word is meant as a colour.
-  const rest = text.replace(TOKEN, " ").replace(/[\s,;]+/g, " ").trim();
-  if (rest && rest.split(" ").every((word) => CSS_NAMES.has(word.toLowerCase()))) words(text, 0, "");
+  // A plain list, such as "tomato, teal and #fc0", also line by line with a dash or a dot: here every word is meant as a colour.
+  const rest = text.replace(TOKEN, " ").split(/[\s,;|/]+/).filter((word) => word && !/^(and|or|with|[-–•*+&])$/i.test(word));
+  if (rest.length && rest.every((word) => CSS_NAMES.has(word.toLowerCase()))) words(text, 0, "");
 
   const colors = [...found.values()].sort((a, b) => b.count - a.count || a.at - b.at).map(({ hex, count, from }) => ({ hex, count, from }));
   return { colors, seeThrough, toned, leftOut };
