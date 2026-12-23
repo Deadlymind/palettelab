@@ -998,7 +998,10 @@ for (const [width, height] of [
       const [first, second] = await columns(page).evaluateAll((all) => all.map((column) => column.getBoundingClientRect().left));
       expect(second).toBeGreaterThan(first);
       await shoot(page, `palettelab-turned.${width}`);
-      const found = [...(await overflow(page)), ...(await crowded(page)), ...(await covered(page))];
+      // The plates of the header stand on the upper end of the columns. The code of each colour is free for a finger.
+      for (const column of await columns(page).all()) await column.locator(".col-copy").tap({ trial: true, position: { x: 60, y: 82 } });
+      const wrong = async () => [...(await overflow(page)), ...(await crowded(page)), ...(await covered(page)).filter((one) => !one.includes("col-copy"))];
+      const found = await wrong();
       for (const name of ["Contrast", "Scale", "Image", "Export"]) {
         const press = name === "Export" ? button(page, name) : tools.getByRole("button", { name, exact: true });
         // The look for covered buttons has just scrolled everywhere.
@@ -1009,7 +1012,7 @@ for (const [width, height] of [
         await expect(press).toBeInViewport({ ratio: 1 });
         await settle(page, 200);
         await shoot(page, `palettelab-turned-${name.toLowerCase()}.${width}`);
-        found.push(...[...(await overflow(page)), ...(await crowded(page)), ...(await covered(page)).filter((one) => !one.includes("col-copy"))].map((one) => `${name}: ${one}`));
+        found.push(...(await wrong()).map((one) => `${name}: ${one}`));
       }
       await drawer(page).getByRole("button", { name: "Close" }).tap();
       await expect(drawer(page)).toBeHidden();
