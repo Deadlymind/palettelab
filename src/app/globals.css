@@ -208,3 +208,13 @@ input[type="range"].hue-track::-moz-range-thumb {
 input[type="range"].hue-track:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 55%, transparent);
 }
+
+/* "Try the sample picture" stays inside its frame on small phones. */
+@media (max-width: 345px) {
+  html:not([lang="en"]) .flex.flex-wrap.justify-center > button[data-slot="button"] {
+    max-width: 100%;
+    padding-inline: 8px;
+    font-size: 13px;
+    white-space: normal;
+  }
+}
