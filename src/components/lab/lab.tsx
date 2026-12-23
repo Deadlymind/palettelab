@@ -16,6 +16,7 @@ import { HARMONIES, MAX_COLORS, type HarmonyId } from "@/lib/color/harmony";
 import { shareUrl } from "@/lib/share";
 import { DEFAULT_PALETTE } from "@/lib/site";
 import { useSavedPalettes } from "@/lib/storage";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ContrastPanel } from "./contrast-panel";
 import { ExportDialog } from "./export-dialog";
@@ -39,6 +40,16 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
+
+/**
+ * Room for the button that opens the other design. On a phone it stands beside the name, where the row is empty.
+ * The words of other languages are longer: there it shows only its picture on windows where they need the place.
+ */
+const DESIGN_ROOM =
+  "max-[450px]:[&_.ld-design]:absolute! max-[450px]:[&_.ld-design]:end-3 max-[450px]:[&_.ld-design]:top-0 max-[450px]:[&_.ld-design]:h-7! max-[450px]:[&_.ld-design::after]:top-[3px]! [html:not([lang=en])_&]:xl:max-[1360px]:[&_.ld-design_span]:hidden! [html:is([lang=ru],[lang=uk])_&]:xl:max-2xl:[&_.ld-design_span]:hidden!";
+/** In other languages a tab keeps its word in one piece, as in English, and the words beside the icons go sooner. */
+const TAB_ROOM = "min-w-max! whitespace-nowrap! [html:not([lang=en])_&]:xl:max-2xl:px-2!";
+const WORD_ROOM = "[html:not([lang=en])_&]:max-md:hidden!";
 
 function IconAction({
   label,
@@ -139,18 +150,18 @@ function LabInner() {
   return (
     <Tabs dir={rtl() ? "rtl" : "ltr"} value={tab} onValueChange={changeTab} className="flex h-dvh flex-col gap-0">
       <header className="z-30 shrink-0 border-b border-border/70 bg-background">
-        <div className="flex min-h-14 flex-wrap items-center gap-x-2 px-3 sm:px-4">
-          <Logo className="me-1" />
+        <div className="relative flex min-h-14 flex-wrap items-center gap-x-2 px-3 sm:px-4">
+          <Logo className="me-1 min-[450px]:max-[560px]:[&>span]:sr-only" />
           <div className="order-last -mx-1 w-[calc(100%+0.5rem)] overflow-x-auto overflow-y-hidden px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:order-none xl:mx-1 xl:w-auto xl:py-1">
             <TabsList aria-label="Tools">
               {TABS.map((t) => (
-                <TabsTrigger key={t.id} value={t.id} className="px-3">
+                <TabsTrigger key={t.id} value={t.id} className={cn("px-3", TAB_ROOM)}>
                   {t.label}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
-          <div className="ms-auto flex min-h-14 max-w-full flex-wrap items-center justify-end gap-0.5">
+          <div className={cn("ms-auto flex min-h-14 max-w-full flex-wrap items-center justify-end gap-0.5", DESIGN_ROOM)}>
             <IconAction label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={undo}>
               <Undo2 />
             </IconAction>
@@ -161,7 +172,7 @@ function LabInner() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" className="relative" onClick={() => setSavedOpen(true)} aria-label={t("Saved palettes ({count})", { count: saved.length })}>
-                  <Bookmark /> <span className="hidden sm:inline">Saved</span>
+                  <Bookmark /> <span className={cn("hidden sm:inline", WORD_ROOM)}>Saved</span>
                   {saved.length > 0 && (
                     <span className="rounded-full bg-brand-soft px-1.5 text-[11px] font-semibold text-brand tabular max-sm:absolute max-sm:top-0 max-sm:end-0 max-sm:px-1 max-sm:text-[10px] max-sm:leading-4">{saved.length}</span>
                   )}
@@ -176,7 +187,7 @@ function LabInner() {
                   aria-label="Copy share link"
                   onClick={() => copyText(shareUrl(colors, lang), "Share link copied")}
                 >
-                  <Link2 /> <span className="hidden sm:inline">Share</span>
+                  <Link2 /> <span className={cn("hidden sm:inline", WORD_ROOM)}>Share</span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Copy a link to this palette</TooltipContent>

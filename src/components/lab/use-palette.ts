@@ -78,11 +78,14 @@ export function usePalette() {
     latest.current = swatches;
   }, [swatches]);
 
+  const opened = useRef(colors);
   useEffect(() => {
     storeCurrent(colors);
     // The address is updated a moment after the last change, not on every frame of a drag: browsers allow
     // only so many address changes in ten seconds, and Safari and Firefox throw past that.
     const timer = window.setTimeout(() => {
+      // An address that names a place on the page keeps it until there is a change, so the button takes it along to the other design.
+      if (colors === opened.current && /^#(?!p=)./.test(window.location.hash)) return;
       const hash = `#${encodePalette(colors)}`;
       try {
         if (window.location.hash !== hash) {
