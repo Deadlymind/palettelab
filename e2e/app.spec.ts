@@ -351,6 +351,8 @@ test("a chosen pair gives way to one that is there when another palette comes", 
 test("says why nothing changes when every colour is locked, and unlocks them", async ({ page }) => {
   await start(page, linkTo(OWN));
   for (const hex of upper(OWN)) await button(page, `Lock ${hex}`).click();
+  // The button lets go of the keyboard a moment after the click. Nobody presses Space that fast, but this test did.
+  await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true);
   await page.keyboard.press("Space");
   await expect(message(page, "Every colour is locked")).toBeVisible();
   expect(await colours(page)).toEqual(upper(OWN));
