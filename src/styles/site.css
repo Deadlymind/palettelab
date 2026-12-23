@@ -72,7 +72,10 @@
   font: 600 0.9375rem/1 var(--font);
 }
 /* Just above the size of a phone the longest words need a part of the gaps. */
-@media (max-width: 730px) {
+@media (max-width: 767px) {
+  .head .tools {
+    padding-inline-start: 1rem;
+  }
   .tools > nav {
     gap: 1rem;
     margin-inline-end: 0.9rem;
@@ -179,8 +182,10 @@
     --tools: 24rem;
     --mark-wide: min(100cqw - var(--tools), round(up, var(--mark), 50cqw / var(--n)) + 1px);
   }
+  /* Where the words beside it need more, this plate gives way, down to the width of the name. */
   .mark {
-    min-width: var(--mark-wide);
+    flex: 0 1000 var(--mark-wide);
+    min-width: max-content;
   }
   .tools {
     justify-content: flex-end;

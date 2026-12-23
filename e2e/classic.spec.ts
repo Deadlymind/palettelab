@@ -144,6 +144,23 @@ test("a classic generator that was only looked at brings nothing along", async (
   await expect(page.getByText("No palettes yet.", { exact: false })).toBeVisible();
 });
 
+test("a place in the address goes along, however long somebody looked, and gives way to a palette", async ({ page }) => {
+  await page.goto("/generator/#part");
+  await shows(page, "classic");
+  await expect.poll(async () => Object.keys(await classicSaves(page))).toEqual(["local palettelab:current:v1"]);
+  // The classic generator writes its palette into the address a quarter of a second after a change.
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(/\/generator\/#part$/);
+  await press(page, "classic");
+  await expect(page).toHaveURL(/\/generator\/#part$/);
+  await expect.poll(() => colours(page)).toEqual(POOL);
+
+  await page.goto("/generator/?look=classic#part");
+  await shows(page, "classic");
+  const made = await another(page, "Generate");
+  await expect(page).toHaveURL((address) => address.hash === `#p=${made.map((hex) => hex.slice(1).toLowerCase()).join("-")}`);
+});
+
 test("the privacy page of the new design deletes in both, says so, and gives everything back", async ({ page }) => {
   await open(page, "/generator/", "classic");
   const sunrise = await another(page, "Generate");
