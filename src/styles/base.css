@@ -205,7 +205,7 @@ html[lang] :is(h2, h3, button, .btn, label, summary) {
 }
 /* Only very long words are divided in a heading, by browsers that know where. */
 html[lang] :is(h2, h3) {
-  hyphens: auto;
+  hyphens: manual;
   hyphenate-limit-chars: 14 5 5;
 }
 .btn kbd {
