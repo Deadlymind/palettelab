@@ -13,7 +13,7 @@ export function Columns() {
   return (
     <ul className="cols" aria-label={t("Palette colours")}>
       {swatches.map(({ id, hex }, index) => (
-        <li key={id} style={{ "--here": `var(--i${index})`, "--under": `var(--c${index})` } as CSSProperties} {...near(id)}>
+        <li key={id} style={{ "--here": `var(--i${index})`, "--under": `var(--c${index})`, "--at": index } as CSSProperties} {...near(id)}>
           <ColumnLabel hex={hex} />
           <CopyColumn hex={hex} />
           <LockColumn id={id} hex={hex} locked={locks.has(id)} />

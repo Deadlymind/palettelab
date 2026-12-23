@@ -23,6 +23,17 @@ export function useOnScreen(target: RefObject<Element | null>, atFirst: boolean)
   return seen;
 }
 
+/** Writes the height of an element into a variable of its parent, for what stands behind it. */
+export function useHeightOf(target: RefObject<HTMLElement | null>, name: string): void {
+  useEffect(() => {
+    const element = target.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => element.parentElement?.style.setProperty(name, `${element.offsetHeight}px`));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [target, name]);
+}
+
 /** After a click with the mouse, Space makes the next palette and does not press the same button once more. */
 export function useFreeSpace(): void {
   useEffect(() => {

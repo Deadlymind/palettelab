@@ -35,6 +35,11 @@ html:is([dir="rtl"], [lang="hi"], [lang="bn"]) .hero h1 {
 .hero .cols {
   grid-area: 1 / 1 / -1 / -1;
 }
+/* Behind the plate a column is no button. It ends where the plate begins, and so does its frame when it has the focus.
+   The plate covers the columns that begin in its first 26rem: --at counts them from 0, and 100cqw is one column. */
+.hero .col-copy {
+  inset-block-end: clamp(0px, (26rem - var(--at) * 100cqw) * 999, var(--plate, 14.35rem));
+}
 
 .intro {
   position: relative;
@@ -116,6 +121,9 @@ body:has(.follow) {
   /* The plate is as wide as the page here, so the columns end above it. */
   .hero .cols {
     grid-row-end: 3;
+  }
+  .hero .col-copy {
+    inset-block-end: 0;
   }
   .hero h1 {
     font-size: min(24cqw, 21svh);

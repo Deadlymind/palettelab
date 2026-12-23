@@ -752,6 +752,19 @@ test("keeps header, labels and headline apart with any number of colours", async
           return [low, document.querySelector(".hero h1 span")?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY];
         });
         if (labels > headline + 1) found.push(`${where}labels end at ${Math.round(labels)}, the headline begins at ${Math.round(headline)}`);
+        // A column is a button down to the edge, behind the plate only as far as it is seen.
+        const ends = await page.evaluate(async () => {
+          // The height of the plate is measured in one frame and counts in the next.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const [hero, plate] = [".hero", ".intro"].map((name) => document.querySelector(name)?.getBoundingClientRect());
+          if (!hero || !plate) return [];
+          return [...document.querySelectorAll(".hero .col-copy")].flatMap((one) => {
+            const { left, right, bottom } = one.getBoundingClientRect();
+            const end = left < plate.right - 3 && right > plate.left + 3 ? plate.top : hero.bottom;
+            return Math.abs(bottom - end) > 1 ? [`“${one.ariaLabel}” ends at ${Math.round(bottom)}, not at ${Math.round(end)}`] : [];
+          });
+        });
+        found.push(...ends.map((one) => where + one));
       }
     }
   }

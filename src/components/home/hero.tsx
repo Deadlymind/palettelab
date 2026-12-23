@@ -6,7 +6,7 @@ import { Announcer } from "@/components/field/announcer";
 import { Columns } from "@/components/field/columns";
 import { t } from "@/i18n";
 import { copy, useCommands } from "@/kit";
-import { useFreeSpace, useOnScreen } from "@/lib/hooks";
+import { useFreeSpace, useHeightOf, useOnScreen } from "@/lib/hooks";
 import { newPalette } from "@/lib/palette/generate";
 import { shareUrl } from "@/lib/palette/share";
 import { palette, usePalette } from "@/lib/palette/store";
@@ -18,7 +18,9 @@ export function Hero() {
   const { canUndo, canRedo, colors } = usePalette();
   const router = useRouter();
   const hero = useRef<HTMLElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
   const atHero = useOnScreen(hero, true);
+  useHeightOf(plate, "--plate");
   useFreeSpace();
 
   useCommands([
@@ -35,7 +37,7 @@ export function Hero() {
         <h1 className="across">
           <span>This page is a palette</span>
         </h1>
-        <div className="plate intro">
+        <div className="plate intro" ref={plate}>
           <p className="lead for-mouse">Press Space and it becomes another one. Lock the colours you like, see which pairs can be read, and take the result away as CSS, design tokens or a swatch file.</p>
           <p className="lead for-touch">Press the button and it becomes another one. Lock the colours you like, see which pairs can be read, and take the result away as CSS, design tokens or a swatch file.</p>
           <div className="intro-buttons">
