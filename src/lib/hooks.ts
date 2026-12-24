@@ -16,7 +16,7 @@ export function useOnScreen(target: RefObject<Element | null>, atFirst: boolean)
   useEffect(() => {
     const element = target.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting));
+    const observer = new IntersectionObserver((entries) => setSeen(entries[entries.length - 1].isIntersecting));
     observer.observe(element);
     return () => observer.disconnect();
   }, [target]);
